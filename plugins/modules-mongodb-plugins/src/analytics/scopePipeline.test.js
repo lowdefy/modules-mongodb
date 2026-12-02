@@ -235,6 +235,22 @@ describe("scope and prefix shape", () => {
     }
   });
 
+  test("a value that resolved to nothing inside an operator or a logical branch is refused", () => {
+    const cases = [
+      [{ org: { $eq: null } }, "org.\\$eq"],
+      [{ org: { $in: ["a", null] } }, "org.\\$in.1"],
+      [{ $or: [{ org: "a" }, { org: undefined }] }, "\\$or.1.org"],
+    ];
+    for (const [query, path] of cases) {
+      expect(() => scoped("orders", [], { orders: query })).toThrow(
+        new RegExp(`the scope for "orders" has no value for "${path}"`),
+      );
+    }
+    expect(() =>
+      scoped("orders", [], { orders: { org: { $in: ["a", "b"] } } }),
+    ).not.toThrow();
+  });
+
   test("an empty prefix adds nothing and allows a localField join", () => {
     const emptyCatalog = { ...catalog, companies: { prefix: [] } };
     const pipeline = [

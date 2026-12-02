@@ -111,6 +111,10 @@ A document stored as `{ region, contact: { email }, response: { q1: { rating: 4,
 
 The prefix is server config: the engine does not check it against the query grammars, and runs it as written. A `$lookup` inside a prefix gets no scoping of its own, so keep a prefix to stages that read the collection it belongs to. Declare in `fields` only what the prefix keeps.
 
+A prefix belongs to one catalog key. A view over a prefixed collection reads the stored documents, so give the view's entry its own `prefix`, and its own `scope` in the request, or it exposes what the collection's prefix drops.
+
+A dropped field reads as missing, so a negative match on it matches every row: `$exists: false`, `$ne`, `$nin` and a `ne` filter triple. Keep any field queries use to exclude rows, such as `deleted`.
+
 A `$lookup` into a collection with a `prefix` must use the `let` + `pipeline` form. `localField` / `foreignField` is refused, naming the collection: MongoDB matches `foreignField` against the stored documents before the sub-pipeline runs, so a join on a hidden field would confirm a guessed value.
 
 ### `scope`: the rows a caller can read
@@ -124,7 +128,7 @@ scope:
       _user: organization_id
 ```
 
-It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with a field whose value is `null` or missing (as when the signed-in user lacks the attribute it is wired from): either would widen the rows instead of limiting them.
+It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with a value that is `null` or missing at any depth, inside an operator such as `$eq` or `$in` or a `$and` / `$or` branch (as when the signed-in user lacks the attribute it is wired from): either would widen the rows instead of limiting them.
 
 **Set `scope` on the server only**: from `_user`, or from config the server evaluates, the same way the request's `roles` is wired. Never take it from `_payload`. A caller who can set `scope` reads whichever rows they name.
 

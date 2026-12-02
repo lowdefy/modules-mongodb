@@ -42,6 +42,28 @@ export function scopedLookupJoinMessage(from) {
   );
 }
 
+// The path of the first null or undefined value anywhere in a scope query,
+// operator arguments and $and / $or branches included, or null when it has none.
+// { org: { $eq: null } } and { org: { $in: [null] } } widen the rows the same
+// way { org: null } does.
+function findMissingValue(value, path = "") {
+  if (value === null || value === undefined) return path;
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) {
+      const found = findMissingValue(item, `${path}.${index}`);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+  if (isPlainObject(value)) {
+    for (const [key, item] of Object.entries(value)) {
+      const found = findMissingValue(item, path ? `${path}.${key}` : key);
+      if (found !== null) return found;
+    }
+  }
+  return null;
+}
+
 function checkScope(scope, catalog) {
   if (scope === undefined || scope === null) return {};
   if (!isPlainObject(scope)) {
@@ -71,12 +93,11 @@ function checkScope(scope, catalog) {
         `Invalid scope: the scope for "${name}" has no condition. Leave "${name}" out of scope to read all its rows.`,
       );
     }
-    for (const field of fields) {
-      if (query[field] === null || query[field] === undefined) {
-        throw new Error(
-          `Invalid scope: the scope for "${name}" has no value for "${field}". Check that the caller has the value the scope is wired from.`,
-        );
-      }
+    const missing = findMissingValue(query);
+    if (missing !== null) {
+      throw new Error(
+        `Invalid scope: the scope for "${name}" has no value for "${missing}". Check that the caller has the value the scope is wired from.`,
+      );
     }
   }
   return scope;
