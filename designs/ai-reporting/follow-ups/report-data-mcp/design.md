@@ -203,11 +203,12 @@ survive contact with the code:
 - `list-reports` is the right shape but carries neither `description` nor
   `payloadSchema`, so it is a hard build error the moment it is listed.
 
-**`query-data` is never listed in an `mcp` block.** It takes a caller-authored
-`collection` + `pipeline`, and the open engine deliberately has no field-level
-scoping. Per [`open-query-engine`](../../open-query-engine/design.md) §5:
+**`query-data` is listed in an `mcp` block only when every catalog collection
+carries a `prefix`.** It takes a caller-authored `collection` + `pipeline`.
+Per [`open-query-engine`](../../open-query-engine/design.md) §5, on a
+collection with no field scoping:
 
-> with no field scoping, an empty pipeline (or `$replaceRoot: { newRoot:
+> an empty pipeline (or `$replaceRoot: { newRoot:
 "$$ROOT" }`, or `$getField`) returns **every field of every touched
 > collection**, up to the injected row limit — i.e. a full, bounded dump of any
 > cataloged collection is available to any authorized caller.
@@ -219,9 +220,22 @@ infrastructure the app operator does not control. Same authorization,
 materially different exposure — "declare the collection = expose the
 collection" reads differently when the reader is autonomous.
 
-The module cannot enforce this: `mcp` is app config. So the prohibition is
-stated here and must also be stated in `docs/ai-reporting/`, where the app
-author will look.
+> **Note (MMDB-126):** the engine now scopes fields and rows. A catalog entry's
+> `prefix` (typically a `$project` keeping the allowed fields) runs first on the
+> collection, at the root and inside every `$lookup` into it, and the
+> `AnalyticsPipeline` request's server-set `scope` adds a `$match` on the rows
+> the caller may read. A dump of a prefixed collection holds only the fields
+> its prefix keeps. So `query-data` may go in an `mcp` block when every
+> collection in the catalog has a prefix that keeps only what the MCP caller may
+> read, with `scope` wired from the caller's identity where rows differ per
+> caller. The module's endpoints do not pass `scope` yet; wiring it is MMDB-118
+> (Per-user row scope in the reporting catalog). Without that, the dump above
+> stands and `query-data` stays out. See
+> `docs/ai-reporting/reference/catalog.md` (Field and row scoping).
+
+The module cannot enforce this: `mcp` is app config. So the rule is stated here
+and must also be stated in `docs/ai-reporting/`, where the app author will
+look.
 
 ## Endpoint work required
 
@@ -277,10 +291,9 @@ does not, because it delegates to an endpoint that already has it.
   **The queries never leave the server.** "The saved spec" is not the whole
   stored document: a section carries its `query: { collection, pipeline }`, so
   returning the spec verbatim would hand a third-party agent catalog collection
-  names, aggregation stages and field paths. This design already refuses to list
-  `query-data` in an `mcp` block because the open engine has no field-level
-  scoping; shipping the pipelines that engine would run is the disclosure half
-  of the same concern. Nothing in the module exposes a pipeline today — no page
+  names, aggregation stages and field paths. This design keeps `query-data` out
+  of an `mcp` block unless every collection is prefixed; shipping the pipelines
+  that engine would run is the disclosure half of the same concern. Nothing in the module exposes a pipeline today — no page
   renders a spec, and `list-reports`' search deliberately skips it because "a
   report's pipelines and field names are not text the user wrote"
   (`list-reports.yaml:125-128`).

@@ -74,7 +74,11 @@ properties:
           $graphLookup, $geoNear, $search or $densify.
         - No JavaScript anywhere: no $where, $function or $accumulator.
         - $lookup is allowed only when its `from` is a collection declared in
-          the catalog; author joins from the declared relationships.
+          the catalog; author joins from the declared relationships. A $lookup
+          into a collection whose entry has a `prefix` must use `let` and
+          `pipeline` (match with $expr on the let variables), never
+          localField/foreignField. Query only the fields an entry declares:
+          a prefix removes every other field before your stages run.
         - Results are hard-capped at 1000 rows (a trailing $limit is always
           appended) and queries time out at 30s — aggregate in the pipeline,
           don't rely on returning raw rows.

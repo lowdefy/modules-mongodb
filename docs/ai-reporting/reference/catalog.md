@@ -2,7 +2,17 @@
 title: The collections catalog
 module: ai-reporting
 type: reference
-concepts: [catalog, roles, confidentiality, display-hints, bootstrap, view-leak]
+concepts:
+  [
+    catalog,
+    roles,
+    confidentiality,
+    field-scoping,
+    row-scoping,
+    display-hints,
+    bootstrap,
+    view-leak,
+  ]
 ---
 
 # The collections catalog
@@ -43,12 +53,13 @@ catalog:
         foreignField: _id
 ```
 
-| Key             | Type                                                      | Meaning                                                                                                |
-| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `roles`         | `string[]` (optional)                                     | User roles allowed to query this collection. **Absent or empty = any authenticated user** (see below). |
-| `description`   | `string`                                                  | What the collection holds — prompt material for the agent.                                             |
-| `fields`        | `map` of field name → field entry (optional)              | Per-field type, description, enum values, and display hints.                                           |
-| `relationships` | array of `{ field, collection, foreignField }` (optional) | Which fields join to which collections, so the agent can author correct `$lookup`s.                    |
+| Key             | Type                                                      | Meaning                                                                                                                                                    |
+| --------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roles`         | `string[]` (optional)                                     | User roles allowed to query this collection. **Absent or empty = any authenticated user** (see below).                                                     |
+| `description`   | `string`                                                  | What the collection holds — prompt material for the agent.                                                                                                 |
+| `fields`        | `map` of field name → field entry (optional)              | Per-field type, description, enum values, and display hints.                                                                                               |
+| `relationships` | array of `{ field, collection, foreignField }` (optional) | Which fields join to which collections, so the agent can author correct `$lookup`s.                                                                        |
+| `prefix`        | array of pipeline stages (optional)                       | Stages run first on every read of this collection, typically a `$project` keeping the allowed fields. See [Field and row scoping](#field-and-row-scoping). |
 
 A **field entry** carries `type` (one of `string`, `number`, `boolean`, `date`, `object`, `array`), `description`, an optional enum `values` array, and the optional display hints `format`, `currency`, `locale`, `decimals`. Field names may be dotted paths into sub-documents (`profile.name`, `created.timestamp`).
 
@@ -58,7 +69,66 @@ A **field entry** carries `type` (one of `string`, `number`, `boolean`, `date`, 
 - **Declaring a collection in the catalog is itself the act of exposing it.** There is no separate "enable" flag — presence is the gate.
 - **The engine enforces the union of roles across every touched collection.** A pipeline whose base collection and `$lookup.from` targets carry `roles` lists requires the caller to satisfy _every_ non-empty list among them. If any touched collection is role-gated and the caller holds none of its roles, the whole pipeline is rejected.
 
-There is **no field-level scoping.** Declaring a collection exposes _all_ its fields. To expose a collection while hiding some fields, declare a read-only MongoDB view that projects the sensitive fields away and catalog the view instead (see [Reporting over complex data](../how-to/complex-data.md)).
+Declaring a collection exposes _all_ its fields unless its entry has a `prefix`, and _all_ its rows unless the request passes a `scope` for it. See [Field and row scoping](#field-and-row-scoping).
+
+## Field and row scoping
+
+Two settings narrow what a query can read from a collection. A collection with neither is read as it is stored.
+
+### `prefix`: the fields a query can read
+
+`prefix` is an array of stages the app writes, run before the first stage of every query on the collection and before the first stage of every `$lookup` into it, at any depth and inside `$facet`. A field the prefix drops is gone before any query stage runs, so a query cannot return it, `$match` on it, probe it with `$regex`, `$sort` or `$group` by it, or reach it through a report filter: it reads as missing.
+
+The usual prefix is one `$project` keeping the allowed fields. To keep one sub-key of a map whose keys vary, such as the `rating` of each answer in a `response` map keyed by question, rebuild the map with `$objectToArray`, `$map` and `$arrayToObject`:
+
+```yaml
+catalog:
+  survey_responses:
+    description: Survey responses, one per respondent.
+    prefix:
+      - $project:
+          region: 1
+          submitted_at: 1
+          response:
+            $arrayToObject:
+              $map:
+                input:
+                  $objectToArray: $response
+                as: answer
+                in:
+                  k: $$answer.k
+                  v:
+                    rating: $$answer.v.rating
+    fields:
+      region: { type: string, description: Region }
+      submitted_at: { type: date, description: When the response was submitted }
+      response:
+        type: object
+        description: Answers keyed by question id; each holds only `rating` (a number)
+```
+
+A document stored as `{ region, contact: { email }, response: { q1: { rating: 4, comment: "…" } } }` reads as `{ region, response: { q1: { rating: 4 } } }`.
+
+The prefix is server config: the engine does not check it against the query grammars, and runs it as written. A `$lookup` inside a prefix gets no scoping of its own, so keep a prefix to stages that read the collection it belongs to. Declare in `fields` only what the prefix keeps.
+
+A `$lookup` into a collection with a `prefix` must use the `let` + `pipeline` form. `localField` / `foreignField` is refused, naming the collection: MongoDB matches `foreignField` against the stored documents before the sub-pipeline runs, so a join on a hidden field would confirm a guessed value.
+
+### `scope`: the rows a caller can read
+
+`scope` is a property of the `AnalyticsPipeline` request, not of the catalog: a map from collection name to a `$match` query holding the rows this caller may read. The module's own endpoints do not pass a `scope` yet, so today it applies to `AnalyticsPipeline` requests an app writes itself against the `ReportingData` connection.
+
+```yaml
+scope:
+  survey_responses:
+    organization_id:
+      _user: organization_id
+```
+
+It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with a field whose value is `null` or missing (as when the signed-in user lacks the attribute it is wired from): either would widen the rows instead of limiting them.
+
+**Set `scope` on the server only**: from `_user`, or from config the server evaluates, the same way the request's `roles` is wired. Never take it from `_payload`. A caller who can set `scope` reads whichever rows they name.
+
+On the root collection the order is: the `scope` `$match`, then the `prefix`, then the report filters' `$match`, then the query's own stages, then the row cap.
 
 ## Where the catalog binds
 

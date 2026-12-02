@@ -92,7 +92,9 @@ demo_action_assignees:
 
 ### Field hiding
 
-There is [no field-level scoping in the catalog](../reference/catalog.md#roles-semantics) — declaring a collection exposes all its fields. To expose a collection while hiding some fields, define a view that `$project`s the sensitive fields away and catalog **the view** instead of the base collection.
+Declaring a collection exposes all its fields unless its catalog entry has a [`prefix`](../reference/catalog.md#field-and-row-scoping): stages, typically one `$project` keeping the allowed fields, that run first on every read of the collection, including every `$lookup` into it. A field the prefix drops cannot be returned, filtered, sorted or grouped on.
+
+A view that `$project`s the sensitive fields away does the same job in the database. Prefer a view when the fields are hidden from every app that reads the database; prefer a `prefix` when the hiding belongs to this app's catalog.
 
 ## Creating views
 
@@ -108,7 +110,7 @@ Views are database DDL, so they are created outside the app (the MongoDB connect
 | Join two collections, parent grain, exact counts matter | Direct `$lookup` (catalog the relationship) — or a report view if you want the grain guaranteed |
 | Unwind a child array and count children                 | Direct `$unwind` — or a relational view for a stable per-child grain                            |
 | Aggregates must be provably free of double-counting     | View at a fixed grain                                                                           |
-| Expose a collection but hide some fields                | View with a `$project`                                                                          |
+| Expose a collection but hide some fields                | Catalog `prefix` with a `$project`, or a view with a `$project`                                 |
 | A heavy view is too slow                                | Switch that one to an on-demand materialized view (`$merge` on a schedule)                      |
 
 Plain views compute on read (zero storage). A view is the surest way to hand the agent a shape where fan-out can't happen — but it is a convenience now, not a requirement.
