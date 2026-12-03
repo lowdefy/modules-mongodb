@@ -17,13 +17,14 @@ const catalog = {
 
 const cap = { $limit: PIPELINE_RESULT_CAP };
 
-function scoped(collection, pipeline, scope) {
+function scoped(collection, pipeline, scope, tenant) {
   const validated = validatePipeline({ collection, pipeline, catalog });
   return scopePipeline({
     collection,
     pipeline: validated.pipeline,
     catalog,
     scope,
+    tenant,
   });
 }
 
@@ -322,5 +323,85 @@ describe("scope and prefix shape", () => {
         catalog: badCatalog,
       }),
     ).toThrow(/Invalid catalog: the prefix of "orders" must be an array/);
+  });
+});
+
+describe("tenant wall", () => {
+  const tenant = { field: "organization_id", value: "org-a" };
+  const wall = { $match: { organization_id: "org-a" } };
+
+  test("the tenant $match goes first, before scope and prefix", () => {
+    expect(
+      scoped(
+        "orders",
+        [{ $match: { region: "EU" } }],
+        { orders: { org: "a" } },
+        tenant,
+      ),
+    ).toEqual([
+      wall,
+      { $match: { org: "a" } },
+      keepRegion,
+      { $match: { region: "EU" } },
+      cap,
+    ]);
+  });
+
+  test("a collection with neither prefix nor scope is still walled", () => {
+    expect(scoped("plain", [], undefined, tenant)).toEqual([wall, cap]);
+  });
+
+  test("every $lookup sub-pipeline starts with the tenant $match, two deep and inside $facet", () => {
+    const [stage] = scoped(
+      "plain",
+      [
+        {
+          $facet: {
+            joined: [
+              lookup("plain", [byId, lookup("companies", [byId], "company")]),
+            ],
+          },
+        },
+      ],
+      undefined,
+      tenant,
+    ).slice(1);
+    const outer = stage.$facet.joined[0].$lookup.pipeline;
+    expect(outer).toEqual([wall, byId, expect.any(Object)]);
+    expect(outer[2].$lookup.pipeline).toEqual([wall, keepName, byId]);
+  });
+
+  test("a localField join into an unscoped collection gains a sub-pipeline holding the tenant $match", () => {
+    const join = {
+      $lookup: {
+        from: "plain",
+        localField: "plain_id",
+        foreignField: "_id",
+        as: "plain",
+      },
+    };
+    expect(scoped("plain", [join], undefined, tenant)).toEqual([
+      wall,
+      { $lookup: { ...join.$lookup, pipeline: [wall] } },
+      cap,
+    ]);
+  });
+
+  test("a localField join into a collection the request scopes is still refused", () => {
+    const join = {
+      $lookup: {
+        from: "notes",
+        localField: "note_id",
+        foreignField: "_id",
+        as: "note",
+      },
+    };
+    expect(() =>
+      scoped("plain", [join], { notes: { org: "a" } }, tenant),
+    ).toThrow(/\$lookup into "notes" must use let and pipeline/);
+  });
+
+  test("no verdict leaves the pipeline as it was", () => {
+    expect(scoped("plain", [], undefined, null)).toEqual([cap]);
   });
 });

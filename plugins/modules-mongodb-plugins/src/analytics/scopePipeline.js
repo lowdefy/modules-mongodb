@@ -1,23 +1,37 @@
 /**
- * Puts the catalog's field scoping and the request's row scoping in front of
- * every read of a scoped collection in an already-validated pipeline:
+ * Puts the tenant wall, the catalog's field scoping and the request's row
+ * scoping in front of every read of a collection in an already-validated
+ * pipeline:
  *
- *   scopePipeline({ collection, pipeline, catalog, scope }) → pipeline
+ *   scopePipeline({ collection, pipeline, catalog, scope, tenant }) → pipeline
+ *
+ * `tenant` is the framework's tenant verdict, `{ field, value }` under
+ * `auth.organizations.policy: tenant` and null otherwise. When present, every
+ * read of every collection starts with `{ $match: { [field]: value } }`, so a
+ * caller reads only their organization's rows wherever the pipeline reaches.
  *
  * A collection is scoped when its catalog entry carries `prefix` (stages the
  * app wrote, typically one `$project` keeping the allowed fields) or the
  * request's `scope` names it (a `$match` body holding the caller's rows). Its
- * lead stages are `{ $match: scope[collection] }` then `prefix`, and they go:
+ * lead stages are the tenant `$match`, then `{ $match: scope[collection] }`,
+ * then `prefix`, and they go:
  *
  *   - before the first stage of the pipeline on the root collection, so the
  *     server-built filter `$match` and every caller stage see only the view;
- *   - before the first stage of every `$lookup` sub-pipeline into a scoped
- *     collection, at any depth, including inside `$facet` branches.
+ *   - before the first stage of every `$lookup` sub-pipeline, at any depth,
+ *     including inside `$facet` branches.
  *
- * A `$lookup` into a scoped collection must use `let` + `pipeline`. MongoDB
- * matches `foreignField` against the stored documents before any sub-pipeline
- * stage runs, so a `localField` join on a hidden field would confirm a guessed
- * value.
+ * The tenant `$match` goes first so a `prefix` that drops the tenant field
+ * cannot hide it from the wall.
+ *
+ * A `$lookup` into a collection with a `prefix` or a `scope` must use `let` +
+ * `pipeline`. MongoDB matches `foreignField` against the stored documents
+ * before any sub-pipeline stage runs, so a `localField` join on a hidden field
+ * would confirm a guessed value. The tenant wall alone does not need that: a
+ * `localField` join gains a sub-pipeline holding the tenant `$match` (MongoDB
+ * 5.0+ runs it on the documents `foreignField` matched), which drops other
+ * organizations' rows from the joined array, the same move the framework's
+ * own MongoDB aggregation makes.
  *
  * Runs at execution only, after validatePipeline: the lead stages are server
  * config, not caller input, so they are not checked against the caller
@@ -141,6 +155,11 @@ function leadStagesFor(name, ctx) {
   return lead;
 }
 
+function tenantStages(ctx) {
+  if (!ctx.tenant) return [];
+  return [{ $match: { [ctx.tenant.field]: ctx.tenant.value } }];
+}
+
 function scopeLookup(lookup, ctx) {
   const lead = leadStagesFor(lookup.from, ctx);
   if (lead.length > 0 && lookup.localField !== undefined) {
@@ -148,10 +167,13 @@ function scopeLookup(lookup, ctx) {
       `Invalid pipeline: ${scopedLookupJoinMessage(lookup.from)}`,
     );
   }
-  if (lookup.pipeline === undefined) return lookup;
+  const wall = tenantStages(ctx);
+  // validatePipeline guarantees localField or pipeline, so a lookup with no
+  // pipeline is a localField join with nothing to add.
+  if (lookup.pipeline === undefined && wall.length === 0) return lookup;
   return {
     ...lookup,
-    pipeline: [...lead, ...scopeStages(lookup.pipeline, ctx)],
+    pipeline: [...wall, ...lead, ...scopeStages(lookup.pipeline ?? [], ctx)],
   };
 }
 
@@ -171,9 +193,13 @@ function scopeStages(stages, ctx) {
   });
 }
 
-function scopePipeline({ collection, pipeline, catalog, scope }) {
-  const ctx = { catalog, scope: checkScope(scope, catalog) };
-  return [...leadStagesFor(collection, ctx), ...scopeStages(pipeline, ctx)];
+function scopePipeline({ collection, pipeline, catalog, scope, tenant }) {
+  const ctx = { catalog, scope: checkScope(scope, catalog), tenant };
+  return [
+    ...tenantStages(ctx),
+    ...leadStagesFor(collection, ctx),
+    ...scopeStages(pipeline, ctx),
+  ];
 }
 
 export default scopePipeline;
