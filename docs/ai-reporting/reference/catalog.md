@@ -128,11 +128,25 @@ scope:
       _user: id
 ```
 
+Don't write a `scope` on `organization_id`: under `policy: tenant` the [tenant wall](#organizations-the-tenant-wall) already limits every read to the caller's organization, and under `pinned` there is one organization.
+
 It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with an empty `$and` / `$or` / `$nor` branch, since `{}` matches every row. So is a value that is `null` or missing at any depth, inside an operator such as `$eq` or `$in` or a `$and` / `$or` branch (as when the signed-in user lacks the attribute it is wired from), since `{ org: null }` matches every row with no `org`. A `null` under `$ne`, `$nin`, `$not` or `$nor` is allowed: there it limits the rows, so `{ owner: { $ne: null } }` keeps the rows that have an owner.
 
 **Set `scope` on the server only**: from `_user`, or from config the server evaluates, the same way the request's `roles` is wired. Never take it from `_payload`. A caller who can set `scope` reads whichever rows they name.
 
-On the root collection the order is: the `scope` `$match`, then the `prefix`, then the report filters' `$match`, then the query's own stages, then the row cap.
+On the root collection the order is: the tenant wall's `$match` (under `policy: tenant`), then the `scope` `$match`, then the `prefix`, then the report filters' `$match`, then the query's own stages, then the row cap.
+
+## Organizations: the tenant wall
+
+Under `auth.organizations.policy: tenant`, the `ReportingData` connection is behind the [tenant wall](../../shared/org-scoping.md) like every other module connection. Every query starts with `{ $match: { organization_id: <the caller's active organization> } }`, and so does every `$lookup` inside it, at any depth and inside `$facet`. A query reads only the caller's organization wherever it reaches. Nothing in the catalog or the request turns this on, and no catalog entry or `scope` should filter on `organization_id` itself.
+
+- **Every catalog collection must carry `organization_id`, views included.** One without it matches nothing under the wall. A view that `$group`s or `$project`s must keep the field.
+- **A view's own `$lookup` is outside the wall.** It runs inside MongoDB when the view is read, so a view that joins collections across organizations joins every organization's rows into each row. Join in the query instead, or match `organization_id` inside the view's `$lookup`.
+- **The wall runs before the `prefix`**, so a `prefix` that drops `organization_id` still reads only the caller's organization.
+- **A `localField` / `foreignField` `$lookup` still works** into a collection with no `prefix` or `scope`. The wall gives it a sub-pipeline holding the organization `$match`, so the joined array holds only the caller's organization's rows.
+- **A request with no active organization fails**, as on every walled connection. A request declaring `tenant: none` reads every organization's rows, which is the framework's visible, read-only exception.
+
+Under `pinned` (the default) no organization filter is added.
 
 ## Where the catalog binds
 

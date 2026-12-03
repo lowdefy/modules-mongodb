@@ -31,6 +31,8 @@ Scoped by default — nothing to declare — and enforced by the platform on rea
 
 This module repo's `$search` list pipelines, Excel exports, the contact selector, and the company hierarchy traversals all carry these authored clauses; a consuming app never adds its own. The clauses are **compiled in at build time only under `policy: tenant`** — every authored site references one shared policy fragment (`modules/shared/org/tenant-clause.yaml`), so a `pinned` build contains no organization clause anywhere. Mis-compilation is fail-closed in the direction that matters: under `tenant` the runtime audit refuses a request whose clause is missing, so a wrongly dropped clause fails loudly rather than leaking; under `pinned` a dropped clause is harmless by construction — one organization exists.
 
+The `ReportingData` connection behind `ai-reporting` is walled the same way: every AI-authored or report pipeline gets the organization `$match` at its root and at the entry of every `$lookup`, so every collection in the reporting catalog, views included, must carry `organization_id` (see [the catalog reference](../ai-reporting/reference/catalog.md#organizations-the-tenant-wall)).
+
 Three rules follow for app authors:
 
 1. **Never write your own organization filter** on a walled connection — under `tenant` the wall injects it (or, in the authored requests above, the module already carries the audited clause), and under `pinned` there is nothing to filter. Where config genuinely needs the organization id as a value (rare), read `_user: organization_id`, which resolves under both policies. Never use the `_organization` operator in module-consuming config — it throws under the `tenant` policy.

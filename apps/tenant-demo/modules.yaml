@@ -88,3 +88,17 @@
   source: "file:../../modules/user-account"
   vars:
     _ref: modules/user-account/vars.yaml
+
+- id: ai-reporting
+  source: "file:../../modules/ai-reporting"
+  # As in apps/demo: the module's storage and data connections are remapped onto
+  # MONGODB_URI-backed app connections, so no REPORTING_MONGODB_URI /
+  # REPORTING_DATA_MONGODB_URI secrets are needed. All three targets declare no
+  # tenant exception, so they stay behind the wall the module's own connections
+  # are behind.
+  connections:
+    reports-store: reporting-reports
+    conversations-store: reporting-conversations
+    reporting-data: reporting-analytics
+  vars:
+    _ref: modules/ai-reporting/vars.yaml

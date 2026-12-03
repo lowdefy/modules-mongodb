@@ -141,6 +141,12 @@ auth:
 modules:
   _ref: modules.yaml
 
+policies:
+  dynamicBlocks:
+    - _ref:
+        module: ai-reporting
+        component: report-policy
+
 menus:
   _ref: menus.yaml
 
@@ -195,6 +201,34 @@ connections:
         meta:
           user:
             _user: true
+  # The reporting module's connections, remapped as in apps/demo. Under
+  # policy: tenant all three are walled: saved reports and conversations are
+  # stamped and filtered by organization, and reporting-analytics' every
+  # pipeline and $lookup reads only the caller's organization.
+  - id: reporting-reports
+    type: MongoDBCollection
+    properties:
+      databaseUri:
+        _secret: MONGODB_URI
+      collection: report_layouts
+      write: true
+  - id: reporting-conversations
+    type: MongoDBCollection
+    properties:
+      databaseUri:
+        _secret: MONGODB_URI
+      collection: conversations
+      write: true
+  - id: reporting-analytics
+    type: ReportingData
+    properties:
+      databaseUri:
+        _secret: MONGODB_URI
+      # Remapping reporting-data replaces the module's connection definition,
+      # so the catalog is bound here too, from the same file the module var
+      # references.
+      catalog:
+        _ref: modules/ai-reporting/catalog.yaml
 
 api:
   - _ref: api/release-notes-sweep.yaml

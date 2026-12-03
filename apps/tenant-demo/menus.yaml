@@ -19,6 +19,30 @@
           - _ref:
               module: activities
               menu: default
+    - id: reporting-group
+      type: MenuGroup
+      properties:
+        title: Reporting
+        icon: chart
+      links:
+        - id: reporting-chat
+          type: MenuLink
+          pageId:
+            _module.pageId:
+              module: ai-reporting
+              id: chat
+          properties:
+            title: Chat
+            icon: message
+        - id: reporting-reports
+          type: MenuLink
+          pageId:
+            _module.pageId:
+              module: ai-reporting
+              id: reports-list
+          properties:
+            title: Saved reports
+            icon: document
     # Per-org self-service: every member reaches it, and BetterAuth authorizes
     # each action against their member role. There is no user-admin group here:
     # a user-admin instance welds a build-time org id, which a tenant
