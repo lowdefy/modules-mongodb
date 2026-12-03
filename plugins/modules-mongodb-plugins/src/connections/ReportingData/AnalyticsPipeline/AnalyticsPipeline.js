@@ -2,6 +2,7 @@ import { BSON } from "mongodb";
 
 import getMongoDb from "../../mongo/getMongoDb.js";
 import validatePipeline from "../../../analytics/validatePipeline.js";
+import scopePipeline from "../../../analytics/scopePipeline.js";
 import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
 
 /**
@@ -17,7 +18,8 @@ import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
  * a pipeline can reach the driver, so it is the only place validation must
  * live. The executed pipeline is the RECONSTRUCTED object validatePipeline
  * returns (fresh tree of approved nodes + trailing result caps), never the
- * caller's input by reference.
+ * caller's input by reference, with scopePipeline's field and row scoping put
+ * in front of each read of a scoped collection.
  *
  * Catalog from the connection, not the request: `connection.catalog` is wired
  * once from the module var at build time (see reporting-data.yaml). Binding it
@@ -38,6 +40,14 @@ import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
  *             against each touched collection's catalog roles on execution.
  *   filters — optional [{ field, op, value }] triples, built into a leading
  *             $match.
+ *   scope   — optional { <collection>: <$match query> }, the rows this caller
+ *             may read in each named catalog collection. Server-set like
+ *             `roles` (wire it from _user or server-evaluated config), never
+ *             from _payload: it is an access rule, and a caller who sets it
+ *             reads whatever rows they name. scopePipeline puts it, then the
+ *             catalog entry's `prefix`, first on the root collection (before
+ *             the filter $match) and first inside every $lookup into that
+ *             collection.
  *   maxResultBytes — optional per-caller result budget, overriding
  *             connection.maxResultBytes. It exists because the two read paths
  *             want different numbers: the agent's rows are persisted into the
@@ -97,7 +107,7 @@ function buildFilterMatch(filters) {
 }
 
 async function AnalyticsPipeline({ request = {}, connection }) {
-  const { query, roles, filters, maxResultBytes } = request;
+  const { query, roles, filters, scope, maxResultBytes } = request;
 
   // A destructuring default would miss an explicit null (an unresolved
   // _payload read, or a persisted part from the pre-pipeline model) — fail
@@ -119,11 +129,20 @@ async function AnalyticsPipeline({ request = {}, connection }) {
   const match = Array.isArray(filters) ? buildFilterMatch(filters) : null;
   const combined = match ? [match, ...(query.pipeline ?? [])] : query.pipeline;
 
-  const { collection, pipeline } = validatePipeline({
+  const validated = validatePipeline({
     collection: query.collection,
     pipeline: combined,
     catalog: connection.catalog,
     roles,
+  });
+  const { collection } = validated;
+  // The scope $match and prefix go in front of the filter $match too, so a
+  // filter triple cannot reach a hidden field either.
+  const pipeline = scopePipeline({
+    collection,
+    pipeline: validated.pipeline,
+    catalog: connection.catalog,
+    scope,
   });
 
   const { mongoDb } = await getMongoDb(connection);

@@ -89,12 +89,16 @@ vars:
       agent copies into presentation contracts, never enforcement }`), and
       `relationships` (optional array of `{ field, collection, foreignField }`
       declaring which fields join to which collections so the agent can author
-      correct `$lookup`s). Feeds the agent's instructions at build time and is
-      the allowlist every pipeline validates against. To expose a collection
-      while hiding some fields (or to pre-bake array/object-array/cross-
-      collection joins at a fixed grain), declare a read-only MongoDB view as
-      a first-class catalog entry — see the "reporting over complex data"
-      guide.
+      correct `$lookup`s), and `prefix` (optional array of pipeline stages,
+      typically one `$project` keeping the allowed fields, run first on every
+      read of the collection: at the root and inside every `$lookup` into it,
+      so a query cannot return, filter, sort or group on a field the prefix
+      drops; a `$lookup` into a prefixed collection must use `let` +
+      `pipeline`). Feeds the agent's instructions at build time and is the
+      allowlist every pipeline validates against. To pre-bake array/object-
+      array/cross-collection joins at a fixed grain, declare a read-only
+      MongoDB view as a first-class catalog entry — see the "reporting over
+      complex data" guide.
   app_context:
     type: string
     description: >
