@@ -128,7 +128,7 @@ scope:
       _user: organization_id
 ```
 
-It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with a value that is `null` or missing at any depth, inside an operator such as `$eq` or `$in` or a `$and` / `$or` branch (as when the signed-in user lacks the attribute it is wired from): either would widen the rows instead of limiting them.
+It runs first on the collection, before the `prefix`, at the root and inside every `$lookup` into that collection, so a `$lookup` into it must use `let` + `pipeline` too. A `scope` naming a collection that is not in the catalog is refused. So is a scope with no condition, or with an empty `$and` / `$or` / `$nor` branch, since `{}` matches every row. So is a value that is `null` or missing at any depth, inside an operator such as `$eq` or `$in` or a `$and` / `$or` branch (as when the signed-in user lacks the attribute it is wired from), since `{ org: null }` matches every row with no `org`. A `null` under `$ne`, `$nin`, `$not` or `$nor` is allowed: there it limits the rows, so `{ owner: { $ne: null } }` keeps the rows that have an owner.
 
 **Set `scope` on the server only**: from `_user`, or from config the server evaluates, the same way the request's `roles` is wired. Never take it from `_payload`. A caller who can set `scope` reads whichever rows they name.
 

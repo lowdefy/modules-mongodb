@@ -42,26 +42,54 @@ export function scopedLookupJoinMessage(from) {
   );
 }
 
-// The path of the first null or undefined value anywhere in a scope query,
-// operator arguments and $and / $or branches included, or null when it has none.
-// { org: { $eq: null } } and { org: { $in: [null] } } widen the rows the same
-// way { org: null } does.
-function findMissingValue(value, path = "") {
-  if (value === null || value === undefined) return path;
+// Operators that negate what they wrap. Under an odd number of them a null
+// limits the rows rather than widening them: { owner: { $ne: null } } keeps
+// the rows that have an owner. Two negations cancel, so
+// { owner: { $not: { $ne: null } } } is a positive null again.
+const NEGATING_OPERATORS = new Set(["$ne", "$nin", "$not", "$nor"]);
+
+// Operators whose argument is an array of query documents.
+const LOGICAL_OPERATORS = new Set(["$and", "$or", "$nor"]);
+
+// Throws on the first part of a scope query that widens the rows instead of
+// limiting them:
+//   - a null or undefined value in a positive position. { org: null },
+//     { org: { $eq: null } } and { org: { $in: [null] } } all match every row
+//     with no org.
+//   - an empty query document as a $and / $or / $nor branch, which matches
+//     every row the same way an empty scope does.
+function checkScopeQuery(name, value, path, negated) {
+  if (value === null || value === undefined) {
+    if (negated) return;
+    throw new Error(
+      `Invalid scope: the scope for "${name}" has no value for "${path}". Check that the caller has the value the scope is wired from.`,
+    );
+  }
   if (Array.isArray(value)) {
     for (const [index, item] of value.entries()) {
-      const found = findMissingValue(item, `${path}.${index}`);
-      if (found !== null) return found;
+      checkScopeQuery(name, item, `${path}.${index}`, negated);
     }
-    return null;
+    return;
   }
-  if (isPlainObject(value)) {
-    for (const [key, item] of Object.entries(value)) {
-      const found = findMissingValue(item, path ? `${path}.${key}` : key);
-      if (found !== null) return found;
+  if (!isPlainObject(value)) return;
+  for (const [key, item] of Object.entries(value)) {
+    const itemPath = path ? `${path}.${key}` : key;
+    if (LOGICAL_OPERATORS.has(key) && Array.isArray(item)) {
+      for (const [index, branch] of item.entries()) {
+        if (isPlainObject(branch) && Object.keys(branch).length === 0) {
+          throw new Error(
+            `Invalid scope: the scope for "${name}" has an empty condition at "${itemPath}.${index}", which matches every row.`,
+          );
+        }
+      }
     }
+    checkScopeQuery(
+      name,
+      item,
+      itemPath,
+      NEGATING_OPERATORS.has(key) ? !negated : negated,
+    );
   }
-  return null;
 }
 
 function checkScope(scope, catalog) {
@@ -87,18 +115,12 @@ function checkScope(scope, catalog) {
     // the attribute resolves it to null: { org: null } matches every row with
     // no org, and {} matches every row. Both widen what the caller reads, so
     // they fail instead.
-    const fields = Object.keys(query);
-    if (fields.length === 0) {
+    if (Object.keys(query).length === 0) {
       throw new Error(
         `Invalid scope: the scope for "${name}" has no condition. Leave "${name}" out of scope to read all its rows.`,
       );
     }
-    const missing = findMissingValue(query);
-    if (missing !== null) {
-      throw new Error(
-        `Invalid scope: the scope for "${name}" has no value for "${missing}". Check that the caller has the value the scope is wired from.`,
-      );
-    }
+    checkScopeQuery(name, query, "", false);
   }
   return scope;
 }

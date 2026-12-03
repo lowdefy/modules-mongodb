@@ -251,6 +251,42 @@ describe("scope and prefix shape", () => {
     ).not.toThrow();
   });
 
+  test("a null under a negation limits the rows, so it is allowed", () => {
+    for (const query of [
+      { owner: { $ne: null } },
+      { owner: { $nin: [null] } },
+      { owner: { $not: { $eq: null } } },
+      { $nor: [{ owner: null }] },
+    ]) {
+      expect(scoped("notes", [], { notes: query })).toEqual([
+        { $match: query },
+        cap,
+      ]);
+    }
+  });
+
+  test("two negations cancel, so the null is refused again", () => {
+    expect(() =>
+      scoped("orders", [], { orders: { owner: { $not: { $ne: null } } } }),
+    ).toThrow(/has no value for "owner\.\$not\.\$ne"/);
+  });
+
+  test("an empty $and / $or / $nor branch is refused, since it would read every row", () => {
+    const cases = [
+      [{ $or: [{ org: "a" }, {}] }, "\\$or.1"],
+      [{ $and: [{}] }, "\\$and.0"],
+      [{ $nor: [{}] }, "\\$nor.0"],
+      [{ org: "a", $or: [{ $and: [{}] }] }, "\\$or.0.\\$and.0"],
+    ];
+    for (const [query, path] of cases) {
+      expect(() => scoped("orders", [], { orders: query })).toThrow(
+        new RegExp(
+          `the scope for "orders" has an empty condition at "${path}"`,
+        ),
+      );
+    }
+  });
+
   test("an empty prefix adds nothing and allows a localField join", () => {
     const emptyCatalog = { ...catalog, companies: { prefix: [] } };
     const pipeline = [
