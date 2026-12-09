@@ -1,6 +1,6 @@
 # Cross-app memberships read (design Decision 4/6): the target's memberships in
 # OTHER apps of the suite, the organization this instance administers excluded.
-# ONE read powers three things: (a) the Apps-tile badges, (b) the suspend dialog's
+# ONE read powers three things: (a) the Apps-tile badges, (b) the ban dialog's
 # blast-radius enumeration, and (c) the other-membership COUNT that switches
 # Decision 6 degradation (count 0 → hide Apps tile, plain "Suspend", enable
 # Delete, collapse "suite" copy). Joined to `user-organizations` for the org

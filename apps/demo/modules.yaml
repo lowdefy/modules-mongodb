@@ -90,8 +90,9 @@
 # against this database the surface reads EMPTY and its invite throws
 # ORGANIZATION_NOT_FOUND, so nothing is wired into the demo menu.
 #
-# Removal is switched off here: this surface cannot delete a customer's member
-# row or login, only suspend them.
+# Removal is switched off here, and `ban` is left at its default: this surface
+# cannot delete a customer's member row or login or ban their login, only suspend
+# their membership of `customer-portal`.
 - id: customer-user-admin
   source: "file:../../modules/user-admin"
   vars:

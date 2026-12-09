@@ -10,6 +10,7 @@ concepts:
     org-authority,
     invitations,
     suspend,
+    ban,
     two-factor-recovery,
     passkey-recovery,
   ]
@@ -44,7 +45,7 @@ two entries, two `org_slug` values. See
 - **User detail** (`view` page) — one page with section-scoped edits: **Profile**
   (contact fields), **Attributes** (this app's roles + member attributes, plus — behind
   the `org_authority` var — the member's organization-authority tier, saved by the
-  tile's single Save), **Global attributes** (user attributes), **Security** (suspend/reinstate,
+  tile's single Save), **Global attributes** (user attributes), **Security** (suspend/reinstate, ban,
   sign-out-everywhere, remove, delete, sessions, auth methods, two-factor and
   passkey recovery — see [Two-factor and passkey recovery](#two-factor-and-passkey-recovery)),
   **Apps** (cross-app badges), **Activity** (event timeline). Each tile edits
@@ -75,21 +76,46 @@ two entries, two `org_slug` values. See
 ## The access lifecycle
 
 ```
-Invited ──accept──► Active ◄──unban──── Suspended (ban: global, reversible,
-   │                  │    ──ban─────►             sessions revoked)
+Invited ──accept──► Active ◄──reinstate── Suspended (this organization only;
+   │                  │    ──suspend───►            roles and attributes kept)
 cancel / expire       │
+                      │    ◄──lift ban─── Banned    (the login: every app,
+                      │    ──ban───────►            sessions revoked)
+                      │
                  Remove from app (member row deleted; re-invite to restore)
                       │
                  Delete login identity (user row hard-deleted; contact kept, unlinked)
 ```
 
-**Suspend is user-level, so it applies across every app in the suite.** The
-confirm dialog enumerates the user's other memberships so the admin sees the
-blast radius. This rests on the deployment premise that the pinned suite is
-administered by one trusted operator group; it sits behind the `suspension` var
-(default on). Once a user is suspended, the Security tile offers **Reinstate access**
-in place of Suspend. It lifts the ban (`UnbanUser`), so the user can sign in to every
-app they belong to again, with their roles as they were.
+**Suspend access covers one organization.** It runs `SuspendMember` on the
+person's member row in the organization the instance administers (`org_slug`),
+stored as `suspended: true` on the `user-members` row. The row keeps its roles,
+organization tier and attributes but admits nobody: the person's session in that
+app resolves as signed out and a new sign-in to it is refused, while every other
+app that shares the auth database carries on as before. **Reinstate access**
+(`UnsuspendMember`) takes its place on the Security tile once a member is
+suspended, and restores their access with the roles they held. A row suspended
+outside the module, by a migration for example, reads and reinstates the same
+way. Both sit behind the `suspension` var (default on).
+
+An owner cannot be suspended, and nobody can suspend their own membership;
+Lowdefy refuses both. For an owner the confirm dialog says to change their
+organization role first and its button is disabled.
+
+**Ban login covers every app.** `BanUser` bans the login itself, so it blocks
+sign-in to every app on the auth database and revokes the person's sessions. It
+is a separate action behind the `ban` var, **off by default**, and its confirm
+dialog lists the person's other memberships. Turn it on only where this
+instance's operators may lock a person out of the whole suite. **Lift ban**
+(`UnbanUser`) is not behind `ban`: it shows for any banned login while
+`suspension` is on, so a ban set from another instance, or before the `ban` var
+existed, can always be lifted.
+
+The members list and the view page show one status per member: **Banned** when
+the login is banned, else **Suspended** when the membership is, else **Active**.
+A member who is both shows Banned, and the view page offers Lift ban and
+Reinstate access side by side.
+
 **Remove from app** (`RemoveMember`) is the app-scoped alternative.
 **Delete login identity** is offered only when the user holds no other memberships.
 
@@ -101,9 +127,9 @@ address, as it does for any invitee. A delete that is refused leaves the contact
 linked. In an app whose people carry history
 or settings on those rows, set `remove_member: false` and `delete_user: false`:
 each hides its button and confirm modal and makes its endpoint (`remove-member`,
-`delete-user`) reject, the same shape as `suspension: false` on `suspend` /
-`reinstate`. The endpoints stay registered; the rejection is the routine's first
-step. Suspend and Reinstate are unaffected by either var.
+`delete-user`) reject, the same shape as `suspension: false` on `suspend`,
+`reinstate`, `ban` and `unban`. The endpoints stay registered; the rejection is
+the routine's first step. Suspend and Reinstate are unaffected by either var.
 
 ## Two-factor and passkey recovery
 

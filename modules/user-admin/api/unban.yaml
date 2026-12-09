@@ -1,0 +1,66 @@
+# unban: UnbanUser, the counterpart to ban. Clears the ban on the login, so the
+# person can sign in to every app they belong to and are not suspended in.
+#
+# Behind the `suspension` var only, not the `ban` var: a banned login can be
+# lifted from any instance that shows it, so a deployment that turns `ban` off
+# is never left with logins it cannot unban.
+#
+# `organizationId` names the organization the floor authorizes in. The unban
+# reaches a deployment-wide `user` row, so the floor asks whether the caller
+# administers THAT organization and whether the target holds a member row in it;
+# an absent one falls back to the APP's pinned organization, which refuses an
+# administrator of any other.
+#
+# Payload: { user_id, target_name?, target_email? }
+id: unban
+type: Api
+routine:
+  _build.array.concat:
+    - _build.if:
+        test:
+          _build.not:
+            _module.var: suspension
+        then:
+          - - :reject: Suspension is disabled for this deployment (the "suspension" var is false).
+        else: []
+    - - id: unban_user
+        type: UnbanUser
+        properties:
+          userId:
+            _payload: user_id
+          organizationId:
+            _module.var: org_slug
+      - id: audit
+        type: CallApi
+        properties:
+          endpointId:
+            _module.endpointId:
+              id: new-event
+              module: events
+          payload:
+            type: user-unbanned
+            display:
+              _build.object.fromEntries:
+                - - _build.app: slug
+                  - title:
+                      _nunjucks:
+                        template:
+                          _build.if_none:
+                            - _module.var: event_display.user-unbanned
+                            - _ref:
+                                path: defaults/event_display.yaml
+                                key: user-unbanned
+                        on:
+                          user:
+                            _user: true
+                          target:
+                            name:
+                              _payload: target_name
+                            email:
+                              _payload: target_email
+                    description: null
+            references:
+              user_ids:
+                - _payload: user_id
+      - :return:
+          success: true

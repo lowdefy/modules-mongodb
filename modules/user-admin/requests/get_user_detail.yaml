@@ -10,8 +10,10 @@
 #     access modal's orphan picker options
 #   has_orphan: true when any held role is orphaned; drives the modal's hint
 #   org_role: the member's owner|admin|member organization-authority tier
-#   status_slug: lowercase active|suspended for the title-block status pill
-#   email_verified / two_factor_enabled / banned / passkey_count: Security-tile facts
+#   status_slug: lowercase active|suspended|banned for the title-block status pill
+#   suspended: the member row's own flag, this organization only
+#   banned: the login's flag, every organization
+#   email_verified / two_factor_enabled / passkey_count: Security-tile facts
 # Returns a single-element array; the page binds get_user_detail.0.*.
 id: get_user_detail
 type: MongoDBAggregation
@@ -57,6 +59,10 @@ properties:
               $eq:
                 - "$user.banned"
                 - true
+            suspended:
+              $eq:
+                - "$suspended"
+                - true
             passkey_count:
               $size:
                 $ifNull:
@@ -91,12 +97,7 @@ properties:
                   as: r
                   in: "$$r.orphan"
             status_slug:
-              $cond:
-                - $eq:
-                    - "$user.banned"
-                    - true
-                - suspended
-                - active
+              $toLower: "$status"
         # Close the row last. Everything above still reads the raw joins
         # (contact._id, $passkeys, user.*); nothing below them does.
         - _ref: requests/stages/close_row.yaml

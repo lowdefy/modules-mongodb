@@ -9,7 +9,7 @@ _ref:
   vars:
     id: view
     page_type: sidebar
-    # Title-block: avatar + status pill (Active / Suspended) + "USER" eyebrow +
+    # Title-block: avatar + status pill (Active / Suspended / Banned) + "USER" eyebrow +
     # name, all hydrated from the detail read.
     type: User
     title:
@@ -25,7 +25,7 @@ _ref:
         _request: get_user_detail
     # Native org-scoped reads (design Decision 1): detail, sessions (token
     # projected out), linked providers, and the target's OTHER memberships (one
-    # read powering the Apps badges, the suspend blast-radius, and the Decision 6
+    # read powering the Apps badges, the ban dialog's reach, and the Decision 6
     # membership-count switch). Activity is the events module's timeline component.
     requests:
       - _ref: requests/get_user_detail.yaml
@@ -128,6 +128,20 @@ _ref:
           - _ref: components/view/modal_global.yaml
           - _ref: components/view/modal_suspend.yaml
           - _ref: components/view/modal_reinstate.yaml
+        - _build.if:
+            test:
+              _build.and:
+                - _module.var: suspension
+                - _module.var: ban
+            then:
+              - _ref: components/view/modal_ban.yaml
+            else: []
+        - _build.if:
+            test:
+              _module.var: suspension
+            then:
+              - _ref: components/view/modal_unban.yaml
+            else: []
         - _build.if:
             test:
               _module.var: remove_member

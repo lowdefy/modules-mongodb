@@ -24,6 +24,14 @@ user-reinstated:
   color: "#52c41a"
   title: Reinstated
   icon: check-circle
+user-banned:
+  color: "#a8071a"
+  title: Login Banned
+  icon: Ban
+user-unbanned:
+  color: "#52c41a"
+  title: Ban Lifted
+  icon: check-circle
 sessions-revoked:
   color: "#faad14"
   title: Sessions Revoked

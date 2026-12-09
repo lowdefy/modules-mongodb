@@ -1,0 +1,76 @@
+# Ban confirm modal. BanUser is permanent and on the login, so it reaches every
+# app that shares the auth database. The body lists the person's other
+# memberships so the admin sees that reach before confirming; with none, the
+# list and the "every app" framing drop out.
+id: modal_ban
+type: Modal
+properties:
+  title:
+    _nunjucks:
+      template: "Ban {{ name }}'s login?"
+      on:
+        name:
+          _request: get_user_detail.0.name
+  width: 480
+  # "Ban across N apps" (N = other memberships + this app); plain "Ban login"
+  # when the person has no other membership.
+  okText:
+    _nunjucks:
+      template: "{% if others > 0 %}Ban across {{ others + 1 }} apps{% else %}Ban login{% endif %}"
+      on:
+        others:
+          _array.length:
+            _if_none:
+              - _request: get_user_memberships
+              - []
+  cancelText: Cancel
+  okButtonProps:
+    danger: true
+events:
+  onOk:
+    _build.array.concat:
+      - - id: ban_user
+          type: CallAPI
+          messages:
+            loading: Banning…
+            success: Login banned.
+          params:
+            endpointId:
+              _module.endpointId: ban
+            payload:
+              user_id:
+                _request: get_user_detail.0.user_id
+              target_name:
+                _request: get_user_detail.0.name
+              target_email:
+                _request: get_user_detail.0.email
+      - _ref: actions/detail_refetch.yaml
+blocks:
+  - id: ban_message
+    type: Html
+    properties:
+      html:
+        _nunjucks:
+          template: |
+            <div style="font-size:13.5px; color:var(--ant-color-text-secondary);">
+              {% if memberships.length > 0 %}
+                Banning signs <b>{{ name }}</b> out and blocks them from signing in. It applies to their login, not just this app, so it blocks <b>every app they can access</b>, including:
+                <div style="margin:12px 0 4px; display:flex; flex-direction:column; gap:8px;">
+                {% for m in memberships %}
+                  <div style="display:flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--ant-color-border); border-radius:6px; background:var(--ant-color-fill-quaternary);">
+                    <span style="width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:var(--ant-color-fill-secondary); color:var(--ant-color-text-secondary); font-size:9px; font-weight:700;">{{ m.initial }}</span>
+                    <span>{{ m.app }}</span>
+                    <span style="margin-left:auto; color:var(--ant-color-text-tertiary);">{{ m.roles }}</span>
+                  </div>
+                {% endfor %}
+                </div>
+                Lifting the ban later restores sign-in everywhere. To block {{ name }} from this app only, use <b>Suspend access</b> instead.
+              {% else %}
+                Banning signs <b>{{ name }}</b> out and blocks them from signing in. Lifting the ban later restores their sign-in. To block them from this app only, use <b>Suspend access</b> instead.
+              {% endif %}
+            </div>
+          on:
+            name:
+              _request: get_user_detail.0.name
+            memberships:
+              _request: get_user_memberships
