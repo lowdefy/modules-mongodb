@@ -25,6 +25,19 @@ vars:
   login_message:
     default: <p>Welcome. Please sign in to continue.</p>
     description: HTML message shown on the login page.
+  contact_id_from_user:
+    type: boolean
+    default: false
+    description: >-
+      When true, a contact the sign-up hook (`ensure-contact-on-signup`) inserts
+      for a person who has none takes the login's id as its `_id`, so the
+      person's login id and contact id are the same value. For an app whose
+      records name a person by one id. A contact that already exists for the
+      verified email is left as it is, with its own id, and contacts made by an
+      invitation or a contacts page keep theirs. Use it only where a person has
+      one contact: under the `tenant` organizations policy a person gets a
+      contact per organization, and the second insert under the same id fails
+      their sign-in.
   signup_message:
     default: <p>Create your account to get started.</p>
     description: HTML message shown on the signup page.
