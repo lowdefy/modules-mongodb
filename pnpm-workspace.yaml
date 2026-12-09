@@ -13,6 +13,11 @@ packages:
 # one copy (satisfies both ranges) makes the utc plugin registration shared.
 overrides:
   dayjs: 1.11.20
+  # @lowdefy/block-utils and blocks-basic 7.x pin dompurify 3.4.17 exactly, and
+  # plugin-aws 5.x carries 3.2.4 through block-utils 5.x; both have known
+  # advisories. Remove this override once every @lowdefy package in the lockfile,
+  # plugin-aws included, is on a release that pins dompurify >=3.5.0 (8.0.0 does).
+  "dompurify@<3.5.0": "3.5.0"
 
 # These pnpm keys live here, not under a "pnpm" key in package.json: pnpm 10+
 # no longer reads that key and silently ignores it — it only warns.

@@ -6,6 +6,7 @@ settings:
 
 overrides:
   dayjs: 1.11.20
+  dompurify@<3.5.0: 3.5.0
 
 packageExtensionsChecksum: sha256-pA6UuAchL6SmdqYAfbxTiJm2Q0HvAb5lT+imHFmW5E0=
 
@@ -2714,11 +2715,8 @@ packages:
     resolution: {integrity: sha512-WkrWp9GR4KXfKGYzOLmTuGVi1UWFfws377n9cc55/tb6DuqyF6pcQ5AbiHEshaDpY9v6oaSr2XCDidGmMwdzIA==}
     engines: {node: '>=8'}
 
-  dompurify@3.2.4:
-    resolution: {integrity: sha512-ysFSFEDVduQpyhzAob/kkuJjf5zWkZD8/A9ywSp1byueyuCfHamrCBa14/Oc2iiB0e51B+NpxSl5gmzn+Ms/mg==}
-
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.0:
+    resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
   dotenv@16.3.1:
     resolution: {integrity: sha512-IPzF4w4/Rd94bA9imS68tZBaYyBWSCE47V1RGuMrB94iyTOIEwRmVL2x/4An+6mETpLrKJ5hQkB8W4kFAadeIQ==}
@@ -5896,7 +5894,7 @@ snapshots:
       '@lowdefy/errors': 5.3.0
       '@lowdefy/helpers': 5.3.0
       clsx: 2.1.1
-      dompurify: 3.2.4
+      dompurify: 3.5.0
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
       tailwind-merge: 2.6.0
@@ -5907,7 +5905,7 @@ snapshots:
       '@lowdefy/helpers': 7.2.0
       clsx: 2.1.1
       dayjs: 1.11.20
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
       tailwind-merge: 3.5.0
@@ -5943,7 +5941,7 @@ snapshots:
     dependencies:
       '@lowdefy/block-utils': 7.2.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@lowdefy/helpers': 7.2.0
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       react: 18.2.0
       react-dom: 18.2.0(react@18.2.0)
 
@@ -7806,11 +7804,7 @@ snapshots:
     dependencies:
       path-type: 4.0.0
 
-  dompurify@3.2.4:
-    optionalDependencies:
-      '@types/trusted-types': 2.0.7
-
-  dompurify@3.4.17:
+  dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
