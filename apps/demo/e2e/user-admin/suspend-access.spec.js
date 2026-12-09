@@ -260,25 +260,22 @@ test.describe("user-admin suspend access", () => {
     page,
   }) => {
     await seedTarget(mdb, { demo: { suspended: true } });
-    await mdb.seed("users", [
-      {
-        _id: "e2e-suspend-banned",
-        name: "Banned Person",
-        email: "banned-person@example.com",
-        email_verified: true,
-        banned: true,
-      },
-    ]);
-    await mdb.seed("user-members", [
-      {
-        _id: "e2e-suspend-banned-member",
-        user_id: "e2e-suspend-banned",
-        organization_id: "demo",
-        role: "member",
-        app_roles: ["user"],
-        created_at: new Date(),
-      },
-    ]);
+    // Inserted, not seeded: a second seed of a collection replaces the first.
+    await mdb.collection("users").insertOne({
+      _id: "e2e-suspend-banned",
+      name: "Banned Person",
+      email: "banned-person@example.com",
+      email_verified: true,
+      banned: true,
+    });
+    await mdb.collection("user-members").insertOne({
+      _id: "e2e-suspend-banned-member",
+      user_id: "e2e-suspend-banned",
+      organization_id: "demo",
+      role: "member",
+      app_roles: ["user"],
+      created_at: new Date(),
+    });
     await ldf.goto("/user-admin/all");
     await ldf.request("get_all_members").expect.toFinish();
 
