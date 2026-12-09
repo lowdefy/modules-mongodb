@@ -10,6 +10,7 @@
 #     access modal's orphan picker options
 #   has_orphan: true when any held role is orphaned; drives the modal's hint
 #   org_role: the member's owner|admin|member organization-authority tier
+#   is_owner: true when the tier holds `owner`, who cannot be suspended
 #   status_slug: lowercase active|suspended|banned for the title-block status pill
 #   suspended: the member row's own flag, this organization only
 #   banned: the login's flag, every organization
@@ -88,6 +89,22 @@ properties:
               $ifNull:
                 - "$role"
                 - member
+            # The tier is stored as a comma-separated list, and the engine
+            # refuses to suspend a member whose list holds `owner`.
+            is_owner:
+              $in:
+                - owner
+                - $map:
+                    input:
+                      $split:
+                        - $ifNull:
+                            - "$role"
+                            - member
+                        - ","
+                    as: tier
+                    in:
+                      $trim:
+                        input: "$$tier"
             # True when any held role is orphaned (absent from the catalog).
             # Drives the access modal's orphan hint (Decision 8).
             has_orphan:

@@ -16,7 +16,9 @@
 # the caller's own membership. Either refusal throws, so no audit event is
 # written.
 #
-# Payload: { member_id, user_id, target_name?, target_email? }
+# Payload: { member_id, target_name?, target_email? }
+# The event names the user read from the member row the step acted on, not a
+# user id from the payload, so it cannot be logged against another person.
 # The audit event is the FINAL step, so it fires only on full success.
 id: suspend
 type: Api
@@ -29,7 +31,20 @@ routine:
         then:
           - - :reject: Suspension is disabled for this deployment (the "suspension" var is false).
         else: []
-    - - id: suspend_member
+    - - id: read_member
+        type: MongoDBFindOne
+        connectionId:
+          _module.connectionId: user-members
+        properties:
+          query:
+            _id:
+              _payload: member_id
+            organization_id:
+              _module.var: org_slug
+          options:
+            projection:
+              user_id: 1
+      - id: suspend_member
         type: SuspendMember
         properties:
           memberId:
@@ -67,6 +82,6 @@ routine:
                     description: null
             references:
               user_ids:
-                - _payload: user_id
+                - _step: read_member.user_id
       - :return:
           success: true

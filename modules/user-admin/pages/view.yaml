@@ -126,8 +126,14 @@ _ref:
           - _ref: components/view/modal_profile.yaml
           - _ref: components/view/modal_access.yaml
           - _ref: components/view/modal_global.yaml
-          - _ref: components/view/modal_suspend.yaml
-          - _ref: components/view/modal_reinstate.yaml
+        - _build.if:
+            test:
+              _module.var: suspension
+            then:
+              - _ref: components/view/modal_suspend.yaml
+              - _ref: components/view/modal_reinstate.yaml
+              - _ref: components/view/modal_unban.yaml
+            else: []
         - _build.if:
             test:
               _build.and:
@@ -135,12 +141,6 @@ _ref:
                 - _module.var: ban
             then:
               - _ref: components/view/modal_ban.yaml
-            else: []
-        - _build.if:
-            test:
-              _module.var: suspension
-            then:
-              - _ref: components/view/modal_unban.yaml
             else: []
         - _build.if:
             test:

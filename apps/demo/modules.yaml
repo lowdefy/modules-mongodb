@@ -91,8 +91,8 @@
 # ORGANIZATION_NOT_FOUND, so nothing is wired into the demo menu.
 #
 # Removal is switched off here, and `ban` is left at its default: this surface
-# cannot delete a customer's member row or login or ban their login, only suspend
-# their membership of `customer-portal`.
+# cannot delete a customer's member row or login or ban their login. It can
+# suspend their membership of `customer-portal`, and lift a ban set elsewhere.
 - id: customer-user-admin
   source: "file:../../modules/user-admin"
   vars:

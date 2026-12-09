@@ -4,9 +4,8 @@
 # everywhere, and Delete identity (behind delete_user).
 # Active sessions (token projected out) and read-only auth methods.
 #
-# Multi-app vs single-app degradation (Decision 6: blast-radius copy, Delete
-# enablement, "suite"/"every app" phrasing) keys off the person's other-
-# membership count and is WIRED in task 13. This renders the multi-app variant.
+# The Ban, Remove and Delete copy and Delete's enablement key off the person's
+# other-membership count.
 _ref:
   module: layout
   component: card
@@ -24,7 +23,7 @@ _ref:
               html: '<div style="text-transform:uppercase; letter-spacing:0.08em; font-size:11px; color:var(--ant-color-text-tertiary);">Access &amp; sign-in</div>'
           # Each action carries its own explanation in a Tooltip on the button,
           # so the blast-radius copy sits with the control it describes. The
-          # Suspend/Remove/Delete copy collapses to this-app framing at other-
+          # Ban/Remove/Delete copy collapses to this-app framing at other-
           # membership count 0 (Decision 6). The Lowdefy Tooltip wraps its child
           # in a span, so the hover still fires over the disabled Delete button.
           - id: security_actions

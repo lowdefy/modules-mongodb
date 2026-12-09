@@ -99,8 +99,8 @@ outside the module, by a migration for example, reads and reinstates the same
 way. Both sit behind the `suspension` var (default on).
 
 An owner cannot be suspended, and nobody can suspend their own membership;
-Lowdefy refuses both. For an owner the confirm dialog says to change their
-organization role first and its button is disabled.
+Lowdefy refuses both. For an owner the confirm dialog says another owner has to
+change their organization role first, and its button is disabled.
 
 **Ban login covers every app.** `BanUser` bans the login itself, so it blocks
 sign-in to every app on the auth database and revokes the person's sessions. It
@@ -214,7 +214,7 @@ BetterAuth's invariants). Authorization has two independent halves:
 | ----------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Profile / CRM data            | `contact`     | Shared `write-profile` fragment: change-stamped `contact` write + `UpdateUserProfile` re-denorm of the target's `user.profile`   |
 | Login identity + global attrs | `user`        | `UpdateUserAttributes`, `BanUser` / `UnbanUser`, `DeleteUser`, `RevokeUserSessions`                                              |
-| This organization's access    | `member`      | `UpdateMemberRoles` (the `appRoles` array), `UpdateMemberAttributes`, `RemoveMember`                                             |
+| This organization's access    | `member`      | `UpdateMemberRoles` (the `appRoles` array), `UpdateMemberAttributes`, `SuspendMember` / `UnsuspendMember`, `RemoveMember`        |
 | Organization authority        | `member.role` | `UpdateMemberOrgRole` — the `owner` / `admin` / `member` tier, on its own `update-org-role` endpoint (UI behind `org_authority`) |
 | Pending access                | `invitation`  | `InviteMember` (app roles **and** the org tier), `CancelInvitation`                                                              |
 

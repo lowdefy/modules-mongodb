@@ -17,9 +17,7 @@ properties:
   okButtonProps:
     danger: true
     disabled:
-      _eq:
-        - _request: get_user_detail.0.org_role
-        - owner
+      _request: get_user_detail.0.is_owner
 events:
   onOk:
     _build.array.concat:
@@ -34,8 +32,6 @@ events:
             payload:
               member_id:
                 _request: get_user_detail.0.member_id
-              user_id:
-                _request: get_user_detail.0.user_id
               target_name:
                 _request: get_user_detail.0.name
               target_email:
@@ -49,8 +45,8 @@ blocks:
         _nunjucks:
           template: |
             <div style="font-size:13.5px; color:var(--ant-color-text-secondary);">
-              {% if org_role == "owner" %}
-                <b>{{ name }}</b> is an owner of this organization, and an owner cannot be suspended. Change their organization role to admin or member first, then suspend them.
+              {% if is_owner %}
+                <b>{{ name }}</b> is an owner of this organization, and an owner cannot be suspended. Another owner has to change their organization role to admin or member first. Ownership is not changed from this page.
               {% else %}
                 Suspending blocks <b>{{ name }}</b> from <b>this app only</b>. They keep access to any other app they belong to, and they keep their roles here, so reinstating later restores their access as it was.
               {% endif %}
@@ -58,5 +54,5 @@ blocks:
           on:
             name:
               _request: get_user_detail.0.name
-            org_role:
-              _request: get_user_detail.0.org_role
+            is_owner:
+              _request: get_user_detail.0.is_owner

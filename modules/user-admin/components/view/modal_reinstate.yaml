@@ -27,8 +27,6 @@ events:
             payload:
               member_id:
                 _request: get_user_detail.0.member_id
-              user_id:
-                _request: get_user_detail.0.user_id
               target_name:
                 _request: get_user_detail.0.name
               target_email:

@@ -142,7 +142,6 @@ test.describe("user-admin suspend access", () => {
     await expect(page.getByText("Access suspended.")).toBeVisible();
     expect(call.payload).toMatchObject({
       member_id: DEMO_MEMBER_ID,
-      user_id: TARGET_ID,
       target_name: "Suspend Target",
       target_email: "suspend-target@example.com",
     });
@@ -178,10 +177,7 @@ test.describe("user-admin suspend access", () => {
     await dialog.getByRole("button", { name: "Reinstate access" }).click();
 
     await expect(page.getByText("Access reinstated.")).toBeVisible();
-    expect(call.payload).toMatchObject({
-      member_id: DEMO_MEMBER_ID,
-      user_id: TARGET_ID,
-    });
+    expect(call.payload).toMatchObject({ member_id: DEMO_MEMBER_ID });
     await expect(pill).toHaveText("Active");
     await ldf.block("suspend_btn").expect.visible();
   });
@@ -212,14 +208,14 @@ test.describe("user-admin suspend access", () => {
     mdb,
     page,
   }) => {
-    await seedTarget(mdb, { demo: { role: "owner" } });
+    await seedTarget(mdb, { demo: { role: "admin,owner" } });
     await openView(ldf, "user-admin");
 
     await ldf.block("suspend_btn").do.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toContainText("an owner cannot be suspended");
     await expect(dialog).toContainText(
-      "Change their organization role to admin or member first",
+      "Another owner has to change their organization role",
     );
     await expect(
       dialog.getByRole("button", { name: "Suspend access" }),
