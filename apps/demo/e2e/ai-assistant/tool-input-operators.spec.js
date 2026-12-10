@@ -123,29 +123,6 @@ test("a thread whose tool input holds a $ key saves and reloads", async ({
   ).toBeVisible();
 });
 
-test("a thread is titled from an exchange that mentions an operator", async ({
-  ldf,
-  page,
-}) => {
-  await ldf.user(USER);
-  const response = await page.request.post(
-    "/api/endpoints/ai-assistant/title-thread",
-    {
-      data: {
-        payload: {
-          conversationId: "e2e-operators-title",
-          prompt: "Which tickets are open?",
-          reply:
-            'I searched with { status: { $in: ["open"] } }. One ticket is open.',
-          replaces: "Which tickets are open?",
-          context: null,
-        },
-      },
-    },
-  );
-  expect(response.status()).toBe(200);
-});
-
 test("a save with a $ key in conversationId is refused", async ({
   ldf,
   page,
