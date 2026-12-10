@@ -89,7 +89,7 @@ _ref:
         events:
           # Fetch the full merged members+invitations snapshot (get_users_excel_data)
           # then hand it to the xlsx plugin. One sheet, one status column
-          # (Active/Suspended/Invited/Expired). The union lives only here.
+          # (Active/Suspended/Banned/Invited/Expired). The union lives only here.
           onClick:
             - id: fetch_excel_data
               type: FetchRequest

@@ -41,6 +41,7 @@ connections must all resolve to **one MongoDB database** — see
 | `fields.app_attributes`    | `fields.member_attributes` | Renamed to the model: this app's attributes live on the `member` row.                              |
 | —                          | `org_slug`                 | **Required.** The organization this instance administers. No default.                              |
 | —                          | `suspension`               | Gates suspend/reinstate (default `true`).                                                          |
+| —                          | `ban`                      | Gates Ban login, the suite-wide ban (default `false`).                                             |
 | —                          | `remove_member`            | Gates Remove from app (default `true`).                                                            |
 | —                          | `delete_user`              | Gates Delete login (default `true`).                                                               |
 | —                          | `org_authority`            | Gates the organization-authority grant control (default `true`).                                   |
@@ -122,9 +123,11 @@ modules (`user-account`).
   [`{ organization_id: 1, app_roles: 1 }` index](../../user-account/reference/indexes.md#user-members-collection)
   can serve it; without the index the filter still returns correct rows, it just scans
   the organization's whole membership.
-- **Two revocations, honestly labelled**: **Suspend** (`BanUser`) is permanent,
-  user-level, and reaches every app in the suite; **Remove from app**
-  (`RemoveMember`) is app-scoped. **Delete login identity** (`DeleteUser`) is
+- **Three revocations, honestly labelled**: **Suspend access** (`SuspendMember`)
+  blocks the person from the administered organization and keeps their member
+  row; **Remove from app** (`RemoveMember`) deletes that row; **Ban login**
+  (`BanUser`, behind the `ban` var) is permanent and reaches every app in the
+  suite. **Delete login identity** (`DeleteUser`) is
   offered only when the user belongs to no other apps.
 - **New engine capabilities**: session listing + sign-out-everywhere, and
   read-only auth-method visibility (email-verified, OAuth providers, MFA,

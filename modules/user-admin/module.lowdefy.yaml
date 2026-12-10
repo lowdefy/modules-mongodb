@@ -86,11 +86,27 @@ vars:
     type: boolean
     default: true
     description: >-
-      Gates the suspend/reinstate surface (design Decision 4). Suspend issues a
-      permanent, user-level (suite-wide) ban via BanUser. Default true rests on
-      the deployment premise that the pinned suite is administered by one trusted
-      operator group; set false to limit app-admins to app-scoped RemoveMember,
-      which `remove_member: false` switches off in turn.
+      Gates Suspend access and Reinstate access on the view page. Suspend runs
+      SuspendMember on the person's member row in the administered organization
+      (`org_slug`): the row keeps its roles and attributes but admits nobody, so
+      the person loses this organization only. Reinstate runs UnsuspendMember.
+      An owner cannot be suspended; their organization tier is changed first.
+      When false the buttons and their confirm modals do not render AND
+      `suspend`, `reinstate`, `ban` and `unban` reject. The endpoints stay
+      registered; the rejection is the routine's first step.
+  ban:
+    type: boolean
+    default: false
+    description: >-
+      Gates Ban login on the view page, a permanent ban on the login via
+      BanUser. A ban is on the login, not the membership, so it blocks sign-in
+      to EVERY app that shares the auth database and revokes the person's
+      sessions. Turn it on only where the operators of this instance may lock a
+      person out of the whole suite. When false the button and its confirm
+      modal do not render AND `ban` rejects. Lift ban (`unban`) is not gated by
+      this var: it shows for any banned login while `suspension` is true, so a
+      ban set elsewhere can always be lifted. Has no effect when `suspension`
+      is false.
   remove_member:
     type: boolean
     default: true
@@ -286,8 +302,12 @@ exports:
     - id: update-user-attributes
       description: UpdateUserAttributes (global/user attributes)
     - id: suspend
-      description: BanUser, permanent, suite-wide (behind the `suspension` var)
+      description: SuspendMember, the member row in the administered organization (behind the `suspension` var)
     - id: reinstate
+      description: UnsuspendMember (behind the `suspension` var)
+    - id: ban
+      description: BanUser, permanent, every app (behind the `suspension` and `ban` vars)
+    - id: unban
       description: UnbanUser (behind the `suspension` var)
     - id: revoke-sessions
       description: RevokeUserSessions, sign out everywhere
@@ -324,6 +344,8 @@ api:
   - _ref: api/update-user-attributes.yaml
   - _ref: api/suspend.yaml
   - _ref: api/reinstate.yaml
+  - _ref: api/ban.yaml
+  - _ref: api/unban.yaml
   - _ref: api/revoke-sessions.yaml
   - _ref: api/reset-two-factor.yaml
   - _ref: api/revoke-passkeys.yaml

@@ -25,7 +25,7 @@ build error.
 | `email`                 | string                                 | `user.email`                                                                               |
 | `picture`               | string \| null                         | `contact.profile.picture`                                                                  |
 | `roles`                 | `{ id, label, description, orphan }[]` | `app_roles` resolved against the app's role catalog                                        |
-| `status`                | string                                 | `Active` / `Suspended`                                                                     |
+| `status`                | string                                 | `Banned` (login banned), else `Suspended` (this membership suspended), else `Active`       |
 | `created` / `updated`   | date \| null                           | contact change-stamp timestamps                                                            |
 | `signed_up`             | date                                   | member `created_at`                                                                        |
 | `total_results`         | number                                 | list read only (pagination)                                                                |

@@ -1,6 +1,6 @@
-# Reinstate confirm modal. UnbanUser (Decision 4), the reversible counterpart to
-# modal_suspend. The ban is on the whole account, so lifting it restores sign-in
-# to every app the person belongs to, not just this one.
+# Reinstate confirm modal. UnsuspendMember, the counterpart to modal_suspend. The
+# suspension is on this organization's member row, so lifting it restores this
+# app only.
 id: modal_reinstate
 type: Modal
 properties:
@@ -25,8 +25,8 @@ events:
             endpointId:
               _module.endpointId: reinstate
             payload:
-              user_id:
-                _request: get_user_detail.0.user_id
+              member_id:
+                _request: get_user_detail.0.member_id
               target_name:
                 _request: get_user_detail.0.name
               target_email:
@@ -40,8 +40,10 @@ blocks:
         _nunjucks:
           template: |
             <div style="font-size:13.5px; color:var(--ant-color-text-secondary);">
-              Reinstating lets <b>{{ name }}</b> sign in again. The suspension was on their whole account, so this restores sign-in to <b>every app they belong to</b>. Their roles were kept while they were suspended. They need to sign in again.
+              Reinstating lets <b>{{ name }}</b> into <b>this app</b> again. Their roles were kept while they were suspended.{% if banned %} Their login is also banned, so they cannot sign in until the ban is lifted.{% endif %}
             </div>
           on:
             name:
               _request: get_user_detail.0.name
+            banned:
+              _request: get_user_detail.0.banned

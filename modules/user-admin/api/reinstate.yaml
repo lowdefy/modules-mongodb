@@ -1,16 +1,17 @@
-# reinstate: UnbanUser (design Decision 4). Reversible counterpart to suspend;
-# clears the user-level ban. Behind the `suspension` var (default true): when
-# false, the routine is a bare reject. Role-gated app-side; the step declares the
-# permission it needs and the engine floors it against the caller's member row in
-# the organization the step names.
+# reinstate: UnsuspendMember, the counterpart to suspend. The member row in the
+# organization this instance administers admits the person again, with the roles
+# and attributes it kept. Behind the `suspension` var (default true): when false,
+# the routine is a bare reject. Role-gated app-side; the step declares the
+# permission it needs and the engine floors it against the caller's member row
+# in the organization the step names.
 #
-# `organizationId` names the organization the floor authorizes in. The unban reaches
-# a deployment-wide `user` row, so the floor asks whether the caller administers
-# THAT organization and whether the target holds a member row in it; an absent one
-# falls back to the APP's pinned organization, which refuses an administrator of
-# any other.
+# `organizationId` is named explicitly: an absent one falls back to the APP's
+# pinned organization, which is the wrong one for an instance administering
+# another organization.
 #
-# Payload: { user_id, target_name?, target_email? }
+# Payload: { member_id, target_name?, target_email? }
+# The event names the user read from the member row the step acted on, not a
+# user id from the payload, so it cannot be logged against another person.
 id: reinstate
 type: Api
 routine:
@@ -22,11 +23,24 @@ routine:
         then:
           - - :reject: Suspension is disabled for this deployment (the "suspension" var is false).
         else: []
-    - - id: unban
-        type: UnbanUser
+    - - id: read_member
+        type: MongoDBFindOne
+        connectionId:
+          _module.connectionId: user-members
         properties:
-          userId:
-            _payload: user_id
+          query:
+            _id:
+              _payload: member_id
+            organization_id:
+              _module.var: org_slug
+          options:
+            projection:
+              user_id: 1
+      - id: unsuspend_member
+        type: UnsuspendMember
+        properties:
+          memberId:
+            _payload: member_id
           organizationId:
             _module.var: org_slug
       - id: audit
@@ -60,6 +74,6 @@ routine:
                     description: null
             references:
               user_ids:
-                - _payload: user_id
+                - _step: read_member.user_id
       - :return:
           success: true
