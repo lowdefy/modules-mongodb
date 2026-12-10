@@ -36,6 +36,7 @@ connections must all resolve to **one MongoDB database** — see
 | -------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------- |
 | `app_name`                 | **removed**                | Per-app scoping by the `apps.{app}` field path is gone; one instance administers one organization. |
 | `roles`                    | **removed**                | The assignable set comes from the app's authored `auth.roles` catalog (single source).             |
+| —                          | `assignable_roles`         | Optional. The catalogue role ids this instance offers; unset, the whole catalogue.                 |
 | `app_domain`               | **removed**                | No longer used.                                                                                    |
 | `fields.global_attributes` | `fields.user_attributes`   | Renamed to the model: global attributes live on the `user` row.                                    |
 | `fields.app_attributes`    | `fields.member_attributes` | Renamed to the model: this app's attributes live on the `member` row.                              |

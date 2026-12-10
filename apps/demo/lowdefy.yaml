@@ -124,6 +124,9 @@ auth:
     - id: user
       label: User
       description: Standard application user.
+    - id: customer
+      label: Customer
+      description: Signs in to the customer portal.
   # App-level page gate: every page requires a session except this public list.
   # Modules contribute their own public pages (user-account: login/signup/…,
   # two-factor, logout; notifications: link, invalid), so this

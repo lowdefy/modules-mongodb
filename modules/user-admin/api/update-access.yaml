@@ -38,10 +38,53 @@ routine:
         _payload: member_id
       organizationId:
         _module.var: org_slug
+      # With `assignable_roles` set, the payload can add only a role the var
+      # lists, and can keep or drop an orphan the member already holds. The
+      # catalogue roles this instance does not offer are left exactly as
+      # stored: the admin here cannot see them, so a save must not drop them.
       appRoles:
-        _if_none:
-          - _payload: roles
-          - []
+        _build.if:
+          test:
+            _build.eq:
+              - _module.var: assignable_roles
+              - null
+          then:
+            _if_none:
+              - _payload: roles
+              - []
+          else:
+            _array.concat:
+              - _array.filter:
+                  on:
+                    _if_none:
+                      - _payload: roles
+                      - []
+                  callback:
+                    _function:
+                      __or:
+                        - __array.includes:
+                            - _module.var: assignable_roles
+                            - __args: 0
+                        - __and:
+                            - __array.includes:
+                                - __if_none:
+                                    - __step: access_before.0.roles
+                                    - []
+                                - __args: 0
+                            - __not:
+                                __array.includes:
+                                  - _ref: api/values/unlisted_roles.yaml
+                                  - __args: 0
+              - _array.filter:
+                  on:
+                    _if_none:
+                      - _step: access_before.0.roles
+                      - []
+                  callback:
+                    _function:
+                      __array.includes:
+                        - _ref: api/values/unlisted_roles.yaml
+                        - __args: 0
   - id: set_member_attributes
     type: UpdateMemberAttributes
     properties:

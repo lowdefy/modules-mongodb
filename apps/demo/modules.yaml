@@ -90,6 +90,9 @@
 # against this database the surface reads EMPTY and its invite throws
 # ORGANIZATION_NOT_FOUND, so nothing is wired into the demo menu.
 #
+# `assignable_roles` keeps the two role sets apart: this surface offers the
+# portal's `customer` role and none of the demo's own.
+#
 # Removal is switched off here, and `ban` is left at its default: this surface
 # cannot delete a customer's member row or login or ban their login. It can
 # suspend their membership of `customer-portal`, and lift a ban set elsewhere.
@@ -98,6 +101,8 @@
   vars:
     org_slug: customer-portal
     app_title: Customer
+    assignable_roles:
+      - customer
     remove_member: false
     delete_user: false
 - id: ai-reporting

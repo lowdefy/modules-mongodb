@@ -43,10 +43,9 @@ blocks:
       allowClear: true
       label:
         disabled: true
-      # Options + labels come from the app's authored auth.roles catalog
-      # (design Decision 8), NOT a module var: the single source of truth for
-      # the assignable role set. Mapped from the `_build.authConfig: roles`
-      # projection to a rich label (name + description subtitle), a filterString
+      # Options + labels come from the app's authored auth.roles catalog,
+      # narrowed to the roles this instance offers (components/role_catalog.yaml).
+      # Mapped to a rich label (name + description subtitle), a filterString
       # covering both lines, and a plain tag for the selected chip, matching the
       # role picker in modal_access.yaml. The selected ids are matched as EXACT
       # elements of the member's `app_roles` array ($in), ahead of the read's
@@ -54,7 +53,7 @@ blocks:
       options:
         _build.array.map:
           on:
-            _build.authConfig: roles
+            _ref: components/role_catalog.yaml
           callback:
             _build.function:
               value:
