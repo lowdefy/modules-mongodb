@@ -1,0 +1,22 @@
+# The role catalogue this instance offers: the entries of the app's authored
+# `auth.roles` catalogue ({ id, label, description }) whose id the
+# `assignable_roles` var lists, in catalogue order. With the var unset it is the
+# whole catalogue. Labels and descriptions always come from the catalogue; the var
+# only narrows which entries the invite form, the access dialog and the role
+# filter offer.
+_build.if:
+  test:
+    _build.eq:
+      - _module.var: assignable_roles
+      - null
+  then:
+    _build.authConfig: roles
+  else:
+    _build.array.filter:
+      on:
+        _build.authConfig: roles
+      callback:
+        _build.function:
+          __build.array.includes:
+            - _module.var: assignable_roles
+            - __build.args: 0.id

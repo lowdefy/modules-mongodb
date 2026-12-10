@@ -41,8 +41,9 @@ blocks:
                   show_honorific:
                     _module.var: fields.show_honorific
             - _module.var: fields.profile
-              # Roles: options/labels/descriptions from the app role catalog
-              # (_build.authConfig.roles, Decision 8): the option label renders the
+              # Roles: options/labels/descriptions from the app role catalog,
+              # narrowed to the roles this instance offers
+              # (components/role_catalog.yaml): the option label renders the
               # role label (primary) + description (subtitle); the selected tag stays
               # compact (tag.title). See the options block below.
             - - id: roles
@@ -59,7 +60,7 @@ blocks:
                   options:
                     _build.array.map:
                       on:
-                        _build.authConfig: roles
+                        _ref: components/role_catalog.yaml
                       callback:
                         _build.function:
                           value:

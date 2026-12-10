@@ -9,14 +9,27 @@
 #   orphan      : true when the id is held in data but absent from the catalog
 #                 (a role removed from config); rendered flagged "no longer
 #                 configured", never silently stripped.
-# $ifNull because $map errors outright on a row that carries no `app_roles`.
+#
+# A held role the catalog declares but this instance does not offer (the
+# `assignable_roles` var leaves it out) is dropped from `roles` before the
+# resolve: the instance neither shows nor edits it. With the var unset the list
+# of such ids is empty and every held role resolves.
+# $ifNull because $filter errors outright on a row that carries no `app_roles`.
 $addFields:
   roles:
     $map:
       input:
-        $ifNull:
-          - "$app_roles"
-          - []
+        $filter:
+          input:
+            $ifNull:
+              - "$app_roles"
+              - []
+          as: held
+          cond:
+            $not:
+              - $in:
+                  - "$$held"
+                  - _ref: api/values/unlisted_roles.yaml
       as: rid
       in:
         id: "$$rid"

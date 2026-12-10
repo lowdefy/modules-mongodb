@@ -5,6 +5,14 @@
 # The app's own `auth.organizations.org` — the organization the engine ensures at
 # startup, so this instance administers a slug that exists.
 org_slug: demo
+# The roles this instance offers, out of the app's `auth.roles` catalogue. The
+# portal's `customer` role is left to `customer-user-admin`.
+assignable_roles:
+  - user-admin
+  - customer-user-admin
+  - admin
+  - manager
+  - user
 suspension: true
 # Ban login reaches every app on the auth database. It is on here so the demo
 # shows the button; `customer-user-admin` leaves it off.

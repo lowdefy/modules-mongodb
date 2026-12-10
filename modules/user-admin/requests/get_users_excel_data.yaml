@@ -33,9 +33,17 @@ properties:
                 input:
                   $reduce:
                     input:
-                      $ifNull:
-                        - "$app_roles"
-                        - []
+                      $filter:
+                        input:
+                          $ifNull:
+                            - "$app_roles"
+                            - []
+                        as: held
+                        cond:
+                          $not:
+                            - $in:
+                                - "$$held"
+                                - _ref: api/values/unlisted_roles.yaml
                     initialValue: ""
                     in:
                       $concat:
@@ -61,9 +69,17 @@ properties:
                           input:
                             $reduce:
                               input:
-                                $ifNull:
-                                  - "$app_roles"
-                                  - []
+                                $filter:
+                                  input:
+                                    $ifNull:
+                                      - "$app_roles"
+                                      - []
+                                  as: held
+                                  cond:
+                                    $not:
+                                      - $in:
+                                          - "$$held"
+                                          - _ref: api/values/unlisted_roles.yaml
                               initialValue: ""
                               in:
                                 $concat:

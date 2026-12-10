@@ -60,6 +60,22 @@ vars:
     description: >-
       Optional display prefix (e.g., Team). When set: "Team User Admin",
       "Invite Team User". When not set: "User Admin", "Invite User".
+  assignable_roles:
+    type: array
+    description: >-
+      Ids of the roles this instance offers, each one an id in the app's
+      `auth.roles` catalogue, which still supplies every label and description.
+      The invite form, the access dialog and the Members role filter offer only
+      these roles. Unset, the instance offers the whole catalogue. An id the
+      catalogue does not declare fails the build with a message naming it.
+
+      Use it when two instances in one app administer two organizations whose
+      roles differ, so neither offers the other's roles. A role the catalogue
+      declares but the instance does not list is left alone by this instance: it
+      is not shown on a member, and saving a member's access keeps it if the
+      member holds it.
+    items:
+      type: string
   org_authority:
     type: boolean
     default: true
@@ -339,7 +355,16 @@ api:
   - _ref: api/cancel-invitation.yaml
   - _ref: api/resend-invitation.yaml
   - _ref: api/update-profile.yaml
-  - _ref: api/update-access.yaml
+  # The transformer fails the build when assignable_roles names an id the app's
+  # auth.roles catalogue does not declare.
+  - _ref:
+      path: api/update-access.yaml
+      transformer: build/check_assignable_roles.js
+      vars:
+        assignable_roles:
+          _module.var: assignable_roles
+        catalog:
+          _build.authConfig: roles
   - _ref: api/update-org-role.yaml
   - _ref: api/update-user-attributes.yaml
   - _ref: api/suspend.yaml

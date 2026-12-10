@@ -31,8 +31,9 @@ detail pages read as "this app's users"; "organization" surfaces in the UI only 
 the authority control that grants it.
 
 **Two admin surfaces in one app are two module instances** — same module source,
-two entries, two `org_slug` values. See
-[Installing an instance](#installing-an-instance). The self-service counterpart is
+two entries, two `org_slug` values, and an `assignable_roles` list on each when
+their roles differ. See [Installing an instance](#installing-an-instance) and
+[Two instances in one app](how-to/two-instances.md). The self-service counterpart is
 [`user-account`](../user-account/index.md).
 
 ## What it does

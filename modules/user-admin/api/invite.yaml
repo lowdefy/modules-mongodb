@@ -147,10 +147,29 @@ routine:
         _payload: email
       organizationId:
         _module.var: org_slug
+      # With `assignable_roles` set, an invitation carries only roles the var
+      # lists.
       appRoles:
-        _if_none:
-          - _payload: roles
-          - []
+        _build.if:
+          test:
+            _build.eq:
+              - _module.var: assignable_roles
+              - null
+          then:
+            _if_none:
+              - _payload: roles
+              - []
+          else:
+            _array.filter:
+              on:
+                _if_none:
+                  - _payload: roles
+                  - []
+              callback:
+                _function:
+                  __array.includes:
+                    - _module.var: assignable_roles
+                    - __args: 0
       orgRole:
         _ref: api/values/invite_org_role.yaml
       attributes:

@@ -1,0 +1,28 @@
+# The ids of the app's `auth.roles` catalogue entries this instance does NOT
+# offer: every catalogue id the `assignable_roles` var leaves out. Empty when the
+# var is unset. These are the roles an admin on this instance cannot see, so the
+# reads leave them off the row and update-access leaves them as stored.
+#
+# A role id the catalogue does not declare at all is not in this list: that is an
+# orphan, which the reads flag and the access dialog lets an admin remove.
+_build.if:
+  test:
+    _build.eq:
+      - _module.var: assignable_roles
+      - null
+  then: []
+  else:
+    _build.array.map:
+      on:
+        _build.array.filter:
+          on:
+            _build.authConfig: roles
+          callback:
+            _build.function:
+              __build.not:
+                __build.array.includes:
+                  - _module.var: assignable_roles
+                  - __build.args: 0.id
+      callback:
+        _build.function:
+          __build.args: 0.id
