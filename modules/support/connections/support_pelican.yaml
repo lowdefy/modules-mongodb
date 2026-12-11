@@ -5,6 +5,8 @@ type: AxiosHttp
 properties:
   baseURL:
     _module.var: pelican_url
+  allowInternalAddresses:
+    _module.var: pelican_internal_address
   method: post
   headers:
     Authorization:

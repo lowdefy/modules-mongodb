@@ -233,7 +233,7 @@ const SupportScreenshot = ({
         {
           id: "__getS3PostPolicy",
           type: "Request",
-          params: [properties.s3PostPolicyRequestId, properties.attachTo],
+          params: [properties.s3PostPolicyRequestId],
         },
       ],
     });
