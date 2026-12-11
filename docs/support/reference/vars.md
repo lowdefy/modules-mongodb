@@ -14,6 +14,7 @@ Var definitions are derived from `module.lowdefy.yaml`. Pass these via the `vars
 | Name | Type | Default | Required | Description |
 |---|---|---|---|---|
 | `pelican_url` | string | `https://pelican.lowdefy.app` |  | Origin of the Pelican deployment holding the support app, no trailing slash. Every deployment of an app talks to production Pelican; only building this module points it elsewhere. |
+| `pelican_internal_address` | boolean | `false` |  | Set when pelican_url is a local or private-network address, such as Pelican's local dev server or a test stub. Lowdefy refuses requests to those addresses unless the connection allows them. |
 | `environment` | string |  | Yes | The deployment that filed a ticket: production, staging or development. Sent with every ticket and shown on it. Set it from a build-time env var, never guess it at runtime. |
 | `app_version` | string |  |  | The app's bare X.Y.Z version (1.4.0, no leading v), sent with every ticket and shown on it, and answered to Pelican's release.audience event so the announce form can warn while a deploy is still running. |
 | `release_notes_endpoint` | string |  |  | The full endpoint id of the release-notes module's receiver, such as release-notes/receive. The webhook hands every release.* event to it. Null (the default) answers those events 404, "This app does not take release notes". |
