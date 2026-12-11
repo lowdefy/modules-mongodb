@@ -9,6 +9,6 @@
     "ldf": "lowdefy dev --no-open --port 3002"
   },
   "dependencies": {
-    "lowdefy": "8.1.0"
+    "lowdefy": "8.1.1"
   }
 }

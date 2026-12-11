@@ -1,4 +1,4 @@
-lowdefy: 8.1.0
+lowdefy: 8.1.1
 name: Tenant Demo App
 slug: tenant-demo
 
@@ -42,7 +42,7 @@ plugins:
   - name: "@lowdefy/modules-mongodb-plugins"
     version: workspace:*
   - name: "@lowdefy/connection-ai-gateway"
-    version: 8.1.0
+    version: 8.1.1
 
 auth:
   secret:
