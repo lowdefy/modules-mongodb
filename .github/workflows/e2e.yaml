@@ -45,8 +45,7 @@ jobs:
   workflows-test-e2e:
     name: workflows-test e2e
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main' }}
-    # Playwright installs no Chromium on ubuntu-latest (26.04).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -87,8 +86,7 @@ jobs:
   demo-e2e:
     name: demo e2e
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main' }}
-    # Playwright installs no Chromium on ubuntu-latest (26.04).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
