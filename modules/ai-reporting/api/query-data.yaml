@@ -64,6 +64,13 @@ payloadSchema:
           op:
             type: string
           value: {}
+# Lowdefy refuses a browser payload holding a key that starts with "$". A query's pipeline is
+# MongoDB stages by design, so only query.pipeline is allowed: AnalyticsPipeline validates it
+# against the catalog and the caller's roles before it runs. report_id, section_id and the
+# filter values stay checked.
+payloadOperators:
+  allow:
+    - query.pipeline
 routine:
   # Catalog entries with no `roles` are readable by any AUTHENTICATED user, so
   # the engine's role gate assumes there is a user. Lowdefy endpoints are

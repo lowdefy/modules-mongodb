@@ -45,6 +45,13 @@ payloadSchema:
     conversation_id:
       type: [string, "null"]
       description: The source conversation this report was saved from, or null.
+# Lowdefy refuses a browser payload holding a key that starts with "$". Each section's
+# pipeline is MongoDB stages ($match, $group) by design, so only spec.sections[].query.pipeline
+# is allowed: AnalyticsPipeline validates it against the catalog and the caller's roles before
+# it runs, and every other field stays checked.
+payloadOperators:
+  allow:
+    - spec.sections.query.pipeline
 routine:
   # Reports are per-user; an unauthenticated context cannot save one.
   - :if:

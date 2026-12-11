@@ -19,6 +19,8 @@ Charts, saved reports, and CSV exports ride the same engine: their queries are p
 
 **The report policy in the app's `policies.dynamicBlocks`.** The `report` page renders blocks compiled from a stored, AI-authored spec, and a `Dynamic` block renders such blocks only under a [dynamic blocks policy](https://docs.lowdefy.com/dynamic-page-content). The module exports the policy as the `report-policy` component; Lowdefy reads policies only from `lowdefy.yaml`, so the app lists it (see the Quickstart). Without it the build fails, because the `report` page names a policy that does not exist.
 
+**Pipelines with `$` keys in three payloads.** Lowdefy refuses a browser payload that holds a key starting with `$`, since such a key read into a MongoDB filter becomes an operator. A section query is MongoDB stages (`$match`, `$group`) by design, so three endpoints allow those keys at named paths and nowhere else: `create-report` at `spec.sections.query.pipeline`, `query-data` at `query.pipeline`, and `chart-data` at `query.pipeline` and `colors` (whose keys are series names from the data). Every other field, the report and section ids and the filter values included, is still checked. The allowed pipelines run only through `AnalyticsPipeline`, which validates them against the catalog and the caller's roles. An app that sends pipelines through its own endpoints declares the same on them.
+
 **MongoDB ≥ 5.0** for the database behind `REPORTING_MONGODB_URI` — see [minimum server version](../shared/secrets.md#minimum-server-version). The reporting-data database is unaffected.
 
 ## Dependencies
