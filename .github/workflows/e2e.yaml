@@ -45,13 +45,14 @@ jobs:
   workflows-test-e2e:
     name: workflows-test e2e
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main' }}
-    runs-on: ubuntu-latest
+    # Playwright installs no Chromium on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
@@ -86,13 +87,14 @@ jobs:
   demo-e2e:
     name: demo e2e
     if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'changeset-release/main' }}
-    runs-on: ubuntu-latest
+    # Playwright installs no Chromium on ubuntu-latest (26.04).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
