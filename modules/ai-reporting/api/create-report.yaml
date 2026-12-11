@@ -47,8 +47,9 @@ payloadSchema:
       description: The source conversation this report was saved from, or null.
 # Lowdefy refuses a browser payload holding a key that starts with "$". Each section's
 # pipeline is MongoDB stages ($match, $group) by design, so only spec.sections[].query.pipeline
-# is allowed: AnalyticsPipeline validates it against the catalog and the caller's roles before
-# it runs, and every other field stays checked.
+# is allowed: validateReportSpec checks it against the catalog and the caller's roles before it
+# is stored, AnalyticsPipeline checks it again whenever it runs, and every other field stays
+# checked.
 payloadOperators:
   allow:
     - spec.sections.query.pipeline

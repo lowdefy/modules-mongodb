@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { test, expect } from "../fixtures.js";
 import { ORDERS, REPORTS, USER_A, callEndpoint } from "./helpers.js";
 
@@ -105,35 +107,57 @@ test("a query or chart sent whole runs with $ stages in its pipeline", async ({
   expect(drawn.body?.success).toBe(true);
 });
 
-test("a $ key outside the pipeline is refused", async ({ ldf, page, mdb }) => {
+// Lowdefy before lowdefy/lowdefy#3015 has no "$" check, and these probes sit where the payload
+// schema takes any value, so on such a Lowdefy they would pass through. The test runs once the
+// app's built server carries the check; until the demo pins that release it skips.
+const hasPayloadCheck = fs.existsSync(
+  fileURLToPath(
+    new URL(
+      "../../.lowdefy/server/node_modules/@lowdefy/api/dist/routes/endpoints/refusePayloadOperators.js",
+      import.meta.url,
+    ),
+  ),
+);
+const refusedAt = (path) =>
+  `refuses payload keys that start with "$". Found one at "${path}"`;
+
+test("a $ key outside the allowed paths is refused", async ({
+  ldf,
+  page,
+  mdb,
+}) => {
+  test.skip(!hasPayloadCheck, "the app's Lowdefy has no payload $ check");
   await mdb.seed("demo_orders", ORDERS);
   await ldf.user(USER_A);
 
-  // Refused by Lowdefy's "$" check; a Lowdefy without that check refuses each of these
-  // through payloadSchema instead.
   const report = await callEndpoint(page, "create-report", {
     spec: {
-      title: { $ne: null },
+      title: "Revenue by status",
       description: "Paid and pending orders.",
-      sections: [tableSection],
+      sections: [{ ...tableSection, $where: "true" }],
     },
     conversation_id: null,
   });
   expect(report.status).toBe(400);
-  expect(report.body?.message).toContain("title");
+  expect(report.body?.message).toContain(refusedAt("spec.sections[0].$where"));
   expect(await mdb.collection(REPORTS).countDocuments({})).toBe(0);
 
+  const statusSet = [{ field: "status", op: "eq", value: { $ne: null } }];
   const rows = await callEndpoint(page, "query-data", {
-    report_id: { $ne: null },
-    section_id: "s1",
+    query: ordersByStatus,
+    filters: statusSet,
   });
   expect(rows.status).toBe(400);
-  expect(rows.body?.message).toContain("report_id");
+  expect(rows.body?.message).toContain(refusedAt("filters[0].value.$ne"));
 
   const drawn = await callEndpoint(page, "chart-data", {
-    report_id: "r1",
-    section_id: { $ne: null },
+    chart: "bar",
+    title: "Revenue by status",
+    x: "status",
+    y: ["revenue"],
+    query: ordersByStatus,
+    filters: statusSet,
   });
   expect(drawn.status).toBe(400);
-  expect(drawn.body?.message).toContain("section_id");
+  expect(drawn.body?.message).toContain(refusedAt("filters[0].value.$ne"));
 });
