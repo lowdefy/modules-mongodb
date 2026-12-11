@@ -44,6 +44,13 @@ payloadSchema:
         - string
         - "null"
       description: Display label accumulated onto the thread as a chip.
+# Lowdefy refuses a browser payload holding a key that starts with "$". The messages carry the
+# agent's tool inputs and outputs as the model wrote them ({ status: { $in: [...] } }), and are
+# stored as data, never read into a filter, so only they are allowed. conversationId, read into
+# the filters below, stays checked.
+payloadOperators:
+  allow:
+    - messages
 routine:
   - _ref: api/routines/require_user.yaml
   # Every writer comes through here — the chat persists on send as well as on completion — so
