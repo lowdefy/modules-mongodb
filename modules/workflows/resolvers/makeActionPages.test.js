@@ -2,6 +2,15 @@ import makeActionPages from "./makeActionPages.js";
 
 const SLUG = "my-team-app";
 
+// The page id each emitted page gets: the form templates set it from
+// `page_ids[verb]`, the action template from the workflow type.
+function pageIdOf(page) {
+  const { path, vars } = page._ref;
+  if (path === "templates/action.yaml.njk") return `${vars.workflow_type}-action`;
+  const verb = path.match(/^templates\/(\w+)\.yaml\.njk$/)[1];
+  return vars.page_ids[verb];
+}
+
 const qualifyAction = {
   type: "qualify",
   kind: "form",
@@ -77,7 +86,7 @@ test("makeActionPages: qualify (form, access [view, edit]) emits exactly -edit a
     slug: SLUG,
   });
 
-  const ids = pages.map((p) => p.id).sort();
+  const ids = pages.map((p) => pageIdOf(p)).sort();
   expect(ids).toEqual(["onboarding-qualify-edit", "onboarding-qualify-view"]);
 });
 
@@ -93,7 +102,7 @@ test("makeActionPages: adding error to access list emits -error; removing it doe
     workflows: [workflow([withError])],
     slug: SLUG,
   });
-  const withErrorIds = withErrorPages.map((p) => p.id).sort();
+  const withErrorIds = withErrorPages.map((p) => pageIdOf(p)).sort();
   expect(withErrorIds).toEqual([
     "onboarding-qualify-edit",
     "onboarding-qualify-error",
@@ -105,7 +114,7 @@ test("makeActionPages: adding error to access list emits -error; removing it doe
     slug: SLUG,
   });
   expect(
-    withoutErrorPages.some((p) => p.id === "onboarding-qualify-error"),
+    withoutErrorPages.some((p) => pageIdOf(p) === "onboarding-qualify-error"),
   ).toBe(false);
 });
 
@@ -115,13 +124,13 @@ test("makeActionPages: send-quote (form, access [view, edit, review]) emits -edi
     slug: SLUG,
   });
 
-  const ids = pages.map((p) => p.id).sort();
+  const ids = pages.map((p) => pageIdOf(p)).sort();
   expect(ids).toEqual([
     "onboarding-send-quote-edit",
     "onboarding-send-quote-review",
     "onboarding-send-quote-view",
   ]);
-  expect(pages.some((p) => p.id.endsWith("-error"))).toBe(false);
+  expect(pages.some((p) => pageIdOf(p).endsWith("-error"))).toBe(false);
 });
 
 test("makeActionPages: schedule-followup (check) emits no per-verb pages even with view+edit access", () => {
@@ -132,10 +141,10 @@ test("makeActionPages: schedule-followup (check) emits no per-verb pages even wi
 
   // The check action emits no verb pages (no -edit/-view/-review/-error). It
   // contributes only the single per-workflow action page (asserted separately).
-  expect(pages.some((p) => /-(edit|view|review|error)$/.test(p.id))).toBe(
+  expect(pages.some((p) => /-(edit|view|review|error)$/.test(pageIdOf(p)))).toBe(
     false,
   );
-  expect(pages.map((p) => p.id)).toEqual(["onboarding-action"]);
+  expect(pages.map((p) => pageIdOf(p))).toEqual(["onboarding-action"]);
 });
 
 test("makeActionPages: track-installation (tracker) emits nothing even with view+edit+review access", () => {
@@ -180,7 +189,7 @@ test("makeActionPages: pages.{verb}.buttons.extra round-trips into the page_conf
   const editPage = makeActionPages(null, {
     workflows: [workflow([action])],
     slug: SLUG,
-  }).find((p) => p.id === "onboarding-qualify-edit");
+  }).find((p) => pageIdOf(p) === "onboarding-qualify-edit");
 
   expect(editPage._ref.vars.page_config.buttons.extra).toEqual(extra);
 });
@@ -232,7 +241,7 @@ test("makeActionPages: worked-example fixture emits the five form pages plus the
     slug: SLUG,
   });
 
-  const ids = pages.map((p) => p.id).sort();
+  const ids = pages.map((p) => pageIdOf(p)).sort();
   expect(ids).toEqual([
     // The check action (schedule-followup) contributes the per-workflow
     // action page; the tracker action contributes nothing.
@@ -251,8 +260,8 @@ test("makeActionPages: page_config var passes through action.pages.{verb} keys p
     slug: SLUG,
   });
 
-  const editPage = pages.find((p) => p.id === "onboarding-qualify-edit");
-  const viewPage = pages.find((p) => p.id === "onboarding-qualify-view");
+  const editPage = pages.find((p) => pageIdOf(p) === "onboarding-qualify-edit");
+  const viewPage = pages.find((p) => pageIdOf(p) === "onboarding-qualify-view");
 
   // Author-supplied per-verb keys pass through; title defaults to the action title.
   expect(editPage._ref.vars.page_config).toEqual({
@@ -307,8 +316,8 @@ test("makeActionPages: explicit pages[verb].title wins over the action title", (
     workflows: [workflow([action])],
     slug: SLUG,
   });
-  const editPage = pages.find((p) => p.id.endsWith("-edit"));
-  const viewPage = pages.find((p) => p.id.endsWith("-view"));
+  const editPage = pages.find((p) => pageIdOf(p).endsWith("-edit"));
+  const viewPage = pages.find((p) => pageIdOf(p).endsWith("-view"));
   expect(editPage._ref.vars.page_config.title).toBe("Edit qualification");
   expect(viewPage._ref.vars.page_config.title).toBe("Qualify");
 });
@@ -334,7 +343,7 @@ test("makeActionPages: action_config does not carry the `pages` slot (duplicate 
     slug: SLUG,
   });
 
-  const editPage = pages.find((p) => p.id === "onboarding-qualify-edit");
+  const editPage = pages.find((p) => pageIdOf(p) === "onboarding-qualify-edit");
   expect(editPage._ref.vars.action_config.pages).toBeUndefined();
 });
 
@@ -529,7 +538,7 @@ test("makeActionPages: a workflow with a check action emits exactly one action p
     slug: SLUG,
   });
 
-  const checkPages = pages.filter((p) => p.id === "onboarding-action");
+  const checkPages = pages.filter((p) => pageIdOf(p) === "onboarding-action");
   expect(checkPages).toHaveLength(1);
 });
 
@@ -545,7 +554,7 @@ test("makeActionPages: the action page targets templates/action.yaml.njk with th
     slug: SLUG,
   });
 
-  const checkPage = pages.find((p) => p.id === "onboarding-action");
+  const checkPage = pages.find((p) => pageIdOf(p) === "onboarding-action");
   expect(checkPage._ref.path).toBe("templates/action.yaml.njk");
   expect(checkPage._ref.vars).toEqual({
     workflow_type: "onboarding",
@@ -566,7 +575,7 @@ test("makeActionPages: a workflow with neither check nor custom action emits no 
     slug: SLUG,
   });
 
-  expect(pages.some((p) => p.id === "onboarding-action")).toBe(false);
+  expect(pages.some((p) => pageIdOf(p) === "onboarding-action")).toBe(false);
 });
 
 test("makeActionPages: multiple check actions still emit exactly one action page", () => {
@@ -576,7 +585,7 @@ test("makeActionPages: multiple check actions still emit exactly one action page
     slug: SLUG,
   });
 
-  const checkPages = pages.filter((p) => p.id === "onboarding-action");
+  const checkPages = pages.filter((p) => pageIdOf(p) === "onboarding-action");
   expect(checkPages).toHaveLength(1);
 });
 
@@ -586,7 +595,7 @@ test("makeActionPages: the action page's entity_view_slot defaults to [] when no
     slug: SLUG,
   });
 
-  const checkPage = pages.find((p) => p.id === "onboarding-action");
+  const checkPage = pages.find((p) => pageIdOf(p) === "onboarding-action");
   expect(checkPage._ref.vars.entity_view_slot).toEqual([]);
 });
 
@@ -613,7 +622,7 @@ test("makeActionPages: a custom action emits no per-action pages (app owns the w
   });
 
   // No -edit/-view/-review/-error per-action pages — only the shared action page.
-  expect(pages.some((p) => /-(edit|view|review|error)$/.test(p.id))).toBe(
+  expect(pages.some((p) => /-(edit|view|review|error)$/.test(pageIdOf(p)))).toBe(
     false,
   );
 });
@@ -624,7 +633,7 @@ test("makeActionPages: a custom-only workflow emits the single shared action pag
     slug: SLUG,
   });
 
-  expect(pages.map((p) => p.id)).toEqual(["onboarding-action"]);
+  expect(pages.map((p) => pageIdOf(p))).toEqual(["onboarding-action"]);
 });
 
 test("makeActionPages: page_layout wide derives left_variant progress + history_in_drawer true on every emitted page", () => {
@@ -664,7 +673,7 @@ test("makeActionPages: the per-workflow check page carries the derived layout va
   const wf = { ...workflow([scheduleFollowupAction]), page_layout: "wide" };
   const [checkPage] = makeActionPages(null, { workflows: [wf], slug: SLUG });
 
-  expect(checkPage.id).toBe("onboarding-action");
+  expect(pageIdOf(checkPage)).toBe("onboarding-action");
   expect(checkPage._ref.vars.left_variant).toBe("progress");
   expect(checkPage._ref.vars.history_in_drawer).toBe(true);
 });
