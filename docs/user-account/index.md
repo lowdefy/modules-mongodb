@@ -183,6 +183,22 @@ hook knows the session's user, so a contact minted here is born linked. It fires
 every login and is idempotent: a login whose contact already exists writes nothing
 and leaves the change stamp alone.
 
+### One id per person
+
+A minted contact gets a new UUID as its `_id` and points at the login through
+`user_id`. An app whose records and background jobs name a person by a single id,
+the same value for the login and the contact, sets `contact_id_from_user: true`.
+A contact the hook inserts then takes the login's id as its `_id`, and its
+`user_id` holds the same value.
+
+- Only the hook's insert changes. A contact that already exists for the verified
+  email keeps its own id, and so do contacts made by an invitation or a contacts
+  page.
+- Use it only where a person has one contact. Under the `tenant` organizations
+  policy a person gets a contact in each organization they sign in to, and a
+  second insert under the same `_id` fails, which fails that sign-in. The same
+  happens when a login's email no longer matches the email on its contact.
+
 ## Access tokens
 
 With `mcp_tokens: true` the account page gets an **Access tokens** tile beside

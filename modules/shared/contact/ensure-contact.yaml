@@ -41,6 +41,10 @@
 #                     runtime operator resolves to nothing — the contact is minted
 #                     without a `user_id` field and resolve-own-contact claims it
 #                     on that person's first own-contact resolution.
+#   contact_id      — optional; the `_id` a contact INSERTED here takes, in place of
+#                     a new UUID. Only the insert reads it: a contact that
+#                     already exists for the address keeps its own id. A runtime
+#                     operator that resolves to nothing falls back to a UUID.
 #   actor_id        — optional; the acting user's id, for SYSTEM-context callers
 #                     whose stamp would otherwise record no actor (T2: the
 #                     merge-on-signup hook knows exactly whose verified session
@@ -98,7 +102,11 @@
           $setOnInsert:
             _object.assign:
               - _id:
-                  _uuid: true
+                  _if_none:
+                    - _var:
+                        key: contact_id
+                        default: null
+                    - _uuid: true
                 email:
                   _var: email
                 lowercase_email:

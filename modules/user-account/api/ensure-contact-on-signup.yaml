@@ -60,6 +60,15 @@ routine:
           # state — this is $setOnInsert only.
           user_id:
             _payload: user.id
+          # With `contact_id_from_user` on, a contact inserted here takes the
+          # login's id as its own `_id`, so the app names the person by one id.
+          contact_id:
+            _build.if:
+              test:
+                _module.var: contact_id_from_user
+              then:
+                _payload: user.id
+              else: null
           # T2: the hook runs in system context, where the stamp records no
           # actor — but it knows exactly whose verified session fired. Name is
           # best-effort (absent pre-onboarding on the password path); id is the
