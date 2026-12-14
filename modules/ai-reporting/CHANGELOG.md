@@ -1,5 +1,19 @@
 # @lowdefy/modules-mongodb-ai-reporting
 
+## 3.0.0
+
+### Minor Changes
+
+- [#346](https://github.com/lowdefy/modules-mongodb/pull/346) [`932ed97`](https://github.com/lowdefy/modules-mongodb/commit/932ed97dfda54a6025bbf474793ce133556dc897) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **The reporting catalog can hide fields, and a request can limit rows.** Declaring a collection in the catalog exposed every field it stores: an empty pipeline returned whole documents, and a `$match` or `$regex` on an undeclared field could probe its values. A catalog entry now takes an optional `prefix`, an array of stages (typically one `$project` keeping the allowed fields) that runs before the first stage of every query on that collection and before the first stage of every `$lookup` into it, at any depth and inside `$facet`. A field the prefix drops cannot be returned, filtered, sorted, grouped on or reached through a report filter. A prefix belongs to its catalog key: give a view over a prefixed collection its own `prefix`.
+  
+  The `AnalyticsPipeline` request also takes `scope`, a map from collection name to a `$match` query holding the rows the caller may read. It runs first on that collection, before the `prefix`, at the root and inside every `$lookup`. Set it on the server, from `_user` or server-evaluated config like `roles`, never from `_payload`. A `scope` naming a collection that is not in the catalog is refused, and so is one with no condition, an empty `$and` / `$or` branch, or a value that resolved to `null` anywhere in it, `$eq`, `$in` and `$or` branches included (a user missing the attribute), since each would widen the rows. Under an odd number of `$ne`, `$nin`, `$not` or `$nor` a `null` or an empty branch limits the rows, so it is allowed; two of them cancel, so `{ owner: { $not: { $ne: null } } }` is refused. The module's own endpoints do not pass a `scope` yet.
+  
+  A `$lookup` into a collection with a `prefix` or a `scope` must use `let` + `pipeline`; `localField` / `foreignField` is refused, because MongoDB matches `foreignField` against the stored documents before any scoping stage runs. Collections with neither behave exactly as before, so nothing changes on upgrade until you add a `prefix` or wire `scope`. See [The collections catalog](https://github.com/lowdefy/modules-mongodb/blob/main/docs/ai-reporting/reference/catalog.md#field-and-row-scoping).
+
+- [#347](https://github.com/lowdefy/modules-mongodb/pull/347) [`4efa7e8`](https://github.com/lowdefy/modules-mongodb/commit/4efa7e86d54cc298e8410aa62116ac225de1870f) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **AI reporting works under `auth.organizations.policy: tenant`.** The `ReportingData` connection declared no tenant capability, so any app on the `tenant` policy that included `ai-reporting` failed to build with "Connection type ReportingData declares no tenant capability". It now implements the tenant scoping contract. Every reporting query starts with a `$match` on the caller's active organization, and so does every `$lookup` inside it, at any depth and inside `$facet`. AI-authored queries, saved report sections, report filters and the agent's own reads therefore see only the caller's organization. A `localField` / `foreignField` `$lookup` keeps working: it gains a sub-pipeline holding the organization `$match`. Under `pinned` (the default) nothing changes.
+  
+  Under `tenant`, every collection in the reporting catalog must carry `organization_id`, views included; one without it returns no rows. A view's own `$lookup` runs inside MongoDB, outside the wall. See [The collections catalog](https://github.com/lowdefy/modules-mongodb/blob/main/docs/ai-reporting/reference/catalog.md#organizations-the-tenant-wall).
+
 ## 2.1.1
 
 ### Patch Changes
