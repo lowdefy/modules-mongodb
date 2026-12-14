@@ -36,11 +36,11 @@
   "dependencies": {
     "@ai-sdk/gateway": "^3.0.133",
     "ai": "^6.0.208",
-    "dayjs": "^1.11.0",
+    "dayjs": "^1.11.23",
     "flint-chart": "0.5.0",
     "js-yaml": "^4.1.0",
     "modern-screenshot": "^4.7.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@lowdefy/block-utils": "^8.1.0",
@@ -52,15 +52,15 @@
     "@lowdefy/plugin-aws": ">=4.0.0",
     "antd": ">=6",
     "mongodb": "^6",
-    "react": ">=18",
-    "react-dom": ">=18"
+    "react": "^19",
+    "react-dom": "^19"
   },
   "devDependencies": {
-    "@swc/cli": "0.6.0",
-    "@swc/core": "1.11.24",
-    "antd": "6.3.1",
-    "react": "18.2.0",
-    "react-dom": "18.2.0"
+    "@swc/cli": "0.8.2",
+    "@swc/core": "1.16.30",
+    "antd": "6.7.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "bin": {
     "lowdefy-reporting-catalog": "./bin/gen-reporting-catalog.mjs"

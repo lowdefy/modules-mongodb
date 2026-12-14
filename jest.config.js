@@ -10,7 +10,7 @@ const config = {
       {
         swcrc: false,
         jsc: { parser: { syntax: "ecmascript" }, target: "es2022" },
-        module: { type: "es6", noInterop: true },
+        module: { type: "es6" },
       },
     ],
   },

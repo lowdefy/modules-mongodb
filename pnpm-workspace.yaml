@@ -3,37 +3,36 @@ packages:
   - "plugins/*"
   - "modules/*"
 
-# Force a single dayjs copy across the tree. antd@6 resolves dayjs ^1.11.11
-# (→ 1.11.19) while @lowdefy/blocks-antd pins dayjs 1.11.20 exactly, so pnpm
-# installs two physical copies. blocks-antd calls dayjs.extend(utc) on its own
-# copy, but antd builds the DatePicker's calendar-cell date objects with its
-# copy; dayjs(cellDate) clones same-family instances, so blocks-antd's
+# Force a single dayjs copy across the tree. This file's overrides are also
+# copied into every app's built server install. antd@6 resolves dayjs ^1.11.11
+# while the @lowdefy/* blocks pin an exact dayjs, so whenever a newer dayjs
+# ships pnpm installs two physical copies. blocks-antd calls dayjs.extend(utc)
+# on its own copy, but antd builds the DatePicker's calendar-cell date objects
+# with its copy; dayjs(cellDate) clones same-family instances, so blocks-antd's
 # disabledDate closure gets an antd-copy clone that never had utc extended —
-# "dayjs(...).utc is not a function" the moment a date picker opens. Deduping to
-# one copy (satisfies both ranges) makes the utc plugin registration shared.
+# "dayjs(...).utc is not a function" the moment a date picker opens. A range
+# (floor = the version Lowdefy pins) makes every dependent resolve the same
+# spec to one copy without pinning Lowdefy below its own version.
 overrides:
-  dayjs: 1.11.20
-
-# These pnpm keys live here, not under a "pnpm" key in package.json: pnpm 10+
-# no longer reads that key and silently ignores it — it only warns.
-packageExtensions:
-  "@lowdefy/client":
-    dependencies:
-      antd: "6.3.1"
+  dayjs: ^1.11.23
 
 # pnpm 11 replaced onlyBuiltDependencies/ignoredBuiltDependencies with allowBuilds
 # (package -> boolean) and fails install on any un-reviewed build script.
-# mongodb-memory-server needs its postinstall; @swc/core, sharp and @sentry/cli
-# ship prebuilt binaries via optional deps, so their install scripts (which just
-# re-download those binaries) are intentionally skipped.
+# mongodb-memory-server needs its postinstall; @swc/core and sharp ship prebuilt
+# binaries via optional deps, so their install scripts (which just re-download
+# those binaries) are intentionally skipped.
 allowBuilds:
   mongodb-memory-server: true
   "@swc/core": false
   sharp: false
-  "@sentry/cli": false
+
+# Install no package version published less than 3 days (4320 minutes) ago.
+# Malicious releases have so far been caught and pulled within hours, and npm
+# lets an author unpublish for 72 hours.
+minimumReleaseAge: 4320
 
 # Lowdefy releases are installed the day they publish, so exempt the whole scope
-# (plus the unscoped `lowdefy` CLI) from pnpm's default new-package cooldown.
+# (plus the unscoped `lowdefy` CLI) from the release age.
 # Patterns, not version pins, so this never churns on version bumps.
 minimumReleaseAgeExclude:
   - "@lowdefy/*"
