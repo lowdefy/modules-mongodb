@@ -74,7 +74,8 @@ vars:
     description: >
       The collections catalog — the data dictionary AND the
       confidentiality/authorization boundary. A map keyed by collection name
-      (`{ [collectionName]: { roles, description, fields, relationships } }`);
+      (`{ [collectionName]: { roles, description, fields, relationships,
+      prefix } }`);
       `collection` and every `$lookup.from` in an AI-authored pipeline must be
       a key of this map, and the engine enforces the union of the touched
       collections' `roles` (base plus all lookups, recursively). Declaring a

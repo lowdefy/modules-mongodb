@@ -272,12 +272,13 @@ describe("scope and prefix shape", () => {
     ).toThrow(/has no value for "owner\.\$not\.\$ne"/);
   });
 
-  test("an empty $and / $or / $nor branch is refused, since it would read every row", () => {
+  test("an empty $and / $or branch is refused, since it would read every row", () => {
     const cases = [
       [{ $or: [{ org: "a" }, {}] }, "\\$or.1"],
       [{ $and: [{}] }, "\\$and.0"],
-      [{ $nor: [{}] }, "\\$nor.0"],
       [{ org: "a", $or: [{ $and: [{}] }] }, "\\$or.0.\\$and.0"],
+      // $nor of $nor of an empty branch reads every row again.
+      [{ $nor: [{ $nor: [{}] }] }, "\\$nor.0.\\$nor.0"],
     ];
     for (const [query, path] of cases) {
       expect(() => scoped("orders", [], { orders: query })).toThrow(
@@ -285,6 +286,15 @@ describe("scope and prefix shape", () => {
           `the scope for "orders" has an empty condition at "${path}"`,
         ),
       );
+    }
+  });
+
+  test("an empty branch under a $nor reads no rows, so it is allowed", () => {
+    for (const query of [{ $nor: [{}] }, { $nor: [{ $or: [{}] }] }]) {
+      expect(scoped("notes", [], { notes: query })).toEqual([
+        { $match: query },
+        cap,
+      ]);
     }
   });
 

@@ -71,8 +71,10 @@ const LOGICAL_OPERATORS = new Set(["$and", "$or", "$nor"]);
 //   - a null or undefined value in a positive position. { org: null },
 //     { org: { $eq: null } } and { org: { $in: [null] } } all match every row
 //     with no org.
-//   - an empty query document as a $and / $or / $nor branch, which matches
-//     every row the same way an empty scope does.
+//   - an empty query document as a logical branch in a positive position,
+//     which matches every row the same way an empty scope does. Under an odd
+//     number of negations it matches nothing instead: { $nor: [{}] } reads no
+//     rows, so it is allowed.
 function checkScopeQuery(name, value, path, negated) {
   if (value === null || value === undefined) {
     if (negated) return;
@@ -89,7 +91,8 @@ function checkScopeQuery(name, value, path, negated) {
   if (!isPlainObject(value)) return;
   for (const [key, item] of Object.entries(value)) {
     const itemPath = path ? `${path}.${key}` : key;
-    if (LOGICAL_OPERATORS.has(key) && Array.isArray(item)) {
+    const itemNegated = NEGATING_OPERATORS.has(key) ? !negated : negated;
+    if (LOGICAL_OPERATORS.has(key) && Array.isArray(item) && !itemNegated) {
       for (const [index, branch] of item.entries()) {
         if (isPlainObject(branch) && Object.keys(branch).length === 0) {
           throw new Error(
@@ -98,12 +101,7 @@ function checkScopeQuery(name, value, path, negated) {
         }
       }
     }
-    checkScopeQuery(
-      name,
-      item,
-      itemPath,
-      NEGATING_OPERATORS.has(key) ? !negated : negated,
-    );
+    checkScopeQuery(name, item, itemPath, itemNegated);
   }
 }
 

@@ -248,8 +248,10 @@ properties:
 
         Each entry is keyed by collection name and declares a description, its
         fields (type, description, optional enum `values`, and display hints
-        format/currency/locale/decimals), and relationships (which fields join
-        to which collections — use them to author $lookups):
+        format/currency/locale/decimals), relationships (which fields join
+        to which collections — use them to author $lookups), and an optional
+        prefix (stages the engine runs before yours; see the $lookup rule
+        above):
       - _build.json.stringify:
           on:
             _module.var: catalog
