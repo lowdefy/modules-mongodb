@@ -33,7 +33,7 @@ Add `contacts` when an app needs to manage individual people — CRM contacts, l
 # lowdefy.yaml
 modules:
   - id: contacts
-    source: "github:lowdefy/modules-mongodb/modules/contacts@v2.1.1"
+    source: "github:lowdefy/modules-mongodb/modules/contacts@v3.0.0"
     vars:
       fields:
         show_honorific: true

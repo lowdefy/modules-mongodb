@@ -31,7 +31,7 @@ Add `companies` when an app needs to manage an organisation/account list — CRM
 # lowdefy.yaml
 modules:
   - id: companies
-    source: "github:lowdefy/modules-mongodb/modules/companies@v2.1.1"
+    source: "github:lowdefy/modules-mongodb/modules/companies@v3.0.0"
     vars:
       label: Company
       label_plural: Companies

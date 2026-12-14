@@ -1,5 +1,36 @@
 # @lowdefy/modules-mongodb-plugins
 
+## 3.0.0
+
+### Major Changes
+
+- [#355](https://github.com/lowdefy/modules-mongodb/pull/355) [`113f503`](https://github.com/lowdefy/modules-mongodb/commit/113f503b8b5e1d07603c1844d341c2b78cabaf9a) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **The modules need Lowdefy 8.1.** Upgrade Lowdefy to 8.1.0 or later together with this release.
+  
+  - **Magic-link sign-in works on Lowdefy 8.** Lowdefy 8 puts the sign-in token in the link's fragment (`/magic-link#token=…`), which browsers never send, so it stays out of request logs. The user-account magic-link page now reads the token with `_url_hash`, then `_url_query`, so new links and links emailed before the upgrade both sign in. On earlier modules releases with Lowdefy 8, the page hid its Sign in button for every new link.
+  - **The workflows module builds on Lowdefy 8.1.** Its generated action pages carried an `id` beside `_ref`, which Lowdefy 8.1 refuses. The id was never used: each page's template sets it.
+  - **Support screenshots upload on Lowdefy 8.** The support form's screenshot block sent an empty second request id, which Lowdefy 8 refuses with "Request null not defined", so no screenshot was attached. It now requests only the upload policy.
+  - **The support module's Pelican connection can reach a local address.** Lowdefy 8 refuses requests to local and private-network addresses unless the connection allows them. Set the new `pelican_internal_address` var to `true` when `pelican_url` points at Pelican's local dev server or a test stub. It defaults to `false`, so production apps need no change.
+  - `@lowdefy/modules-mongodb-plugins` peers on `@lowdefy/*` `^8.1.0`.
+
+- [#358](https://github.com/lowdefy/modules-mongodb/pull/358) [`4289ae6`](https://github.com/lowdefy/modules-mongodb/commit/4289ae68b838ce5ed96958633197858c42ccd671) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **The plugin's peer dependencies match Lowdefy 8.**
+  
+  - `mongodb` peers on `^7`, the driver Lowdefy 8 runs. It was `^6`, and no 6.x release fixes the driver's SRV and OIDC advisories.
+  - `react` and `react-dom` peer on `^19`, which Lowdefy 8's blocks already require.
+  - `@lowdefy/community-plugin-mongodb` is no longer a peer. The plugin stopped using it when the workflow engine moved to its own pooled client. Apps that installed it only for this plugin can remove it. That also removes the mongodb 6.3.0, next-auth 4 and uuid 9 it brought in.
+  - The AI connections run on AI SDK 7 (`ai` ^7.1.1, `@ai-sdk/gateway` ^4.0.163), the version Lowdefy 8.1.1 ships. The reporting catalog CLI uses js-yaml 5.
+
+### Minor Changes
+
+- [#346](https://github.com/lowdefy/modules-mongodb/pull/346) [`932ed97`](https://github.com/lowdefy/modules-mongodb/commit/932ed97dfda54a6025bbf474793ce133556dc897) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **The reporting catalog can hide fields, and a request can limit rows.** Declaring a collection in the catalog exposed every field it stores: an empty pipeline returned whole documents, and a `$match` or `$regex` on an undeclared field could probe its values. A catalog entry now takes an optional `prefix`, an array of stages (typically one `$project` keeping the allowed fields) that runs before the first stage of every query on that collection and before the first stage of every `$lookup` into it, at any depth and inside `$facet`. A field the prefix drops cannot be returned, filtered, sorted, grouped on or reached through a report filter. A prefix belongs to its catalog key: give a view over a prefixed collection its own `prefix`.
+  
+  The `AnalyticsPipeline` request also takes `scope`, a map from collection name to a `$match` query holding the rows the caller may read. It runs first on that collection, before the `prefix`, at the root and inside every `$lookup`. Set it on the server, from `_user` or server-evaluated config like `roles`, never from `_payload`. A `scope` naming a collection that is not in the catalog is refused, and so is one with no condition, an empty `$and` / `$or` branch, or a value that resolved to `null` anywhere in it, `$eq`, `$in` and `$or` branches included (a user missing the attribute), since each would widen the rows. Under an odd number of `$ne`, `$nin`, `$not` or `$nor` a `null` or an empty branch limits the rows, so it is allowed; two of them cancel, so `{ owner: { $not: { $ne: null } } }` is refused. The module's own endpoints do not pass a `scope` yet.
+  
+  A `$lookup` into a collection with a `prefix` or a `scope` must use `let` + `pipeline`; `localField` / `foreignField` is refused, because MongoDB matches `foreignField` against the stored documents before any scoping stage runs. Collections with neither behave exactly as before, so nothing changes on upgrade until you add a `prefix` or wire `scope`. See [The collections catalog](https://github.com/lowdefy/modules-mongodb/blob/main/docs/ai-reporting/reference/catalog.md#field-and-row-scoping).
+
+- [#347](https://github.com/lowdefy/modules-mongodb/pull/347) [`4efa7e8`](https://github.com/lowdefy/modules-mongodb/commit/4efa7e86d54cc298e8410aa62116ac225de1870f) Thanks [@SamTolmay](https://github.com/SamTolmay)! - **AI reporting works under `auth.organizations.policy: tenant`.** The `ReportingData` connection declared no tenant capability, so any app on the `tenant` policy that included `ai-reporting` failed to build with "Connection type ReportingData declares no tenant capability". It now implements the tenant scoping contract. Every reporting query starts with a `$match` on the caller's active organization, and so does every `$lookup` inside it, at any depth and inside `$facet`. AI-authored queries, saved report sections, report filters and the agent's own reads therefore see only the caller's organization. A `localField` / `foreignField` `$lookup` keeps working: it gains a sub-pipeline holding the organization `$match`. Under `pinned` (the default) nothing changes.
+  
+  Under `tenant`, every collection in the reporting catalog must carry `organization_id`, views included; one without it returns no rows. A view's own `$lookup` runs inside MongoDB, outside the wall. See [The collections catalog](https://github.com/lowdefy/modules-mongodb/blob/main/docs/ai-reporting/reference/catalog.md#organizations-the-tenant-wall).
+
 ## 2.1.1
 
 ## 2.1.0
