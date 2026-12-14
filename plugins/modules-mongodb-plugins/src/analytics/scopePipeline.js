@@ -37,7 +37,8 @@
  * config, not caller input, so they are not checked against the caller
  * grammars, and they never land in a persisted report pipeline (which is
  * validated again, and would get them a second time, each time it runs).
- * A pipeline that touches no scoped collection comes back unchanged.
+ * With no tenant verdict, a pipeline that touches no scoped collection comes
+ * back unchanged; with one, every pipeline gains the tenant `$match`.
  */
 
 function isPlainObject(value) {
