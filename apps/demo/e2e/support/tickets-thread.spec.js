@@ -230,23 +230,20 @@ test("a reply with an image and a PDF posts and shows its files", async ({
   );
 
   await ldf.block("support_reply.message").do.fill("This one, attached.");
-  const input = page.locator("#support_reply_files input[type=file]");
+  const input = page.getByTestId("support_reply.message_input");
+  const chips = page.getByTestId("support_reply.message_chip");
   await input.setInputFiles({
     name: "shot.png",
     mimeType: "image/png",
     buffer: PNG,
   });
-  await expect(page.locator("#support_reply\\.files")).toContainText(
-    "shot.png",
-  );
+  await expect(chips.filter({ hasText: "shot.png" })).toHaveCount(1);
   await input.setInputFiles({
     name: "export.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
   });
-  await expect(page.locator("#support_reply\\.files")).toContainText(
-    "export.pdf",
-  );
+  await expect(chips.filter({ hasText: "export.pdf" })).toHaveCount(1);
   await ldf.block("support_reply.message").do.send();
 
   await expect(page.locator("#support_thread_messages")).toContainText(

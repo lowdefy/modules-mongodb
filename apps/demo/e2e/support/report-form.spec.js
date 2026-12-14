@@ -72,10 +72,14 @@ async function fillDraft({ ldf }) {
   await ldf.block("support_report.message").do.fill("Export shows an error.");
 }
 
+// The message box (a MessageComposer) holds the report's files: its hidden file
+// input takes an attachment, and each file shows as a chip in the box.
 const attach = (page, name) =>
   page
-    .locator("#support_report_files input[type=file]")
+    .getByTestId("support_report.message_input")
     .setInputFiles({ name, mimeType: "image/png", buffer: PNG });
+
+const chips = (page) => page.getByTestId("support_report.message_chip");
 
 test("Help files a report with a screenshot, an attached image and the page's context", async ({
   ldf,
@@ -92,13 +96,11 @@ test("Help files a report with a screenshot, an attached image and the page's co
   await fillDraft({ ldf });
   await page.getByTestId("support_report_screenshot").click();
   await page.getByTestId("support_report_screenshot_use").click();
-  await expect(page.locator("#support_report\\.files")).toContainText(
-    "screenshot.png",
+  await expect(chips(page).filter({ hasText: "screenshot.png" })).toHaveCount(
+    1,
   );
   await attach(page, "pasted.png");
-  await expect(page.locator("#support_report\\.files")).toContainText(
-    "pasted.png",
-  );
+  await expect(chips(page).filter({ hasText: "pasted.png" })).toHaveCount(1);
 
   await ldf.block("support_report.message").do.send();
   // The panel opens the new ticket's thread.
@@ -139,10 +141,10 @@ test("Help files a report with a screenshot, an attached image and the page's co
     .getByText("New report", { exact: true })
     .click();
   await expect(page.locator("#support_report\\.title_input")).toHaveValue("");
-  await expect(page.locator("#support_report\\.message_input")).toHaveValue("");
-  await expect(page.locator("#support_report\\.files")).not.toContainText(
-    "pasted.png",
+  await expect(page.getByTestId("support_report.message_textarea")).toHaveValue(
+    "",
   );
+  await expect(chips(page)).toHaveCount(0);
 });
 
 test("a retry or unavailable answer keeps the draft and sends nothing again", async ({
@@ -163,9 +165,7 @@ test("a retry or unavailable answer keeps the draft and sends nothing again", as
   await openForm({ ldf, page });
   await fillDraft({ ldf });
   await attach(page, "kept.png");
-  await expect(page.locator("#support_report\\.files")).toContainText(
-    "kept.png",
-  );
+  await expect(chips(page).filter({ hasText: "kept.png" })).toHaveCount(1);
 
   await ldf.block("support_report.message").do.send();
   await expect(page.locator("#support_report_error")).toContainText(
@@ -214,16 +214,19 @@ test("a fix answer shows Pelican's message", async ({ ldf, page }) => {
 test("an incomplete draft is not sent", async ({ ldf, page }) => {
   await ldf.user(USER);
   await openForm({ ldf, page });
-  await ldf.block("support_report.title").do.fill("No type or description");
+  await ldf.block("support_report.title").do.fill("No type");
+  // With no description, Send stays disabled.
+  await expect(page.getByTestId("support_report.message_send")).toBeDisabled();
+  await ldf.block("support_report.message").do.fill("Export shows an error.");
   await ldf.block("support_report.message").do.send();
   await expect(
-    page.getByText("Your input has 2 validation errors"),
+    page.getByText("Your input has 1 validation error"),
   ).toBeVisible();
   expect(pelican.calls).toHaveLength(0);
   await ldf.state("support_report_error").expect.toBe(null);
 });
 
-test("five files fill the report: the dropper goes and the screenshot button is disabled", async ({
+test("five files fill the report: attaching and the screenshot button are disabled", async ({
   ldf,
   page,
 }) => {
@@ -231,15 +234,17 @@ test("five files fill the report: the dropper goes and the screenshot button is 
   await openForm({ ldf, page });
   for (const n of [1, 2, 3, 4, 5]) {
     await attach(page, `file-${n}.png`);
-    await expect(page.locator("#support_report\\.files")).toContainText(
-      `file-${n}.png`,
+    await expect(chips(page).filter({ hasText: `file-${n}.png` })).toHaveCount(
+      1,
     );
   }
-  await expect(page.locator("#support_report_files")).toHaveCount(0);
+  const attachButton = page.getByTestId("support_report.message_attach");
+  await expect(attachButton).toBeDisabled();
   await expect(page.getByTestId("support_report_screenshot")).toBeDisabled();
 
-  await page.locator("#support_report\\.files button").first().click();
-  await expect(page.locator("#support_report_files")).toBeVisible();
+  await page.getByTestId("support_report.message_chip_remove").first().click();
+  await expect(chips(page)).toHaveCount(4);
+  await expect(attachButton).toBeEnabled();
   await expect(page.getByTestId("support_report_screenshot")).toBeEnabled();
 });
 
