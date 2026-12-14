@@ -41,7 +41,7 @@ import {
 } from "fs";
 import { join, dirname, resolve } from "path";
 import { fileURLToPath } from "url";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);

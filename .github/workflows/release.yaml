@@ -18,9 +18,9 @@ jobs:
     environment: publish
     if: github.repository == 'lowdefy/modules-mongodb'
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           # node 24.17.0 ships a regressed undici that throws "Premature close"
           # on GitHub's GraphQL keep-alive responses, breaking
@@ -35,15 +35,16 @@ jobs:
 
       - name: Create Release Pull Request or Publish
         id: changesets
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
-          version: pnpm run release:version
-          publish: pnpm run release:publish
-          createGithubReleases: false
-          commit: "chore: Publish new release"
-          title: "Publish new release"
+          version-script: pnpm run release:version
+          publish-script: pnpm run release:publish
+          create-github-releases: false
+          # The only release tag is the vX.Y.Z one the GitHub Release step makes.
+          push-git-tags: false
+          commit-message: "chore: Publish new release"
+          pr-title: "Publish new release"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
 
       - name: Generate release notes
@@ -56,7 +57,7 @@ jobs:
 
       - name: Create GitHub Release
         if: steps.changesets.outputs.published == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.release-notes.outputs.version }}
           name: ${{ steps.release-notes.outputs.version }}

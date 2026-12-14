@@ -5,6 +5,7 @@
  * for transaction-path tests. The replica-set boot is slow; set a generous
  * timeout per the task notes.
  */
+import os from "node:os";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { MongoClient, ObjectId } from "mongodb";
 
@@ -888,7 +889,7 @@ describe("transaction path (MongoMemoryReplSet)", () => {
   beforeAll(async () => {
     replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
     replUri = replSet.getUri();
-    replClient = new MongoClient(replUri);
+    replClient = new MongoClient(replUri, { runtimeAdapters: { os } });
     await replClient.connect();
     replDb = replClient.db("test");
   });
