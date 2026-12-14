@@ -350,17 +350,19 @@ test("an image pasted into a workflow rich-text field saves a form-file link and
   await expect(editor).toBeVisible();
   await pasteImage(editor);
 
-  const image = editor.locator("img");
-  await expect(image).toHaveAttribute(
-    "src",
-    /^\/api\/endpoints\/workflows\/form-file\/wf-b-open\/org-b\/workflows\/sales-pipeline\/upload-po\/[^/]+\/paste\.png$/,
-  );
+  // Until the content is saved, the editor draws a pasted image from the file
+  // the person chose (a blob: URL); the stored HTML holds the form-file link.
+  const formFileSrc =
+    /src="(\/api\/endpoints\/workflows\/form-file\/wf-b-open\/org-b\/workflows\/sales-pipeline\/upload-po\/[^/"]+\/paste\.png)"/;
+  await expect(editor.locator("img")).toHaveCount(1);
+  await expect
+    .poll(async () => (await ldf.state("form.notes").value())?.html ?? "")
+    .toMatch(formFileSrc);
   expect(uploads).toHaveLength(1);
 
   const value = await ldf.state("form.notes").value();
-  const src = await image.getAttribute("src");
+  const [, src] = value.html.match(formFileSrc);
   const key = value.fileList[0].key;
-  expect(value.html).toContain(`src="${src}"`);
   expect(value.html).not.toContain("amazonaws");
   expect(value.fileList).toHaveLength(1);
 
