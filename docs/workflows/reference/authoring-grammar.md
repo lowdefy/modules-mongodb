@@ -339,35 +339,69 @@ pages:
     title: <string> # override page title
     buttons:
       submit:
+        title: <string> # override "Submit"
         successMessage: <string> # override "Submitted successfully."
         visible: <bool | operator> # AND-combines with server boolean
+        disabled: <bool | operator> # OR-combines with the closed-workflow lock
+        modal: # optional confirm modal shown before the signal is sent
+          title: <string> # default: no title
+          content: <string> # override "You are confirming your submission. Would you like to proceed?"
       not_required:
         successMessage: <string> # override "Marked as not required."
         visible: <bool | operator>
+        disabled: <bool | operator>
+        modal:
+          title: <string>
+          content: <string> # override "You are marking this action as not required. Would you like to proceed?"
       progress:
+        title: <string> # override "Save Draft"
         successMessage: <string> # override "Draft saved."
         visible: <bool | operator>
+        disabled: <bool | operator>
   review:
     buttons:
+      edit:
+        visible: <bool | operator> # replaces the default (shown when the action has an edit page)
+        disabled: <bool | operator>
       approve:
         successMessage: <string> # override "Approved."
         visible: <bool | operator>
+        disabled: <bool | operator>
+        modal:
+          title: <string>
+          content: <string> # override "You are approving this action. Would you like to proceed?"
       request_changes:
         successMessage: <string> # override "Changes requested."
         visible: <bool | operator>
+        disabled: <bool | operator>
   error:
     buttons:
       resolve_error:
+        title: <string> # override "Resolve"; also the modal's OK button text
         successMessage: <string> # override "Resolved."
         visible: <bool | operator>
+        disabled: <bool | operator>
+        modal:
+          title: <string>
+          content: <string> # override "You are resolving this error. Would you like to proceed?"
   view:
     buttons:
+      edit:
+        visible: <bool | operator> # replaces the default (shown when the action has an edit page)
+        disabled: <bool | operator>
       request_changes: # view page only; default visible false
         successMessage: <string> # override "Changes requested."
         visible: <bool | operator>
+        disabled: <bool | operator>
 ```
 
-Button `visible` accepts a boolean or any Lowdefy operator expression. It AND-combines with the server-resolved boolean — authors can only further restrict visibility, never show a button the FSM or role gate would reject.
+Button `visible` accepts a boolean or any Lowdefy operator expression. On the signal buttons it AND-combines with the server-resolved boolean — authors can only further restrict visibility, never show a button the FSM or role gate would reject. The `edit` button on `review` and `view` only navigates to the edit page, which gates its own writes, so it has no server boolean: its `visible` replaces the default, which shows the button whenever the action has an edit page.
+
+Button `disabled` also accepts a boolean or an operator. It OR-combines with the template's own lock, which disables every button on a closed workflow unless the action is `required_after_close` — authors can disable a button further, never enable one the lock disables.
+
+`title` renames a button. Only `submit`, `progress` and `resolve_error` take it; the other buttons keep their fixed labels.
+
+`modal` puts a confirm modal (a `ConfirmModal`) between the click and the signal: the button opens the modal, and its OK button sends the signal and shows the same `successMessage`. `submit`, `not_required`, `approve` and `resolve_error` take it. `modal.title` sets the modal's heading (none by default) and `modal.content` its body text; the defaults are in the block above. Any value other than `null` turns the modal on, so `modal: {}` gives the default text. Whether the modal exists is decided at build time, so `modal` itself must be written in the config, not computed by an operator. The OK button reads "Submit", "Mark Not Required" or "Approve", and for `resolve_error` it uses the button's `title`. `request_changes` always opens its own comment modal and takes no `modal` knob.
 
 `successMessage` is the success toast shown after the signal lands. Every **terminal** signal (`submit`, `not_required`, `approve`, `request_changes`, `resolve_error`) shows it and then returns to the entity page; the one non-terminal signal, `progress` (Save Draft / Mark Started), shows it and stays on the page. These knobs are **form-action only** — the per-workflow check page (`{workflow_type}-action`) is auto-generated and serves every check action at once, so it has no per-button override surface; its toasts are fixed.
 
