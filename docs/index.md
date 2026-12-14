@@ -10,7 +10,7 @@ A set of reusable [Lowdefy](https://lowdefy.com) modules backed by MongoDB. Drop
 
 The repo is for app builders who already use Lowdefy and want a curated set of modules that work together — shared change stamps, shared event collection, shared layout — instead of assembling them piece by piece.
 
-> **Requires Lowdefy 7.** Pin module sources to a release tag and review the changelog before upgrading.
+> **Requires Lowdefy 8.1.1 or later and Node 26.** Pin module sources to a release tag and review the changelog before upgrading. Apps on Lowdefy 7 stay on a 2.x release, which gets security fixes only.
 
 ## Modules
 
