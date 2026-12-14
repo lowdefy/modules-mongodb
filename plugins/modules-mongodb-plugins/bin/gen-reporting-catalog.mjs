@@ -105,7 +105,7 @@
  */
 
 import { MongoClient } from "mongodb";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 import { realpathSync, writeFileSync } from "fs";
 import { fileURLToPath } from "url";
 
@@ -597,7 +597,7 @@ function header({ dbName, sampleSize, flattenDepth, model, modelStatus, generate
 
 /** Render the full draft YAML document. */
 export function renderCatalogYaml({ entries, meta }) {
-  const dumpOpts = { lineWidth: 80, noRefs: true, sortKeys: false };
+  const dumpOpts = { lineWidth: 80, noRefs: true };
   const blocks = [header(meta), ""];
   for (const name of Object.keys(entries).sort()) {
     const { entry, note } = entries[name];

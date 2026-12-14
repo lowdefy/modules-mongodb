@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml";
 import { test, expect } from "../fixtures.js";
 
 // Read the shipped enum rather than restating hexes, so a deliberate palette

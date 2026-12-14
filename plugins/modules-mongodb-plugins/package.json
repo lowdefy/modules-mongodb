@@ -34,11 +34,11 @@
     "prepare": "pnpm build"
   },
   "dependencies": {
-    "@ai-sdk/gateway": "^3.0.133",
-    "ai": "^6.0.208",
+    "@ai-sdk/gateway": "^4.0.163",
+    "ai": "^7.1.1",
     "dayjs": "^1.11.23",
     "flint-chart": "0.5.0",
-    "js-yaml": "^4.1.0",
+    "js-yaml": "^5.6.0",
     "modern-screenshot": "^4.7.0",
     "zod": "^4.6.7"
   },

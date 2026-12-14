@@ -71,7 +71,7 @@ async function SummarizeReportData({ connection, request }) {
       request.model || DEFAULT_MODEL,
     ),
     ...buildProviderOptions(request),
-    system: INSTRUCTIONS,
+    instructions: INSTRUCTIONS,
     prompt: buildPrompt(request),
   });
   if (typeof text !== "string" || text.trim() === "") {
