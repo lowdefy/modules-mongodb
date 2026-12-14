@@ -1,0 +1,9 @@
+# Reporting module config for the tenant demo. Under policy: tenant the
+# reporting-data connection is walled: every query, and every $lookup inside
+# it, reads only the caller's active organization, so the catalog below is
+# over this app's own organization-scoped CRM collections. The
+# reports-store, conversations-store and reporting-data connections are
+# remapped onto MONGODB_URI-backed app connections on the module entry (see
+# modules.yaml), as in apps/demo.
+catalog:
+  _ref: modules/ai-reporting/catalog.yaml

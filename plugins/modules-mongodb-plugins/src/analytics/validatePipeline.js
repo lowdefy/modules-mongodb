@@ -27,6 +27,7 @@ import {
   ALLOWED_MATCH_OPERATORS,
   DENIED_MATCH_OPERATORS,
 } from "./matchOperatorAllowlist.js";
+import { scopedLookupJoinMessage } from "./scopePipeline.js";
 
 /**
  * Validates an AI-authored read-only aggregation pipeline against the three
@@ -728,6 +729,13 @@ function walkLookup(arg, ctx) {
     fail("$lookup takes localField and foreignField together.");
   }
   if (arg.localField !== undefined) {
+    // Refused here as well as at execution (scopePipeline) so a report spec
+    // with this join fails when it is saved, not each time it renders. A
+    // request `scope` is only known at execution, so scopePipeline alone
+    // refuses the join into a collection that has a scope and no prefix.
+    if (ctx.catalog[arg.from]?.prefix?.length > 0) {
+      fail(scopedLookupJoinMessage(arg.from));
+    }
     out.localField = checkFieldName(arg.localField, "$lookup.localField");
     out.foreignField = checkFieldName(arg.foreignField, "$lookup.foreignField");
   }

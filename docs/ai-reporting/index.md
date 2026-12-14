@@ -62,7 +62,7 @@ policies:
 
 `catalog` is required — it is the data dictionary the agent reasons over, the allowlist the engine validates against, and the confidentiality/authorization boundary. See [The collections catalog](reference/catalog.md) for its shape and semantics, and [Vars](reference/vars.md) for the optional collection-name and model overrides.
 
-Declaring a collection in the catalog is the act of exposing it. The agent joins across collections directly via declared `relationships`; for a fixed grain (exact counts) or to hide fields, catalog a read-only MongoDB view — see [Reporting over complex data](how-to/complex-data.md).
+Declaring a collection in the catalog is the act of exposing it. The agent joins across collections directly via declared `relationships`; to hide fields, give the entry a [`prefix`](reference/catalog.md#field-and-row-scoping); for a fixed grain (exact counts), catalog a read-only MongoDB view — see [Reporting over complex data](how-to/complex-data.md).
 
 ### Project context for the agent
 

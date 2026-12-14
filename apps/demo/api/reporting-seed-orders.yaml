@@ -50,6 +50,17 @@ routine:
             });
           }
           return docs;
+  # Stamps the seeding user on every order, so reporting-my-orders-by-region
+  # has a per-caller field to scope rows by.
+  - id: stamp_seeded_by
+    type: MongoDBUpdateMany
+    connectionId: demo-orders
+    properties:
+      filter: {}
+      update:
+        $set:
+          seeded_by:
+            _user: id
   - :return:
       inserted:
         _step: insert.insertedCount

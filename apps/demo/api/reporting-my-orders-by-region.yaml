@@ -1,0 +1,30 @@
+# The caller's own demo orders, counted per region: an app-written
+# AnalyticsPipeline request with a row `scope`. The scope is wired from
+# `_user`, never from `_payload`, so a caller reads only the orders stamped with
+# their own id (reporting-seed-orders stamps `seeded_by`), whatever the pipeline
+# asks for.
+id: reporting-my-orders-by-region
+type: Api
+routine:
+  - id: get_my_orders_by_region
+    type: AnalyticsPipeline
+    connectionId: reporting-analytics
+    properties:
+      query:
+        collection: demo_orders
+        pipeline:
+          - $group:
+              _id: $region
+              orders:
+                $sum: 1
+          - $sort:
+              _id: 1
+      roles:
+        _user: roles
+      scope:
+        demo_orders:
+          seeded_by:
+            _user: id
+  - :return:
+      regions:
+        _step: get_my_orders_by_region

@@ -20,7 +20,11 @@ const schema = {
         "The collections catalog — the engine's confidentiality/authorization " +
         "boundary, keyed by collection name. Bound once at the connection (from " +
         "the module var) so every request validates against the same catalog by " +
-        "construction; a request cannot substitute its own.",
+        "construction; a request cannot substitute its own. An entry's optional " +
+        "`prefix` is an array of stages (typically one $project keeping the " +
+        "allowed fields) run first on that collection, at the root and inside " +
+        "every $lookup into it, so a query cannot read, filter, sort or group " +
+        "on a field the prefix drops.",
     },
     maxTimeMS: {
       type: "number",

@@ -106,6 +106,8 @@ The pipeline validator (`plugins/modules-mongodb-plugins/src/analytics/validateP
 - **Bounds resource use** through the caps above (denial-of-service, catastrophic regex, cardinality blowups).
 - **Enforces confidentiality.** The catalog — checked by the validator on the base collection and every `$lookup.from` — is the confidentiality boundary. A pipeline that names a collection not in the catalog is rejected, and the engine requires the union of every touched collection's `roles` (see [the catalog reference](../reference/catalog.md)).
 
+Under `auth.organizations.policy: tenant` the request also applies the framework's tenant verdict: the caller's organization `$match` goes first on the root collection and first inside every `$lookup`, so the catalog bounds which collections a pipeline reads and the wall bounds which organization's rows (see [the catalog reference](../reference/catalog.md#organizations-the-tenant-wall)).
+
 ### Layer 2 — the read-only principal
 
 The `ReportingData` connection executes as a MongoDB user granted **only** the `read` role. Regardless of whether the validator is perfectly correct, that principal cannot perform `$out`/`$merge` writes or any mutation, and cannot run privileged or introspection commands. A validator gap or a mis-classified operator therefore still cannot write or run privileged commands.

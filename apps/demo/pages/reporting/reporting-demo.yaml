@@ -74,6 +74,15 @@ _ref:
                   params:
                     seeded_count:
                       _api: reporting-seed-orders.response.inserted
+                - id: get_my_orders
+                  type: CallAPI
+                  params:
+                    endpointId: reporting-my-orders-by-region
+                - id: store_my_orders
+                  type: SetState
+                  params:
+                    my_orders_by_region:
+                      _api: reporting-my-orders-by-region.response.regions
           - id: seeded_result
             type: Paragraph
             visible:
@@ -87,6 +96,22 @@ _ref:
                   on:
                     n:
                       _state: seeded_count
+          - id: my_orders_result
+            type: Paragraph
+            visible:
+              _gt:
+                - _array.length:
+                    _if_none:
+                      - _state: my_orders_by_region
+                      - []
+                - 0
+            properties:
+              content:
+                _nunjucks:
+                  template: "Your orders by region, read through a row scope on your user id: {% for r in regions %}{{ r._id }} {{ r.orders }}{% if not loop.last %}, {% endif %}{% endfor %}."
+                  on:
+                    regions:
+                      _state: my_orders_by_region
 
       - id: linked_card
         type: Card

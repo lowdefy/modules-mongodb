@@ -80,11 +80,19 @@ demo_companies:
       type: string
       description: Company name
 
+# The prefix keeps the declared fields and drops the rest (the seeded `email`
+# among them), so no query can return, match, sort or group on an email
+# address, and a $lookup into demo_contacts must use let + pipeline.
 demo_contacts:
   description: >
     People. Each contact may belong to one or more companies via the scalar
     foreign-key array `global_attributes.company_ids`. Unwind that array and
     $lookup into demo_companies for a per-membership view.
+  prefix:
+    - $project:
+        profile.name: 1
+        profile.family_name: 1
+        global_attributes.company_ids: 1
   fields:
     _id:
       type: string
@@ -271,10 +279,16 @@ demo_action_assignees:
 # Grain: one row per (contact, company) — the contact's company_ids scalar
 # array is unwound and the company joined in. A count here is a number of
 # memberships.
+# A view over demo_contacts reads the stored contacts, not demo_contacts'
+# prefix, so it carries its own prefix to drop `email` too.
 demo_contact_companies:
   description: >
     People linked to companies, one row per membership. A count is the number
     of contact-company links. A read-only view over demo_contacts.
+  prefix:
+    - $project:
+        company.name: 1
+        profile.family_name: 1
   fields:
     company.name:
       type: string
