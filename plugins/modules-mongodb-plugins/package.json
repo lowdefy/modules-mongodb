@@ -46,12 +46,11 @@
     "@lowdefy/block-utils": "^8.1.0",
     "@lowdefy/blocks-antd": "^8.1.0",
     "@lowdefy/blocks-basic": "^8.1.0",
-    "@lowdefy/community-plugin-mongodb": "^3",
     "@lowdefy/helpers": "^8.1.0",
     "@lowdefy/nunjucks": "^8.1.0",
     "@lowdefy/plugin-aws": ">=4.0.0",
     "antd": ">=6",
-    "mongodb": "^6",
+    "mongodb": "^7",
     "react": "^19",
     "react-dom": "^19"
   },

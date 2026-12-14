@@ -1,13 +1,11 @@
+import os from "node:os";
 import { MongoClient } from "mongodb";
 
 /**
  * Engine-owned MongoClient layer.
  *
- * The community plugin (`shared/createMongoDBConnection.js`) exposes neither its
- * `MongoClient` nor its `Db`, and opens a fresh client per request — there is
- * nothing to extract or reuse. The engine therefore constructs and owns its own
- * pooled client, caching it at module scope keyed by `databaseUri` so it is
- * reused across handler invocations. A persistent pooled client is required for
+ * The engine constructs and owns its own pooled client, caching it at module
+ * scope keyed by `databaseUri` so it is reused across handler invocations. A persistent pooled client is required for
  * transactions anyway (a session is bound to its client) and avoids a cold-start
  * connection storm in Lambda. See design D8/D11.
  *
@@ -27,7 +25,13 @@ function detectUseTransactions(helloResult) {
 
 async function connect(connection, logger) {
   const { databaseUri, options } = connection;
-  const mongoClient = new MongoClient(databaseUri, options);
+  // Hand the driver `node:os` up front. Since 7.6 it loads it with a dynamic
+  // import(), which Jest's CommonJS runtime cannot run, and the driver then
+  // sends an empty handshake the server rejects (NODE-7832).
+  const mongoClient = new MongoClient(databaseUri, {
+    runtimeAdapters: { os },
+    ...options,
+  });
   await mongoClient.connect();
 
   const helloResult = await mongoClient.db().admin().command({ hello: 1 });

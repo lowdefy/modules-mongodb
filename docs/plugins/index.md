@@ -171,12 +171,11 @@ The plugin assumes the following peers are already in the app:
 - `@lowdefy/block-utils`
 - `@lowdefy/blocks-antd`
 - `@lowdefy/blocks-basic`
-- `@lowdefy/community-plugin-mongodb` (^3)
 - `@lowdefy/helpers`
 - `@lowdefy/nunjucks`
 - `@lowdefy/plugin-aws` (≥ 4)
 - `antd` (≥ 6)
-- `mongodb` (^6)
-- `react` (≥ 18) and `react-dom` (≥ 18)
+- `mongodb` (^7)
+- `react` and `react-dom` (^19)
 
-`@lowdefy/plugin-aws` is required by `FileManager` and by the `file` / `fileList` field types in `DataDescriptions` and `SmartDescriptions`. `mongodb` and `@lowdefy/community-plugin-mongodb` are required by the `WorkflowAPI` connection.
+`@lowdefy/plugin-aws` is required by `FileManager` and by the `file` / `fileList` field types in `DataDescriptions` and `SmartDescriptions`. `mongodb` is required by the `WorkflowAPI` connection.

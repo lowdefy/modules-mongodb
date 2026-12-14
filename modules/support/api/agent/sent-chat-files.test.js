@@ -3,6 +3,7 @@
  * choice in parts/resolve-chat-files.yaml, as two agent calls in one chat would.
  */
 import { readFileSync } from "fs";
+import os from "os";
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 
@@ -50,7 +51,11 @@ let tickets;
 
 beforeAll(async () => {
   server = await MongoMemoryServer.create();
-  client = await MongoClient.connect(server.getUri());
+  // runtimeAdapters: the driver's own dynamic import("os") fails under Jest
+  // (NODE-7832).
+  client = await MongoClient.connect(server.getUri(), {
+    runtimeAdapters: { os },
+  });
   tickets = client.db("test").collection("support-tickets");
 });
 
