@@ -5,6 +5,8 @@ pelican_url:
   _build.env:
     key: SUPPORT_PELICAN_URL
     default: https://pelican.lowdefy.app
+# Pelican's local dev server and the e2e stub listen on localhost.
+pelican_internal_address: true
 environment:
   _build.env:
     key: STAGE

@@ -26,6 +26,13 @@ vars:
       Origin of the Pelican deployment holding the support app, no trailing
       slash. Every deployment of an app talks to production Pelican; only
       building this module points it elsewhere.
+  pelican_internal_address:
+    type: boolean
+    default: false
+    description: >-
+      Set when pelican_url is a local or private-network address, such as
+      Pelican's local dev server or a test stub. Lowdefy refuses requests to
+      those addresses unless the connection allows them.
   environment:
     type: string
     required: true

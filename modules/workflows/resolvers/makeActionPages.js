@@ -122,7 +122,6 @@ function emitForAction(workflow, action, slug, titleAcronyms, workflowTitle) {
   const actionTitle = action.title ?? humanizeSlug(action.type, titleAcronyms);
 
   return emittedVerbs.map((verb) => ({
-    id: pageIds[verb],
     _ref: {
       path: `templates/${verb}.yaml.njk`,
       vars: {
@@ -162,7 +161,6 @@ function emitActionPage(workflow, workflowTitle) {
 
   return [
     {
-      id: `${workflow.type}-action`,
       _ref: {
         path: "templates/action.yaml.njk",
         vars: {
