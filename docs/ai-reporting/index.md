@@ -15,7 +15,7 @@ Charts, saved reports, and CSV exports ride the same engine: their queries are p
 
 ## Requirements
 
-**Lowdefy 8.1.1 or later.** The module declares `@lowdefy/connection-ai-gateway` 8.1.1, which keys each agent tool by its configured name. The `reporting-assistant` agent sets `redact` (see [Personal information in questions](#personal-information-in-questions)). The `report` page is a `Dynamic` block: it resolves each viewer's report through `resolve-report`, which reads the report id as `_payload: urlQuery.report_id` from the URL query the server passes into page config.
+**Lowdefy 8.1.1 or later.** The module declares `@lowdefy/connection-ai-gateway` 8.1.1, which keys each agent tool by its configured name. The `report` page is a `Dynamic` block: it resolves each viewer's report through `resolve-report`, which reads the report id as `_payload: urlQuery.report_id` from the URL query the server passes into page config.
 
 **The report policy in the app's `policies.dynamicBlocks`.** The `report` page renders blocks compiled from a stored, AI-authored spec, and a `Dynamic` block renders such blocks only under a [dynamic blocks policy](https://docs.lowdefy.com/dynamic-page-content). The module exports the policy as the `report-policy` component; Lowdefy reads policies only from `lowdefy.yaml`, so the app lists it (see the Quickstart). Without it the build fails, because the `report` page names a policy that does not exist.
 

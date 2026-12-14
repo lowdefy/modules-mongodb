@@ -15,4 +15,4 @@
 - **Support screenshots upload on Lowdefy 8.** The support form's screenshot block sent an empty second request id, which Lowdefy 8 refuses with "Request null not defined", so no screenshot was attached. It now requests only the upload policy.
 - **The support module's Pelican connection can reach a local address.** Lowdefy 8 refuses requests to local and private-network addresses unless the connection allows them. Set the new `pelican_internal_address` var to `true` when `pelican_url` points at Pelican's local dev server or a test stub. It defaults to `false`, so production apps need no change.
 - **The ai-reporting module declares `@lowdefy/connection-ai-gateway` 8.1.1.** It pinned 7.2.0. An app that pins the connection itself should move it to 8.1.1 too.
-- `@lowdefy/modules-mongodb-plugins` peers on `@lowdefy/*` `^8.1.0`.
+- `@lowdefy/modules-mongodb-plugins` peers on `@lowdefy/*` `^8.1.1`.

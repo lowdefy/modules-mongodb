@@ -43,11 +43,11 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@lowdefy/block-utils": "^8.1.0",
-    "@lowdefy/blocks-antd": "^8.1.0",
-    "@lowdefy/blocks-basic": "^8.1.0",
-    "@lowdefy/helpers": "^8.1.0",
-    "@lowdefy/nunjucks": "^8.1.0",
+    "@lowdefy/block-utils": "^8.1.1",
+    "@lowdefy/blocks-antd": "^8.1.1",
+    "@lowdefy/blocks-basic": "^8.1.1",
+    "@lowdefy/helpers": "^8.1.1",
+    "@lowdefy/nunjucks": "^8.1.1",
     "@lowdefy/plugin-aws": ">=4.0.0",
     "antd": ">=6",
     "mongodb": "^7",
