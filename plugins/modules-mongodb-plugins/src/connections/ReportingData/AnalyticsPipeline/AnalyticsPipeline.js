@@ -18,8 +18,8 @@ import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
  * a pipeline can reach the driver, so it is the only place validation must
  * live. The executed pipeline is the RECONSTRUCTED object validatePipeline
  * returns (fresh tree of approved nodes + trailing result caps), never the
- * caller's input by reference, with scopePipeline's field and row scoping put
- * in front of each read of a scoped collection.
+ * caller's input by reference, with scopePipeline's tenant wall, field scoping
+ * and row scoping put in front of each read it applies to.
  *
  * Catalog from the connection, not the request: `connection.catalog` is wired
  * once from the module var at build time (see reporting-data.yaml). Binding it
@@ -34,6 +34,17 @@ import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
  * validatePipeline like any other, so a hostile field name (e.g. "$where") is
  * caught by the same gate.
  *
+ * Tenant wall: ReportingData implements the framework's tenant scoping
+ * contract. Under auth.organizations.policy: tenant the resolver receives the
+ * verdict `tenant` ({ field, value }, the caller's organization), and
+ * scopePipeline puts { $match: { [field]: value } } first on the root
+ * collection and first inside every $lookup, so a pipeline reads only the
+ * caller's organization wherever it reaches. Every catalog collection, views
+ * included, must carry the tenant field: one without it matches nothing. The
+ * `tenantGuard` the framework also passes guards writes, and this request
+ * never writes, so it needs no handling. A `tenant: authored` request is walled
+ * the same way: no stage the validator allows needs an authored clause.
+ *
  * Request properties:
  *   query   — { collection, pipeline } authored upstream.
  *   roles   — the calling user's roles (wire as { _user: roles }); checked
@@ -45,9 +56,9 @@ import { MAX_RESULT_BYTES } from "../../../analytics/constants.js";
  *             `roles` (wire it from _user or server-evaluated config), never
  *             from _payload: it is an access rule, and a caller who sets it
  *             reads whatever rows they name. scopePipeline puts it, then the
- *             catalog entry's `prefix`, first on the root collection (before
- *             the filter $match) and first inside every $lookup into that
- *             collection.
+ *             catalog entry's `prefix`, right after the tenant $match on the
+ *             root collection (before the filter $match) and inside every
+ *             $lookup into that collection.
  *   maxResultBytes — optional per-caller result budget, overriding
  *             connection.maxResultBytes. It exists because the two read paths
  *             want different numbers: the agent's rows are persisted into the
@@ -106,7 +117,7 @@ function buildFilterMatch(filters) {
   return clauses.length > 0 ? { $match: { $and: clauses } } : null;
 }
 
-async function AnalyticsPipeline({ request = {}, connection }) {
+async function AnalyticsPipeline({ request = {}, connection, tenant = null }) {
   const { query, roles, filters, scope, maxResultBytes } = request;
 
   // A destructuring default would miss an explicit null (an unresolved
@@ -136,13 +147,15 @@ async function AnalyticsPipeline({ request = {}, connection }) {
     roles,
   });
   const { collection } = validated;
-  // The scope $match and prefix go in front of the filter $match too, so a
-  // filter triple cannot reach a hidden field either.
+  // The tenant $match, scope $match and prefix go in front of the filter
+  // $match too, so a filter triple cannot reach another organization's rows or
+  // a hidden field either.
   const pipeline = scopePipeline({
     collection,
     pipeline: validated.pipeline,
     catalog: connection.catalog,
     scope,
+    tenant,
   });
 
   const { mongoDb } = await getMongoDb(connection);

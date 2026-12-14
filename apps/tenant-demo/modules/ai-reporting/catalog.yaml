@@ -1,0 +1,43 @@
+# Collections catalog for the tenant demo: the companies and activities the CRM
+# modules store. Under policy: tenant both carry organization_id, and the
+# reporting engine's tenant wall filters every read on it, so no entry needs a
+# `scope` for the organization.
+companies:
+  description: >
+    Company records. `_id` is the key activities reference in their
+    `company_ids` array.
+  fields:
+    _id:
+      type: string
+      description: Company id — join key
+    name:
+      type: string
+      description: Company name
+    created.timestamp:
+      type: date
+      description: When the company was created
+
+activities:
+  description: >
+    Customer activities (calls, meetings, emails, notes) logged against
+    companies via the `company_ids` array.
+  fields:
+    _id:
+      type: string
+      description: Activity id
+    type:
+      type: string
+      description: Activity type
+    title:
+      type: string
+      description: Activity title
+    company_ids:
+      type: array
+      description: Scalar array of company `_id`s this activity relates to
+    created.timestamp:
+      type: date
+      description: When the activity was created (use for date-range filters / time series)
+  relationships:
+    - field: company_ids
+      collection: companies
+      foreignField: _id
