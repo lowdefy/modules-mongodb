@@ -1,0 +1,37 @@
+# ai-reporting plus two of the owner's reports for the publish life cycle in
+# tests/journeys/ai-reporting/report-publish-lifecycle.yaml: one private, one already published.
+# Both carry six sections (s0 to s5), so a refused section removal leaves six.
+extends: [ai-reporting]
+fixtures:
+  reporting-reports:
+    - _id: test-lifecycle
+      owner: &owner { user_id: test-report-owner, name: Ola Owner }
+      title: Quarterly revenue
+      description: Revenue by status, for the quarter.
+      spec: &spec
+        sections:
+          - { id: s0, type: kpi, label: Total revenue, query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }, valueKey: total, filterBy: [] }
+          - { id: s1, type: table, label: Revenue by status, query: &by_status { collection: demo_orders, pipeline: [{ $group: { _id: $status, revenue: { $sum: $total } } }, { $project: { _id: 0, status: $_id, revenue: 1 } }] }, columns: [{ key: status, label: Status }, { key: revenue, label: Revenue }], filterBy: [status] }
+          - { id: s2, type: chart, chart: bar, label: Revenue by status, query: *by_status, x: status, y: [revenue], filterBy: [status] }
+          - { id: s3, type: filter, control: select, field: status, label: Status, options: [paid, pending] }
+          - { id: s4, type: markdown, content: '## Notes' }
+          - { id: s5, type: download, label: Download CSV, query: *by_status }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp
+    - _id: test-lifecycle-published
+      owner: *owner
+      title: Published then deleted
+      description: Shared with the app.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp

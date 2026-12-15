@@ -1,0 +1,126 @@
+# The one journey that crosses every endpoint. The others each assert one endpoint's
+# authorization; this asserts they compose, which is what an app depends on: publish, be seen,
+# be acted on by someone else, be retracted, and leave that person's copy alone.
+# The observable is list-reports plus the stored document, not the report page: the scopes are
+# the layer publishing changes. Lists are sorted by title, so each is an exact, ordered list.
+# `as: reader` switches to the reader, `as: main` back to the owner, whom the journey starts as.
+# Data set: test-lifecycle (the owner's, private, "Quarterly revenue") and
+# test-lifecycle-published (the owner's, shared, "Published then deleted").
+- name: a report's whole publish life cycle, across two users
+  data: ai-reporting-lifecycle
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    # Private: the reader can't see it in any scope, `all` included, the one that would leak.
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }] } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }] } } }
+
+    # Published: the owner holds the share role. Publishing leaves it in Mine as well.
+    - as: main
+    - call: { endpoint: ai-reporting/set-report-visibility, payload: { report_id: test-lifecycle, visibility: shared } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-visibility, response: { ok: true, modifiedCount: 1 } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }, { _id: test-lifecycle }] } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }, { _id: test-lifecycle }] } } }
+
+    # Seen by the reader, and marked not theirs: is_owner is what hides the edit actions.
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared, sort: { by: title, order: 1 } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response:
+            reports:
+              - { _id: test-lifecycle-published }
+              - { _id: test-lifecycle, is_owner: false, visibility: shared }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }, { _id: test-lifecycle }] } } }
+
+    # What the reader may do: star it and copy it.
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-lifecycle, favourite: true } }
+    - expect: { db: { collection: report_layouts, match: { _id: test-lifecycle, favourite_of: [test-report-reader] }, count: 1 } }
+    - call: { endpoint: ai-reporting/duplicate-report, payload: { report_id: test-lifecycle } }
+    - expect: { calls: { endpoint: ai-reporting/duplicate-report, response: { ok: true } } }
+
+    # What the reader may not do: rename, delete, restore and remove a section are owner-only.
+    - call: { endpoint: ai-reporting/set-report-title, payload: { report_id: test-lifecycle, title: Renamed by a stranger } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-title, response: { modifiedCount: 0 } } }
+    - call: { endpoint: ai-reporting/delete-report, payload: { report_id: test-lifecycle } }
+    - expect: { calls: { endpoint: ai-reporting/delete-report, response: { deletedCount: 0 } } }
+    - call: { endpoint: ai-reporting/restore-report, payload: { report_id: test-lifecycle } }
+    - expect: { calls: { endpoint: ai-reporting/restore-report, response: { modifiedCount: 0 } } }
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-lifecycle, section_id: s4 } }
+    - expect: { error: Report not found. }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-lifecycle, title: Quarterly revenue, deleted: null, spec.sections: { $size: 6 } }
+          count: 1
+
+    # Unpublished: gone from the reader's Shared and All, where only their own copy is left.
+    - as: main
+    - call: { endpoint: ai-reporting/set-report-visibility, payload: { report_id: test-lifecycle, visibility: private } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-visibility, response: { ok: true, modifiedCount: 1 } } }
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }] } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all, sort: { by: title, order: 1 } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response: { reports: [{ _id: test-lifecycle-published }, { title: Quarterly revenue, is_owner: true }] }
+
+    # The star survives in the document but goes dormant: a favourite is not a grant, and
+    # nothing pulls it on unpublish.
+    - expect: { db: { collection: report_layouts, match: { _id: test-lifecycle, favourite_of: [test-report-reader] }, count: 1 } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: favourites } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [], total: 0 } } }
+
+    # The reader's copy is unaffected: duplicate is the escape hatch once the original goes.
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            owner: { user_id: test-report-reader, name: Rae Reader }
+            title: Quarterly revenue
+            visibility: private
+            deleted: null
+          count: 1
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ title: Quarterly revenue, is_owner: true }], total: 1 } } }
+
+# One soft delete takes a report out of every scope it was shared in: there is no separate
+# unpublish step. Restore brings it back private, so it does not return to the app's view.
+- name: deleting a published report drops it from everyone's Shared scope
+  data: ai-reporting-lifecycle
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }] } } }
+    - as: main
+    - call: { endpoint: ai-reporting/delete-report, payload: { report_id: test-lifecycle-published } }
+    - expect: { calls: { endpoint: ai-reporting/delete-report, response: { ok: true, deletedCount: 1 } } }
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [], total: 0 } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [], total: 0 } } }
+    # Gone from the owner's live list, but recoverable: nothing in this module hard-deletes.
+    - as: main
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle }] } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: deleted } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }] } } }
+    - call: { endpoint: ai-reporting/restore-report, payload: { report_id: test-lifecycle-published } }
+    - expect: { calls: { endpoint: ai-reporting/restore-report, response: { ok: true, modifiedCount: 1 } } }
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine, sort: { by: title, order: 1 } } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [{ _id: test-lifecycle-published }, { _id: test-lifecycle }] } } }
+    - as: reader
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: shared } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { reports: [], total: 0 } } }

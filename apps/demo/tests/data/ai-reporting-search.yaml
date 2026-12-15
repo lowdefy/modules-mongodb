@@ -1,0 +1,54 @@
+# ai-reporting plus four of the owner's reports for list-reports' search, in
+# tests/journeys/ai-reporting/report-scopes.yaml. test-search-parens and test-search-bare differ
+# only by the parentheses, so an unescaped "(EU)", a group matching bare "EU", would find both.
+extends: [ai-reporting]
+fixtures:
+  reporting-reports:
+    - _id: test-search-parens
+      owner: &owner { user_id: test-report-owner, name: Ola Owner }
+      title: Revenue (EU) breakdown
+      description: Nothing to see here.
+      spec: &spec { sections: [{ id: s0, type: kpi, label: Total revenue, query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }, valueKey: total, filterBy: [] }] }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp
+    - _id: test-search-bare
+      owner: *owner
+      title: Revenue EU breakdown
+      description: Nothing to see here.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-search-description
+      owner: *owner
+      title: Quarterly
+      description: Margins by region
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-search-neither
+      owner: *owner
+      title: Headcount
+      description: People
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp

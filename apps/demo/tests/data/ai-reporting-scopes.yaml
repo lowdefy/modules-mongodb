@@ -1,0 +1,130 @@
+# ai-reporting plus nine reports, one for each thing a list-reports scope must return or
+# withhold, for tests/journeys/ai-reporting/report-scopes.yaml. Titles run A to I so a title
+# sort has one answer, and each id says what the report is for. Every report carries one section
+# of each type (two of them filters' worth: one filter, five others), so its counts are known.
+#
+#   own-private, own-shared, own-deleted       the owner's
+#   other-private, other-shared                the reader's
+#   other-shared-fav                           the reader's, shared, favourited by the owner
+#   other-private-fav                          the reader's, favourited by the owner while it was
+#                                              shared, sharing since withdrawn
+#   other-shared-deleted                       the reader's, shared, then deleted
+#   own-deleted-fav                            the owner's, favourited, deleted
+extends: [ai-reporting]
+fixtures:
+  reporting-reports:
+    - _id: test-scope-own-private
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: A own private
+      description: Owner's, private.
+      spec: &spec
+        sections:
+          - { id: s0, type: kpi, label: Total revenue, query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }, valueKey: total, filterBy: [] }
+          - { id: s1, type: table, label: Revenue by status, query: &by_status { collection: demo_orders, pipeline: [{ $group: { _id: $status, revenue: { $sum: $total } } }, { $project: { _id: 0, status: $_id, revenue: 1 } }] }, columns: [{ key: status, label: Status }, { key: revenue, label: Revenue }], filterBy: [status] }
+          - { id: s2, type: chart, chart: bar, label: Revenue by status, query: *by_status, x: status, y: [revenue], filterBy: [status] }
+          - { id: s3, type: filter, control: select, field: status, label: Status, options: [paid, pending] }
+          - { id: s4, type: markdown, content: '## Notes' }
+          - { id: s5, type: download, label: Download CSV, query: *by_status }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &owner_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *owner_stamp
+    - _id: test-scope-own-shared
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: B own shared
+      description: Owner's, shared.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *owner_stamp
+      updated: *owner_stamp
+    - _id: test-scope-own-deleted
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: C own deleted
+      description: Owner's, deleted.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: &owner_deleted { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      created: *owner_stamp
+      updated: *owner_stamp
+    - _id: test-scope-other-private
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: D other private
+      description: Reader's, private.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &reader_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Rae Reader, id: test-report-reader } }
+      updated: *reader_stamp
+    - _id: test-scope-other-shared
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: E other shared
+      description: Reader's, shared.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-scope-other-shared-fav
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: F other shared favourited
+      description: Reader's, shared, the owner's favourite.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: [test-report-owner]
+      conversation_id: null
+      deleted: null
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-scope-other-private-fav
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: G other favourited, sharing withdrawn
+      description: Reader's, favourited while shared, now private.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: [test-report-owner]
+      conversation_id: null
+      deleted: null
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-scope-other-shared-deleted
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: H other shared deleted
+      description: Reader's, shared, then deleted.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { name: Rae Reader, id: test-report-reader } }
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-scope-own-deleted-fav
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: I own deleted favourited
+      description: Owner's, favourited, deleted.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: [test-report-owner]
+      conversation_id: null
+      deleted: *owner_deleted
+      created: *owner_stamp
+      updated: *owner_stamp
