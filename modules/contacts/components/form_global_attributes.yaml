@@ -1,7 +1,7 @@
 id: form_global_attributes
 type: Box
 layout:
-  gap: 8
+  gap: [8, 0]
 visible:
   _build.gt:
     - _build.array.length:

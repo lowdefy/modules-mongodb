@@ -3,7 +3,7 @@ id: form_deal
 # the host `fields` slot — so the create page stays a thin shell.
 type: Box
 layout:
-  gap: 12
+  gap: [12, 0]
 blocks:
   _build.array.concat:
     - # Company picker stores the bare _id at form.company_id — the shape the
