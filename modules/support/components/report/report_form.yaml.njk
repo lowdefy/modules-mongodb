@@ -27,12 +27,10 @@ layout:
 blocks:
   - id: {{ prefix }}_context
     type: SupportContext
-  # Type and Title are spaced by the field gap Lowdefy's Label puts below each field.
-  # The box hands the last one back, so the files keep the form's gap.
+  # Type and Title are spaced by the field gap Lowdefy's Label puts below each
+  # field, so their box sets no gap.
   - id: {{ prefix }}_fields
     type: Box
-    style:
-      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
     blocks:
       - id: {{ prefix }}.type
         type: Selector
@@ -44,6 +42,21 @@ blocks:
           title: Type
           placeholder: What is this about?
           allowClear: false
+          # The chosen type's description, as the field's help under the input.
+          label:
+            extra:
+              _get:
+                key: description
+                default: null
+                from:
+                  _array.find:
+                    on:
+                      _module.var: types
+                    callback:
+                      _function:
+                        __eq:
+                          - __args: 0.value
+                          - _state: {{ prefix }}.type
           options:
             _array.map:
               on:
@@ -54,31 +67,6 @@ blocks:
                     __args: 0.label
                   value:
                     __args: 0.value
-      - id: {{ prefix }}_type_description
-        type: Paragraph
-        visible:
-          _ne:
-            - _state: {{ prefix }}.type
-            - null
-        # Reads as the Type field's help: close under it, with the field gap below.
-        style:
-          marginTop: calc(4px - var(--lf-field-gap, 16px))
-          marginBottom: var(--lf-field-gap, 16px)
-        properties:
-          type: secondary
-          content:
-            _get:
-              key: description
-              default: ""
-              from:
-                _array.find:
-                  on:
-                    _module.var: types
-                  callback:
-                    _function:
-                      __eq:
-                        - __args: 0.value
-                        - _state: {{ prefix }}.type
       - id: {{ prefix }}.title
         type: TextInput
         required:

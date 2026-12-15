@@ -2,18 +2,16 @@
 #
 # Every component in components/fields/ ends with the field gap
 # (`var(--lf-field-gap, 16px)`), so this box sets no row gap: fields sit one
-# gap apart. The last field's gap is handed back with a negative margin, so the
-# box ends where its last field does and its container keeps its own spacing to
-# what follows (the comment, the card's edge, a section's border).
+# gap apart.
 #
 # Vars:
 #   - id       the box's block id.
-#   - blocks   the fields (makeActionsForm's output).
+#   - blocks   the fields.
 #   - justify  row alignment for fields narrower than the row (optional).
 id:
   _var: id
 type: Box
-# An empty box would pull what follows up by the gap it hands back.
+# An empty box would still take a row gap in its container.
 visible:
   _build.gt:
     - _build.array.length:
@@ -26,8 +24,6 @@ layout:
   gap: [16, 0]
   justify:
     _var: justify
-style:
-  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
 blocks:
   _var:
     key: blocks

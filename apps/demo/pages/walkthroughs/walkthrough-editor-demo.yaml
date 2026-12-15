@@ -32,12 +32,9 @@ _ref:
             title: Editor
             blocks:
               # The switches are spaced by the field gap Lowdefy's Label puts below
-              # each. The box hands the last one back, so the editor keeps the
-              # card's gap.
+              # each, so their box sets no gap.
               - id: demo_settings
                 type: Box
-                style:
-                  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
                 blocks:
                   # Stands in for whatever the app needs settled before publishing (`publish_blocked`).
                   - id: demo_reviewed

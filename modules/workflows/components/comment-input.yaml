@@ -49,10 +49,7 @@ visible:
     key: visible
     default: true
 # The editor and the switch each end with the field gap
-# (`var(--lf-field-gap, 16px)`); the group hands the last one back, so the
-# comment adds no space of its own to the card, modal or form around it.
-style:
-  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
+# (`var(--lf-field-gap, 16px)`), so the group sets no gap between them.
 blocks:
   - id:
       _var: comment_path

@@ -10,13 +10,10 @@
 # Wide and full-height on purpose: a review over existing results, not a builder.
 id: save_report_modal
 type: Modal
-# One gap for the whole modal body, so the name fields, the sections list and
-# the visibility control sit evenly apart. A Modal routes its blocks through
-# the framework's flex Area (unlike a List), so layout.gap applies here. Fields
-# carry Lowdefy's field gap below them, so each run of fields hands its last
-# one back.
-layout:
-  gap: 16
+# The fields, the sections list and the visibility control sit one field gap
+# apart: Lowdefy's Label puts `var(--lf-field-gap, 16px)` below each field, and
+# the two lists, which have no label, take it as a margin. So the modal sets no
+# gap of its own.
 properties:
   title: Save as report
   okText: Save report
@@ -165,31 +162,28 @@ events:
               - _module.endpointId: get-conversation-results
               - ".response.saved_reports"
 blocks:
-  - id: sheet_fields
-    type: Box
-    style:
-      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
-    blocks:
-      - id: sheet_title
-        type: TextInput
-        properties:
-          title: Report name
-          placeholder: Report name
+  - id: sheet_title
+    type: TextInput
+    properties:
+      title: Report name
+      placeholder: Report name
 
-      # Optional. Left blank it is sent as null (see onOk) so the stored document
-      # carries no description field, rather than an empty string the report page
-      # would render as a blank line.
-      - id: sheet_description
-        type: TextArea
-        properties:
-          title: Description
-          placeholder: What this report shows (optional)
-          autoSize:
-            minRows: 2
-            maxRows: 4
+  # Optional. Left blank it is sent as null (see onOk) so the stored document
+  # carries no description field, rather than an empty string the report page
+  # would render as a blank line.
+  - id: sheet_description
+    type: TextArea
+    properties:
+      title: Description
+      placeholder: What this report shows (optional)
+      autoSize:
+        minRows: 2
+        maxRows: 4
 
   - id: sheet_sections
     type: ControlledList
+    style:
+      marginBottom: var(--lf-field-gap, 16px)
     properties:
       title: Sections
       # Sections come from the conversation; the sheet only reorders and removes.
@@ -286,6 +280,8 @@ blocks:
   # so a field only a download's collection carries is not a filter this can save.
   - id: sheet_filters
     type: ControlledList
+    style:
+      marginBottom: var(--lf-field-gap, 16px)
     properties:
       title: Filters
       # Built-in add appends an empty row; each row carries its own remove.
@@ -294,24 +290,20 @@ blocks:
       # Row is a vertical stack: the controls on one line, then a muted line
       # naming the sections the chosen field will scope. Both children take a
       # full-width flex basis so the wrapping grid puts them on their own rows.
+      # The controls end with the field gap, which spaces the muted line below
+      # them, so the row sets no gap.
       - id: sheet_filters.$.row
         type: Box
-        layout:
-          gap: 4
         blocks:
-          # The fields end with the field gap below their inputs, which spaces them
-          # when a narrow screen wraps them, so the row sets a column gap only. It
-          # hands the last gap back, so the applies-to line sits close under the
-          # controls, and lines the delete button up with the inputs from the
-          # bottom.
+          # The fields end with the field gap, which also spaces them when a
+          # narrow screen wraps them, so the row sets a column gap only. Aligned
+          # to the bottom, the delete button lines up with the inputs.
           - id: sheet_filters.$.controls
             type: Box
             layout:
               flex: 1 1 100%
               gap: [8, 0]
               align: bottom
-            style:
-              marginBottom: calc(-1 * var(--lf-field-gap, 16px))
             blocks:
               - id: sheet_filters.$.field
                 type: Selector
@@ -552,8 +544,6 @@ blocks:
   # reason, as set-report-visibility's own gate.
   - id: sheet_visibility
     type: SegmentedSelector
-    style:
-      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
     visible:
       _build.if:
         test:
