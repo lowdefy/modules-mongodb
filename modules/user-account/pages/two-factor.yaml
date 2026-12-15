@@ -161,43 +161,47 @@ _ref:
           marginTop: -8
           fontSize: 13
           color: "var(--ant-color-text-secondary)"
-      # Backup code, data path `backup_code`.
-      - id: backup_code
-        type: TextInput
+      # The code field's own gap spaces the button below it, so the field and
+      # its button share a box with no gap.
+      - id: tf_backup_form
+        type: Box
         visible:
           _eq:
             - _state: tf_view
             - backup
-        required: true
-        properties:
-          size: large
-          placeholder: xxxxx-xxxxx
-          label:
-            title: Backup code
-            colon: false
-            span: 24
-        style:
-          .element:
-            fontFamily: var(--mono)
-        events:
-          # Enter runs the same chain as the Verify button below.
-          onPressEnter:
-            _ref: actions/verify_backup.yaml
-      - id: tf_backup_verify
-        type: Button
-        visible:
-          _eq:
-            - _state: tf_view
-            - backup
-        properties:
-          title: Verify
-          block: true
-          size: large
-          color: primary
-          variant: solid
-        events:
-          onClick:
-            _ref: actions/verify_backup.yaml
+        layout:
+          span: 24
+          gap: 0
+        blocks:
+          # Backup code, data path `backup_code`.
+          - id: backup_code
+            type: TextInput
+            required: true
+            properties:
+              size: large
+              placeholder: xxxxx-xxxxx
+              label:
+                title: Backup code
+                colon: false
+                span: 24
+            style:
+              .element:
+                fontFamily: var(--mono)
+            events:
+              # Enter runs the same chain as the Verify button below.
+              onPressEnter:
+                _ref: actions/verify_backup.yaml
+          - id: tf_backup_verify
+            type: Button
+            properties:
+              title: Verify
+              block: true
+              size: large
+              color: primary
+              variant: solid
+            events:
+              onClick:
+                _ref: actions/verify_backup.yaml
       # Back to the authenticator state, UI toggle.
       - id: tf_back_to_auth_row
         type: Box
