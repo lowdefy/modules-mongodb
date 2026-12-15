@@ -1,0 +1,68 @@
+# duplicate-report: any reader may copy a report they can read into one they own. The copy is
+# the copier's and private, with no favourites and no conversation (inheriting it would show the
+# copier "Continue in chat" into the original author's transcript). Its spec and spec_version
+# are copied, not re-stamped, so a copy of an older spec still says which grammar it is in.
+# The copy's id is minted, so it is found by its owner.
+- name: a reader duplicates a shared report into a private one they own
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/duplicate-report, payload: { report_id: test-report-shared } }
+    - expect: { calls: { endpoint: ai-reporting/duplicate-report, response: { ok: true } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { owner.user_id: test-report-reader, title: Published revenue }
+          equals:
+            - owner: { user_id: test-report-reader, name: Rae Reader }
+              description: The original description
+              visibility: private
+              favourite_of: []
+              conversation_id: null
+              deleted: null
+              spec_version: 2
+              spec:
+                sections:
+                  - { id: s0, type: kpi, valueKey: total }
+                  - { id: s1, type: table, filterBy: [status] }
+                  - { id: s2, type: chart, chart: bar, filterBy: [status] }
+                  - { id: s3, type: filter, field: status }
+                  - { id: s4, type: markdown, content: '## Notes' }
+                  - { id: s5, type: download, label: Download CSV }
+              created: { user: { name: Rae Reader, id: test-report-reader } }
+              updated: { user: { name: Rae Reader, id: test-report-reader } }
+    # The original is untouched.
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            _id: test-report-shared
+            owner.user_id: test-report-owner
+            visibility: shared
+            favourite_of: [test-report-owner]
+            conversation_id: test-conversation-original
+            updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' }
+          count: 1
+    - expect: { db: { collection: report_layouts, match: {}, count: 9 } }
+
+- name: a report the caller can't read is not copied
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - name: another user's private report
+      user: reader
+      endpoint: ai-reporting/duplicate-report
+      payload: { report_id: test-report-private }
+      error: Report not found.
+    - name: a deleted shared report, by its owner
+      user: owner
+      endpoint: ai-reporting/duplicate-report
+      payload: { report_id: test-report-deleted-shared }
+      error: Report not found.
+  steps:
+    - call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+    - expect: { error: { _case: error } }
+    # The data set holds eight reports: a refused copy adds none.
+    - expect: { db: { collection: report_layouts, match: {}, count: 8 } }

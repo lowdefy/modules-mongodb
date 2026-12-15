@@ -1,0 +1,149 @@
+# ai-reporting plus saved reports in each state an ownership write cares about, for the
+# report endpoint journeys (tests/journeys/ai-reporting/report-*.yaml) and the report page.
+# Each journey run starts from these rows, so journeys reuse them freely.
+#
+# Every report but test-report-one-chart carries the same six-section spec, one section of each
+# type: s0 kpi, s1 table, s2 chart, s3 a select filter on `status` bound by s1 and s2, s4
+# markdown, s5 download. Dropping s3 must strip `status` from s1 and s2, and dropping both s1
+# and s2 must take s3 with them.
+#
+#   test-report-private          owner's, private, "Before" description
+#   test-report-shared           owner's, shared, favourited by owner, spec_version 2, from the
+#                                owner's conversation
+#   test-report-deleted          owner's, private when it was deleted
+#   test-report-deleted-shared   owner's, shared when it was deleted
+#   test-report-reader-private   reader's, private (an owner without the share role)
+#   test-report-reader-shared    reader's, shared
+#   test-report-reader-deleted   reader's, deleted
+#   test-report-one-chart        owner's, one chart and the filter driving it
+extends: [ai-reporting]
+fixtures:
+  reporting-reports:
+    - _id: test-report-private
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: Quarterly revenue
+      description: Revenue by status, for the quarter.
+      spec: &spec
+        sections:
+          - id: s0
+            type: kpi
+            label: Total revenue
+            query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }
+            valueKey: total
+            format: { style: currency, currency: USD, locale: en-US }
+            filterBy: []
+          - id: s1
+            type: table
+            label: Revenue by status
+            query: &by_status
+              collection: demo_orders
+              pipeline:
+                - { $group: { _id: $status, revenue: { $sum: $total } } }
+                - { $project: { _id: 0, status: $_id, revenue: 1 } }
+            columns: [{ key: status, label: Status }, { key: revenue, label: Revenue }]
+            filterBy: [status]
+          - id: s2
+            type: chart
+            chart: bar
+            label: Revenue by status
+            query: *by_status
+            x: status
+            y: [revenue]
+            filterBy: [status]
+          - { id: s3, type: filter, control: select, field: status, label: Status, options: [paid, pending] }
+          - { id: s4, type: markdown, content: '## Notes' }
+          - { id: s5, type: download, label: Download CSV, query: *by_status }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &owner_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *owner_stamp
+    - _id: test-report-shared
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: Published revenue
+      description: The original description
+      spec: *spec
+      spec_version: 2
+      visibility: shared
+      favourite_of: [test-report-owner]
+      conversation_id: test-conversation-original
+      deleted: null
+      created: *owner_stamp
+      updated: *owner_stamp
+    - _id: test-report-deleted
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: Deleted revenue
+      description: Private, then deleted.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      created: *owner_stamp
+      updated: *owner_stamp
+    - _id: test-report-deleted-shared
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: Deleted shared revenue
+      description: Shared, then deleted.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      created: *owner_stamp
+      updated: *owner_stamp
+    - _id: test-report-reader-private
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: Reader's private report
+      description: Owned by a user without the share role.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &reader_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Rae Reader, id: test-report-reader } }
+      updated: *reader_stamp
+    - _id: test-report-reader-shared
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: Reader's shared report
+      description: Published before the share role was taken away.
+      spec: *spec
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-report-reader-deleted
+      owner: { user_id: test-report-reader, name: Rae Reader }
+      title: Reader's deleted report
+      description: Deleted by its owner.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { name: Rae Reader, id: test-report-reader } }
+      created: *reader_stamp
+      updated: *reader_stamp
+    - _id: test-report-one-chart
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: One chart, one filter
+      description: Dropping the chart orphans the filter and empties the report.
+      spec:
+        sections:
+          - { id: c0, type: chart, chart: bar, label: By status, query: *by_status, x: status, y: [revenue], filterBy: [status] }
+          - { id: f0, type: filter, control: select, field: status, label: Status, options: [paid, pending] }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *owner_stamp
+      updated: *owner_stamp
