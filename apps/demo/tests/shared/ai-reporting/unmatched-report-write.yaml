@@ -1,0 +1,10 @@
+# A report write whose filter matches nothing for this caller (not the owner, or the report is
+# deleted or already in that state). Ownership lives in the update filter, so the caller gets a
+# successful answer that changed nothing, rather than a reason, and the report is stored as the
+# data set holds it.
+# Row keys: endpoint, payload, response (the counts the call answers with), unchanged (a match
+# the stored report still meets).
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { status: 200 }
+- expect: { calls: { endpoint: { _case: endpoint }, response: { _case: response } } }
+- expect: { db: { collection: report_layouts, match: { _case: unchanged }, count: 1 } }

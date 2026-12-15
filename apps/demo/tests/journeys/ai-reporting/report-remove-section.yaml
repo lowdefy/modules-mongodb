@@ -1,0 +1,131 @@
+# remove-report-section, the module's only spec write. Removing a section cascades: a filter no
+# section binds any more goes too, and no section keeps naming a filter that went. Without the
+# cascade the stored spec fails validateReportSpec, and the report breaks on its next open rather
+# than at the edit. Section ids are durable, so survivors keep theirs, and a repeat removal of
+# the same id is refused rather than applied to whatever took its place.
+# The data set's six sections: s0 kpi, s1 table and s2 chart (both bound to the status filter),
+# s3 the status filter, s4 markdown, s5 download.
+- name: dropping a filter strips it from the sections it drove, and the report still opens
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: s3 } }
+    - expect: { calls: { endpoint: ai-reporting/remove-report-section, response: { ok: true } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private }
+          equals:
+            - spec:
+                sections:
+                  - { id: s0, filterBy: [] }
+                  - { id: s1, filterBy: [] }
+                  - { id: s2, filterBy: [] }
+                  - { id: s4 }
+                  - { id: s5 }
+              updated: { user: { name: Ola Owner, id: test-report-owner } }
+    # A spec write stamps `updated`, unlike favourite, visibility and restore.
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private, updated.timestamp: { $gt: { '~d': '2026-01-01T08:00:00.000Z' } } }
+          count: 1
+    - goto: { pageId: ai-reporting/report, urlQuery: { report_id: test-report-private } }
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - expect: { visible: s1 }
+    - expect: { hidden: report_missing }
+
+- name: dropping the last sections bound to a filter takes the filter too
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: s1 } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private }
+          equals: [{ spec: { sections: [{ id: s0 }, { id: s2, filterBy: [status] }, { id: s3, type: filter }, { id: s4 }, { id: s5 }] } }]
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: s2 } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private }
+          equals: [{ spec: { sections: [{ id: s0 }, { id: s4 }, { id: s5 }] } }]
+
+- name: dropping a section bound to nothing leaves the rest as they were
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - name: the markdown
+      section: s4
+      sections:
+        - { id: s0, type: kpi, filterBy: [] }
+        - { id: s1, type: table, filterBy: [status] }
+        - { id: s2, type: chart, filterBy: [status] }
+        - { id: s3, type: filter, field: status, options: [paid, pending] }
+        - { id: s5, type: download, label: Download CSV }
+    # Positional ids would shift s1 to s5 down to s0 to s4 here.
+    - name: the first section
+      section: s0
+      sections:
+        - { id: s1, type: table, filterBy: [status] }
+        - { id: s2, type: chart, filterBy: [status] }
+        - { id: s3, type: filter, field: status, options: [paid, pending] }
+        - { id: s4, type: markdown, content: '## Notes' }
+        - { id: s5, type: download, label: Download CSV }
+  steps:
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: { _case: section } } }
+    - expect: { calls: { endpoint: ai-reporting/remove-report-section, response: { ok: true } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private }
+          equals: [{ spec: { sections: { _case: sections } } }]
+
+- name: a repeated removal is refused, not applied to whatever took the slot
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: s4 } }
+    - expect: { status: 200 }
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-report-private, section_id: s4 } }
+    - expect: { error: That section is no longer on this report. }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private }
+          equals: [{ spec: { sections: [{ id: s0 }, { id: s1 }, { id: s2 }, { id: s3 }, { id: s5 }] } }]
+
+- name: a section removal is refused before it writes
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    # One chart and the filter driving it: the cascade would take both and leave nothing.
+    - name: a removal that would empty the report
+      user: owner
+      endpoint: ai-reporting/remove-report-section
+      payload: { report_id: test-report-one-chart, section_id: c0 }
+      error: delete the report instead
+      unchanged: { _id: test-report-one-chart, spec.sections: { $size: 2 }, updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' } }
+    # Owner-matched in the load, so a reader who can read the report gets not-found.
+    - name: a reader on a shared report
+      user: reader
+      endpoint: ai-reporting/remove-report-section
+      payload: { report_id: test-report-shared, section_id: s4 }
+      error: Report not found.
+      unchanged: { _id: test-report-shared, spec.sections: { $size: 6 }, updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - name: the owner on a deleted report
+      user: owner
+      endpoint: ai-reporting/remove-report-section
+      payload: { report_id: test-report-deleted, section_id: s4 }
+      error: Report not found.
+      unchanged: { _id: test-report-deleted, spec.sections: { $size: 6 }, updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' } }
+  steps:
+    _ref: tests/shared/ai-reporting/refused-report-write.yaml

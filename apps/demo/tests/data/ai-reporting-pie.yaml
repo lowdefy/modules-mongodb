@@ -1,0 +1,15 @@
+# ai-reporting plus nine categorised orders for the pie slice cap in
+# tests/journeys/ai-reporting/chart-data.yaml. Revenue falls by category, Cat 1 900 down to
+# Cat 9 100, so the six slices kept are unambiguous and the tail (Cat 7 to 9) sums to 600.
+extends: [ai-reporting]
+fixtures:
+  demo-orders:
+    - { _id: test-pie-order-1, region: EU, category: Cat 1, total: 900, quantity: 1 }
+    - { _id: test-pie-order-2, region: EU, category: Cat 2, total: 800, quantity: 1 }
+    - { _id: test-pie-order-3, region: EU, category: Cat 3, total: 700, quantity: 1 }
+    - { _id: test-pie-order-4, region: EU, category: Cat 4, total: 600, quantity: 1 }
+    - { _id: test-pie-order-5, region: EU, category: Cat 5, total: 500, quantity: 1 }
+    - { _id: test-pie-order-6, region: EU, category: Cat 6, total: 400, quantity: 1 }
+    - { _id: test-pie-order-7, region: EU, category: Cat 7, total: 300, quantity: 1 }
+    - { _id: test-pie-order-8, region: EU, category: Cat 8, total: 200, quantity: 1 }
+    - { _id: test-pie-order-9, region: EU, category: Cat 9, total: 100, quantity: 1 }

@@ -1,0 +1,221 @@
+# The report page's compiled surface: the blocks compileReport emits at resolve time, through
+# the real resolve-report, Dynamic block and page render. A compiled section's block is its
+# section id (s0, s1, …): a Statistic for a kpi, an Alert when the section failed or is
+# withheld. A healthy chart or table has a heading, `<id>_heading`; a paired chart sits in
+# `<id>_box`; a run of downloads is one card, `<first id>_downloads`; a filter group is
+# `filters_<anchor>` with its `_scope` line and `_reset` button.
+# Not ported: where blocks land on screen (two charts side by side, markdown keeping them full
+# width, four KPI tiles on one line, two download buttons sharing a row). A journey reads no
+# geometry; the blocks that make each layout (the pair's boxes, the downloads card) are checked.
+# Also not ported, each the absence of a compiled block: a non-owner's broken section and a
+# withheld one offering no recovery, an unpaired chart having no box, and a table having no card.
+# A headless `hidden` step on a block the page did not render fails with "no block", and a
+# browser run reads no block ids. The owner's recoveries being there, and the pair's boxes, are
+# checked.
+- name: changing a filter re-queries the section it drives, and Reset returns it
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-filter }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1, contains: '3' } }
+    # The compiled onChange calls query-data with the filter, and the KPI narrows to the two
+    # calls.
+    - select: { blockId: filters.type, value: call }
+    - expect:
+        calls:
+          endpoint: ai-reporting/query-data
+          payload: { report_id: test-render-filter, section_id: s1, filters: [{ field: type, op: eq, value: call }] }
+    - expect: { text: { blockId: s1, contains: '2' } }
+    # Reset clears the filter and returns the first resolve's rows without a second query, so
+    # both the count and the control go back.
+    - click: filters_s1_reset
+    - expect: { text: { blockId: s1, contains: '3' } }
+    - expect: { state: { path: filters.type, equals: null } }
+    - expect: { calls: { endpoint: ai-reporting/query-data, count: 1 } }
+
+# A section over a collection that is not in the catalog fails its resolve. The owner gets both
+# recoveries beside the alert; the healthy KPI still renders.
+- name: a broken section shows its owner the alert and both recoveries
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-broken }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1, contains: This section failed to load } }
+    - expect: { visible: s1_fix_in_chat }
+    - expect: { visible: s1_drop }
+    - expect: { text: { blockId: s0, contains: '3' } }
+
+# A non-owner gets the alert naming the owner to ask. That it offers nothing to click can't be
+# asserted (see the top of the file); remove-report-section's owner match is checked in
+# report-render-gates.yaml.
+- name: a broken section shows a non-owner only the alert, naming the owner
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-broken }
+  data: ai-reporting-render
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1, contains: Ask Ola Owner to fix it } }
+
+# The reader lacks the role the confidential collection is gated on, so s1 is withheld and s2,
+# over the uncatalogued collection, is broken, in the same report. Withheld names neither the
+# collection nor the role, and offers no recovery even to the owner.
+- name: a withheld section reads as no access, distinct from a broken one
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-withheld }
+  data: ai-reporting-render
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1, contains: You don't have access to the data in this section } }
+    - expect: { hidden: { blockId: s1, containing: demo_activities_confidential } }
+    - expect: { hidden: { blockId: s1, containing: report-confidential } }
+    - expect: { text: { blockId: s2, contains: This section failed to load } }
+
+# The role holder reads the confidential chart, so it resolves with its heading.
+- name: the role holder reads the section a reader is withheld
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-withheld }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1_heading, contains: Confidential activities by type } }
+    - expect: { text: { blockId: s2, contains: This section failed to load } }
+
+# Each group states its scope once, in a line under its controls naming the sections beyond the
+# one it is anchored above, and closes on its own Reset.
+- name: two independent filter groups each render above their own group
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-two-groups }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: filters_s2_scope, contains: 'Also filters: Activities by type' } }
+    - expect: { text: { blockId: filters_s4_scope, contains: 'Also filters: Activities by channel' } }
+    - expect: { visible: filters.type }
+    - expect: { visible: filters.source.channel }
+    - expect: { visible: filters_s2_reset }
+    - expect: { visible: filters_s4_reset }
+
+# Two adjacent narrow charts pair, each in a half-width box; a box is a container type the
+# Dynamic block must declare, or the whole report blanks.
+- name: two adjacent narrow charts pair into boxes
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-paired }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s0_heading, contains: Activities by type } }
+    - expect: { visible: s0_box }
+    - expect: { visible: s1_box }
+    - expect: { text: { blockId: s1_heading, contains: Share by type } }
+
+# Markdown between them splits the run, so neither chart pairs. That neither has a box is the
+# absence of a block, which a journey can't assert (see the top of the file): this checks the
+# split report still renders both.
+- name: markdown between two narrow charts renders both
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-split }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s0_heading, contains: Activities by type } }
+    - expect: { text: { blockId: s2_heading, contains: Share by type } }
+
+- name: a run of four KPIs renders four tiles
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-kpi-row }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s0, contains: '3' } }
+    - expect: { text: { blockId: s1, contains: '3' } }
+    - expect: { text: { blockId: s2, contains: '3' } }
+    - expect: { text: { blockId: s3, contains: '3' } }
+
+# A run of exports is one titled Downloads card with a button each.
+- name: a run of two downloads renders as one Downloads card
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-downloads }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s0_downloads, contains: Downloads } }
+    - expect: { text: { blockId: s0, contains: Download activities CSV } }
+    - expect: { text: { blockId: s1, contains: Download counts CSV } }
+
+# A KPI formatted at compile time and a table column formatted at runtime through _intl in a
+# cell renderer. An undeclared operator or container type blanks the whole report, so the
+# report opening is the first check.
+- name: a saved report with formatted values opens, with its KPI formatted
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-formatted }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Formatted report } }
+    # 1234.50 + 250.25 + 4000
+    - expect: { text: { blockId: s0, contains: '5,484.75' } }
+    - expect: { visible: s0_card }
+    # The table's runtime-formatted column is in report-render-browser.yaml.
+
+# The policy refuses HTML tag syntax in any string a compiled block carries, inlined rows
+# included. resolve-report maps the refusal to the table that inlined it, so the table becomes an
+# alert and the KPI beside it still renders.
+- name: a row value the report policy refuses costs only its section
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-policy }
+  data: ai-reporting-policy
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: s1, contains: contains values the report page cannot display } }
+    - expect: { hidden: { blockId: s1, containing: jane@example.test } }
+    - expect: { text: { blockId: s0, contains: '4' } }
+
+# The demo's example report, from the app's own seed routines. It is the one report that
+# exercises every row of the layout table, and the only check on the seed's spec: a build
+# compiles the YAML but never validates the spec, so a broken rule fails only when someone
+# presses the button.
+- name: the seeded example report validates, opens and derives its layout
+  pageId: ai-reporting/report
+  urlQuery: { report_id: example-orders-report-test-report-owner }
+  data: ai-reporting-example
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { visible: report_missing }
+    - call: { endpoint: reporting-seed-orders, payload: {} }
+    # A validator refusal would throw here, so this is the check that the stored spec is legal.
+    - call: { endpoint: reporting-seed-example-report, payload: {} }
+    - expect: { calls: { endpoint: reporting-seed-example-report, response: { ok: true, report_id: example-orders-report-test-report-owner } } }
+    - goto: { pageId: ai-reporting/report, urlQuery: { report_id: example-orders-report-test-report-owner } }
+    - expect: { text: { blockId: report_title, contains: Orders overview } }
+    # Every data section resolved: a failed one renders an alert with no heading or card.
+    - expect: { visible: s7_card }
+    - expect: { visible: s10_card }
+    - expect: { text: { blockId: s11_heading, contains: Revenue by month } }
+    - expect: { text: { blockId: s18_heading, contains: Top region and category pairs } }
+    - expect: { visible: s19_card }
+    - expect: { visible: s20_card }
+    - expect: { text: { blockId: s21_heading, contains: Contacts by surname } }
+    # The narrow bar and the pie pair; the status chart after the markdown doesn't.
+    - expect: { visible: s14_box }
+    - expect: { visible: s15_box }
+    - expect: { text: { blockId: s17_heading, contains: Orders by status } }
+    # The two downloads are one card.
+    - expect: { text: { blockId: s22_downloads, contains: Download orders CSV } }
+    - expect: { text: { blockId: s22_downloads, contains: Download activities CSV } }
+    # The orders group states its shared scope once.
+    - expect: { text: { blockId: filters_s7_scope, contains: 'Also filters: Orders, Units sold, Average order value' } }

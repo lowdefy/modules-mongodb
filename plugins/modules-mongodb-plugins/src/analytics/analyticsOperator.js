@@ -5,7 +5,7 @@ import compileReport from "./compileReport.js";
 import deriveReportSpec from "./deriveReportSpec.js";
 import querySections from "./querySections.js";
 import summaryQueries from "./summaryQueries.js";
-import validateChartSpec from "./validateChartSpec.js";
+import validateChartSpec, { checkChartSpec } from "./validateChartSpec.js";
 import validateExportSpec from "./validateExportSpec.js";
 import validateReportSpec from "./validateReportSpec.js";
 import validateTableSpec from "./validateTableSpec.js";
@@ -17,6 +17,7 @@ import validateTableSpec from "./validateTableSpec.js";
  *   _analytics.deriveReportSpec    { spec, catalog } → spec (derive filter optionsQuery + filterBy)
  *   _analytics.validateReportSpec  { spec, catalog?, roles } → normalized spec
  *   _analytics.validateChartSpec   { spec, catalog?, roles } → normalized spec
+ *   _analytics.checkChartSpec      { spec, catalog?, roles } → { spec, refusal }
  *   _analytics.validateTableSpec   { spec, catalog?, roles } → normalized spec
  *   _analytics.validateExportSpec  { spec, catalog?, roles } → normalized spec
  *   _analytics.querySections       { spec, catalog?, roles } → resolve-time queries
@@ -41,6 +42,7 @@ const functions = new Map([
   ["buildDataParts", buildDataParts],
   ["buildFlintOption", buildFlintOption],
   ["buildSummaryInput", buildSummaryInput],
+  ["checkChartSpec", checkChartSpec],
   ["compileReport", compileReport],
   ["deriveReportSpec", deriveReportSpec],
   ["querySections", querySections],

@@ -1,0 +1,15 @@
+# A report table's runtime-formatted column, run locally with `lowdefy test --thorough`: the
+# cells are drawn by the AgGrid block, which a headless run has no text for.
+# The Revenue column formats through _intl in a cell renderer; an undeclared operator there
+# blanks the whole report. Status is the grid's row order, by revenue: paid 5234.50, then
+# pending 250.25.
+- name: a saved report's table formats its currency column
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-render-formatted }
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Formatted report } }
+    - expect: { text: { blockId: s1, contains: '$5,234.50' } }
+    - expect: { text: { blockId: s1, contains: '$250.25' } }

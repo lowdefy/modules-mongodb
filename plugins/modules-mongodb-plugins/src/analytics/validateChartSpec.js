@@ -3,6 +3,17 @@ import { humanize, SERIES_KEY, SERIES_VALUE } from "./buildFlintOption.js";
 import validatePipeline from "./validatePipeline.js";
 
 /**
+ * The error validateChartSpec throws for a spec it refuses, so a caller can
+ * tell a refusal from a fault (see checkChartSpec).
+ */
+export class InvalidChartSpecError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "InvalidChartSpecError";
+  }
+}
+
+/**
  * Validates a `{ collection, pipeline }` query object — the shape every
  * query-backed spec (chart, kpi, table, download, export) carries on the open
  * engine.
@@ -60,7 +71,7 @@ export function validateQuery(query, { catalog, roles, fail }) {
  */
 function validateChartSpec({ spec, catalog, roles }) {
   const fail = (m) => {
-    throw new Error(`Invalid chart spec: ${m}`);
+    throw new InvalidChartSpecError(`Invalid chart spec: ${m}`);
   };
   if (!spec || typeof spec !== "object" || Array.isArray(spec)) {
     fail("spec must be an object.");
@@ -163,6 +174,24 @@ function validateChartSpec({ spec, catalog, roles }) {
     out.stacked = true;
   }
   return out;
+}
+
+/**
+ * validateChartSpec for a spec that comes from the caller: returns
+ * `{ spec, refusal }` rather than throwing a refusal. Lowdefy turns any error
+ * an operator throws into a server fault with a generic message, so a routine
+ * that should refuse bad input reads `refusal` and `:reject`s with it. Any
+ * other error is a fault and is thrown.
+ */
+export function checkChartSpec(params) {
+  try {
+    return { spec: validateChartSpec(params), refusal: null };
+  } catch (error) {
+    if (error instanceof InvalidChartSpecError) {
+      return { spec: null, refusal: error.message };
+    }
+    throw error;
+  }
 }
 
 export default validateChartSpec;

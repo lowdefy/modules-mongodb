@@ -1,0 +1,176 @@
+# ai-reporting plus the reports the report-render journeys open, one per thing the compiled page
+# must show. They read the three demo_activities of ai-reporting (two calls, one meeting). The
+# owner holds report-confidential, the role demo_activities_confidential is gated on; the
+# reader does not. demo_orders_legacy is not in the catalog, so a section over it is broken.
+#
+#   test-render-filter       a type filter over one KPI counting activities
+#   test-render-broken       a healthy KPI and a table over the uncatalogued collection
+#   test-render-withheld     a KPI, a chart over the confidential collection, a broken table
+#   test-render-two-groups   two filters, each driving its own KPI and chart or table
+#   test-render-paired       two narrow charts side by side
+#   test-render-split        the same two charts with markdown between them
+#   test-render-kpi-row      four KPIs in a row
+#   test-render-downloads    two downloads in a row
+#   test-render-formatted    a currency KPI and a table with a currency column over demo_orders
+#   test-render-section-ref  a private KPI and chart, for re-queries by section id
+extends: [ai-reporting]
+fixtures:
+  reporting-reports:
+    - _id: test-render-filter
+      owner: &owner { user_id: test-report-owner, name: Ola Owner }
+      title: Filter interaction
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: filter, control: select, field: type, label: Activity type }
+          - { id: s1, type: kpi, label: Matching activities, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [type] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: &stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp
+    - _id: test-render-broken
+      owner: *owner
+      title: Broken report
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Activities, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, filterBy: [] }
+          - { id: s1, type: table, label: Orders by region (legacy), query: { collection: demo_orders_legacy, pipeline: [{ $group: { _id: $region, orders: { $sum: 1 } } }, { $project: { _id: 0, region: $_id, orders: 1 } }] }, columns: [{ key: region, label: Region }, { key: orders, label: Orders }], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: test-conversation-broken
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-withheld
+      owner: *owner
+      title: Confidential report
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Activities, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, filterBy: [] }
+          - { id: s1, type: chart, chart: bar, label: Confidential activities by type, query: { collection: demo_activities_confidential, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }] }, x: type, y: [activities], filterBy: [] }
+          - { id: s2, type: table, label: Legacy orders (dropped collection), query: { collection: demo_orders_legacy, pipeline: [{ $group: { _id: $region, orders: { $sum: 1 } } }, { $project: { _id: 0, region: $_id, orders: 1 } }] }, columns: [{ key: region, label: Region }, { key: orders, label: Orders }], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: test-conversation-withheld
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-two-groups
+      owner: *owner
+      title: Two filter groups
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: filter, control: select, field: type, label: Activity type }
+          - { id: s1, type: filter, control: select, field: source.channel, label: Capture channel }
+          - { id: s2, type: kpi, label: Activities (by type), query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, filterBy: [type] }
+          - { id: s3, type: chart, chart: bar, label: Activities by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [type] }
+          - { id: s4, type: kpi, label: Activities (by channel), query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, filterBy: [source.channel] }
+          - { id: s5, type: table, label: Activities by channel, query: { collection: demo_activities, pipeline: [{ $group: { _id: $source.channel, activities: { $sum: 1 } } }, { $project: { _id: 0, channel: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, columns: [{ key: channel, label: Channel }, { key: activities, label: Activities }], filterBy: [source.channel] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-paired
+      owner: *owner
+      title: Paired charts
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: chart, chart: bar, label: Activities by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [] }
+          - { id: s1, type: chart, chart: pie, label: Share by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-split
+      owner: *owner
+      title: Split charts
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: chart, chart: bar, label: Activities by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [] }
+          - { id: s1, type: markdown, content: '### Shares' }
+          - { id: s2, type: chart, chart: pie, label: Share by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-kpi-row
+      owner: *owner
+      title: KPI row
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Calls, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [] }
+          - { id: s1, type: kpi, label: Meetings, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [] }
+          - { id: s2, type: kpi, label: Emails, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [] }
+          - { id: s3, type: kpi, label: Notes, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-downloads
+      owner: *owner
+      title: Download run
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: download, label: Download activities CSV, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] } }
+          - { id: s1, type: download, label: Download counts CSV, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] } }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-formatted
+      owner: *owner
+      title: Formatted report
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Total revenue, query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }, valueKey: total, format: { style: currency, currency: USD, locale: en-US, decimals: 2 }, filterBy: [] }
+          - { id: s1, type: table, label: Orders by status, query: { collection: demo_orders, pipeline: [{ $group: { _id: $status, orders: { $sum: 1 }, revenue: { $sum: $total } } }, { $project: { _id: 0, status: $_id, orders: 1, revenue: 1 } }, { $sort: { revenue: -1 } }] }, columns: [{ key: status, label: Status }, { key: orders, label: Orders }, { key: revenue, label: Revenue, format: { style: currency, currency: USD, locale: en-US, decimals: 2 } }], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp
+    - _id: test-render-section-ref
+      owner: *owner
+      title: Section reference
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Activities, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, filterBy: [] }
+          - { id: s1, type: chart, chart: bar, label: Activities by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, x: type, y: [activities], filterBy: [] }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: *stamp
+      updated: *stamp

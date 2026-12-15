@@ -1,0 +1,85 @@
+# set-report-visibility gates its two directions differently. Publishing needs the owner AND a
+# share_roles role (the demo's is report-publisher, which owner holds and reader doesn't);
+# unpublishing needs the owner OR such a role, so a role holder can retract a report its author
+# can no longer retract. The role half is a fact about the caller and refuses before the write;
+# the owner half is in the update filter, so a non-owner's call matches nothing.
+# Neither direction stamps `updated`: it changes who may see a report, not what it is.
+- name: a visibility change the caller may make lands, and touches nothing else
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - name: the owner publishes their report
+      report: test-report-private
+      visibility: shared
+      favourite_of: []
+    - name: the owner unpublishes their shared report
+      report: test-report-shared
+      visibility: private
+      favourite_of: [test-report-owner]
+    - name: a role holder unpublishes another user's shared report
+      report: test-report-reader-shared
+      visibility: private
+      favourite_of: []
+  steps:
+    - call: { endpoint: ai-reporting/set-report-visibility, payload: { report_id: { _case: report }, visibility: { _case: visibility } } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-visibility, response: { ok: true, modifiedCount: 1 } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            _id: { _case: report }
+            visibility: { _case: visibility }
+            favourite_of: { _case: favourite_of }
+            deleted: null
+            updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' }
+          count: 1
+
+- name: a visibility change the caller may not make matches nothing
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    # The role clears the gate, and the owner clause stops the write: publishing someone else's
+    # private report would expose work they never chose to share.
+    - name: a role holder publishes another user's private report
+      user: owner
+      endpoint: ai-reporting/set-report-visibility
+      payload: { report_id: test-report-reader-private, visibility: shared }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-reader-private, visibility: private }
+    - name: a reader without the role unpublishes another user's report
+      user: reader
+      endpoint: ai-reporting/set-report-visibility
+      payload: { report_id: test-report-shared, visibility: private }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-shared, visibility: shared }
+    # A deleted report is not readable, so it can't be published, even by its owner.
+    - name: the owner publishes their deleted report
+      user: owner
+      endpoint: ai-reporting/set-report-visibility
+      payload: { report_id: test-report-deleted, visibility: shared }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-deleted, visibility: private }
+  steps:
+    _ref: tests/shared/ai-reporting/unmatched-report-write.yaml
+
+- name: a visibility change is refused before it writes
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - name: an owner without the share role publishes
+      user: reader
+      endpoint: ai-reporting/set-report-visibility
+      payload: { report_id: test-report-reader-private, visibility: shared }
+      error: You do not hold a role that may publish a report to the whole app.
+      unchanged: { _id: test-report-reader-private, visibility: private }
+    - name: an unrecognised visibility
+      user: owner
+      endpoint: ai-reporting/set-report-visibility
+      payload: { report_id: test-report-private, visibility: public }
+      error: Visibility must be "private" or "shared".
+      unchanged: { _id: test-report-private, visibility: private }
+  steps:
+    _ref: tests/shared/ai-reporting/refused-report-write.yaml

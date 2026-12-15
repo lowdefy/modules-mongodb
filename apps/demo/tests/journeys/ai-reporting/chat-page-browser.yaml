@@ -1,0 +1,84 @@
+# Chat page cases that need a browser, run locally with `lowdefy test --thorough`:
+#   - the rail is the AgentConversations plugin block, which a headless run can't click;
+#   - New chat stops the stream with a CallMethod on AgentChat, which has no headless stand-in;
+#   - the report chip is AgentChat's `suggestions`, drawn by the plugin block;
+#   - select all is a CheckboxSwitch, whose toggle a headless run can't click or untick.
+# Not ported: the loading skeleton while a switch is in flight, and an A to B to A switch with
+# every read still out. Both need a page's endpoint call held open, which the journey runner
+# can't do (hold and release act on a journey's own call steps, and only headless); the end
+# state of a fast A to B to A switch is checked instead.
+- name: switching conversations in the rail ends on the one picked last
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-alpha }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: chat, contains: "Alpha's answer." } }
+    - click: { blockId: conversations, containing: Beta chat }
+    - expect: { state: { path: conversationId, equals: test-conversation-beta } }
+    - expect: { text: { blockId: chat, contains: "Beta's answer." } }
+    - expect: { hidden: { blockId: chat, containing: "Alpha's answer." } }
+    - click: { blockId: conversations, containing: Alpha chat }
+    - click: { blockId: conversations, containing: Beta chat }
+    - click: { blockId: conversations, containing: Alpha chat }
+    - expect: { state: { path: conversationId, equals: test-conversation-alpha } }
+    - expect: { state: { path: loading_conversation, equals: false } }
+    - expect: { text: { blockId: chat, contains: "Alpha's answer." } }
+    - expect: { hidden: { blockId: chat, containing: "Beta's answer." } }
+
+# The chip offers to turn the conversation into a report. Under a conversation that already has
+# one it read as an invitation to save a duplicate, so it is keyed to the same saved_reports the
+# band renders: shown while that is empty, gone once it is not.
+- name: the report chip goes once the conversation has a saved report
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-alpha }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: chat, contains: "Alpha's answer." } }
+    - expect: { text: { blockId: chat, contains: Turn this conversation into a report } }
+    - click: { blockId: conversations, containing: Beta chat }
+    - expect: { text: { blockId: saved_from_chat_header, contains: Reports from this chat (1) } }
+    - expect: { text: { blockId: chat, contains: "Beta's answer." } }
+    - expect: { hidden: { blockId: chat, containing: Turn this conversation into a report } }
+    - click: { blockId: conversations, containing: Alpha chat }
+    - expect: { text: { blockId: chat, contains: "Alpha's answer." } }
+    - expect: { text: { blockId: chat, contains: Turn this conversation into a report } }
+
+# The band is state, not a rendering of the conversation id, so it empties only where New chat
+# empties it; a key the action misses leaves the last conversation's reports above a new chat.
+- name: New chat clears the reports of the conversation you came from
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-linked }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: saved_reports.0.title, contains: Saved from the linked chat } }
+    - click: collapse_rail_button
+    - click: strip_new_chat_button
+    - expect: { hidden: saved_from_chat }
+    - expect: { state: { path: saved_reports, equals: null } }
+    - expect: { state: { path: messages, equals: [] } }
+
+# Select all marks what the scope tab shows: a narrowed tab ticks only its own kind, since
+# ticking cards the tab hides would put unseen sections in the report. Unticking on All clears
+# everything in scope. That the save button is disabled is drawn from these same flags.
+- name: select all marks only the scoped cards and untick clears them
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-parts }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: charts.0.chart_title, contains: Revenue by region } }
+    - select: { blockId: results_scope, value: Charts }
+    - click: select_all
+    - expect: { state: { path: charts.0.selected, equals: true } }
+    - expect: { state: { path: tables.0.selected, equals: false } }
+    - select: { blockId: results_scope, value: All }
+    - click: select_all
+    - expect: { state: { path: charts.0.selected, equals: false } }
+    - expect: { state: { path: tables.0.selected, equals: false } }
