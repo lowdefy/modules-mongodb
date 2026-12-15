@@ -472,8 +472,8 @@ and the drop-and-reload recovery need. The app lists the policy under
   sibling in one wrapping flex area — the "rows" are wrap lines, not nested
   containers — so a margin on one block alone drops its row-mates out of line
   with it. A group led by its head row gets it on the heading and its ⤓
-  together; a group led by filter controls gets it on every control sharing that
-  first row, and the head row below them carries none. Anchoring on the group
+  together; a group led by filter controls gets it on the filter group's Box,
+  and the head row below it carries none. Anchoring on the group
   rather than the head row is what keeps a filter attached to the section it
   drives: stamped on the heading instead, a control sat one small row gap under
   the _previous_ section and a full `SECTION_TOP_GAP` above its own.
@@ -494,6 +494,15 @@ and the drop-and-reload recovery need. The app lists the policy under
   scope is written in one place at every group size; where position answers for
   every control (`boundSections.length < 2`), there is no note and the closing
   line is the Reset alone.
+- A filter group's controls and its closing line share one full-width Box
+  (`filters_<anchor>`) with no row gap (`gap: [12, 0]`). Lowdefy 8's `Label` puts
+  `var(--lf-field-gap, 16px)` under every stacked-label control, and that alone
+  spaces the controls from the scope line and Reset; as flat siblings they took
+  the content area's row gap on top. An Alert standing in for a control has no
+  `Label`, so it takes the field gap as a `marginBottom`. Because the Box holds
+  several filters' blocks, its `owners` entry is a list, and `errorOwner` reads
+  the child index from a `blocks.<box>.blocks.<child>…` path to refuse the one
+  filter an error is in.
 - **Reset clears state and stops there** — it fires no query. Every section
   binding is an `__if_none` over its state key and the value the first,
   unfiltered resolve inlined, so clearing the key IS the unfiltered data as of

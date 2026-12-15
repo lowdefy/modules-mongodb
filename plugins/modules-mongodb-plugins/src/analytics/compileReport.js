@@ -257,8 +257,8 @@ const SECTION_TOP_GAP = 16;
 // Stamp the gap on the group's FIRST WRAP LINE, not on its first block. The
 // blocks a group is made of sit side by side in one wrapping flex area — a
 // "row" is a wrap line, not a container — so a margin on one block alone drops
-// its row-mates out of line with it: a heading would part from its ⤓, and the
-// first filter of a shared row from the filters beside it. A section's card is
+// its row-mates out of line with it: a heading would part from its ⤓. A filter
+// group is one full-width Box, so it is a wrap line of its own. A section's card is
 // its own wrap line, so it never takes the gap when a head row precedes it, and
 // a pair of half-width chart boxes is ONE line — both boxes take the gap, and
 // nothing inside either of them does, since only the group's own blocks are
@@ -328,6 +328,18 @@ const FILTERS_PER_ROW = 3;
 // number, which still reads at a quarter of the column where a select showing
 // its selection does not.
 const KPIS_PER_ROW = 4;
+
+// The gaps inside the Box a filter group compiles into. Lowdefy's Label puts
+// `var(--lf-field-gap, 16px)` below every control with a stacked label, and that
+// alone spaces the controls from the scope line and Reset under them, so the
+// Box adds no vertical gap. The column gap is the content area's (report.yaml),
+// so controls sharing a row sit as far apart as sections sharing one.
+const FILTER_GROUP_GAP = [12, 0];
+
+// The space a stacked-label control carries below it, for a block standing in
+// for one: an Alert in place of a control has no Label, so it takes the same
+// gap as a margin rather than sitting flush on the scope line.
+const FIELD_GAP = "var(--lf-field-gap, 16px)";
 
 // The cell a filter group's Reset takes at the end of its closing line, leaving
 // the rest to the shared scope note. The same 20/4 split a section's head row
@@ -1570,7 +1582,8 @@ function blockBytes(blocks) {
 // render as Alerts; `oversized` is the section ids already left out for size,
 // which a second compile keeps out so its sections stay the ones the first
 // checked.
-// Returns the blocks, each block's owning section id (null for the header) and
+// Returns the blocks, each block's owning section id (null for the header; for a
+// filter group's Box, the owner of each block inside it) and
 // the section ids this compile left out for size.
 function compileBlocks(
   {
@@ -2113,6 +2126,7 @@ function compileBlocks(
   // The filter ids behind each anchor's controls, in the same order, so every
   // compiled block can be traced back to the section it was built for.
   const filterIdsByAnchor = new Map();
+  const filterBoxByAnchor = new Map();
   for (const [anchorId, group] of filtersByFirstSubscriber) {
     const spans = filterSpans(group.length);
     // Decided once for the whole group: which scope the closing line states, and
@@ -2128,7 +2142,7 @@ function compileBlocks(
     const boundUnion = sections.filter((section) =>
       (section.filterBy ?? []).some((field) => fields.has(field)),
     );
-    const blocks = group.map(({ filter, boundSections }, index) =>
+    const controls = group.map(({ filter, boundSections }, index) =>
       refused.has(filter.id)
         ? {
             ...failedSectionBlock(filter, SECTION_REFUSED_DESCRIPTION),
@@ -2159,14 +2173,29 @@ function compileBlocks(
       rowsBySectionId,
       aiSummary: Boolean(ai_summary),
     });
-    blocks.push(...footer);
+    // The controls and the line that closes them share one Box, so the scope
+    // line and Reset sit one field gap under the controls rather than a field
+    // gap plus the content area's row gap.
+    const blocks = [
+      ...controls.map((block) =>
+        block.type === "Alert"
+          ? { ...block, style: { ...block.style, marginBottom: FIELD_GAP } }
+          : block,
+      ),
+      ...footer,
+    ];
     // The closing scope line and Reset belong to no one filter, so a refusal in
     // them is left for the final check, as one in the header is.
     filterIdsByAnchor.set(anchorId, [
       ...group.map(({ filter }) => filter.id),
       ...footer.map(() => null),
     ]);
-    filtersByFirstSubscriber.set(anchorId, blocks);
+    filterBoxByAnchor.set(anchorId, {
+      id: `filters_${anchorId}`,
+      type: "Box",
+      layout: { span: GRID_COLUMNS, gap: FILTER_GROUP_GAP },
+      blocks,
+    });
   }
 
   // One section's own blocks, returned rather than pushed so the caller can
@@ -2378,7 +2407,8 @@ function compileBlocks(
     }
     const blocks = [];
     for (const section of group) {
-      const controls = filtersByFirstSubscriber.get(section.id) ?? [];
+      const filterBox = filterBoxByAnchor.get(section.id);
+      const controls = filterBox ? [filterBox] : [];
       let own = oversized.has(section.id)
         ? oversizedBlocks(section)
         : sectionBlocks(section);
@@ -2393,8 +2423,10 @@ function compileBlocks(
         leftOut.add(section.id);
       }
       blocks.push(...controls, ...own);
+      // A filter group's Box is owned block by block: its entry lists the
+      // filter (or null) behind each block inside it.
       owners.push(
-        ...(filterIdsByAnchor.get(section.id) ?? []),
+        ...controls.map(() => filterIdsByAnchor.get(section.id)),
         ...own.map(() => section.id),
       );
     }
@@ -2410,11 +2442,19 @@ function compileBlocks(
 
 // The section id a ValidateDynamic error belongs to, or null. Error paths index
 // the content as submitted ("blocks.<index>…"), so the top-level index names the
-// block, and `owners` the section that block was compiled for.
+// block, and `owners` the section that block was compiled for. A filter group's
+// Box holds several filters' controls, so its entry is a list indexed by the
+// next level down ("blocks.<index>.blocks.<child>…").
 function errorOwner(error, owners) {
-  const match = /^blocks\.(\d+)(\.|$)/.exec(error?.path ?? "");
+  const match = /^blocks\.(\d+)(?:\.blocks\.(\d+))?(\.|$)/.exec(
+    error?.path ?? "",
+  );
   if (!match) return null;
-  return owners[Number(match[1])] ?? null;
+  const owner = owners[Number(match[1])];
+  if (Array.isArray(owner)) {
+    return match[2] === undefined ? null : (owner[Number(match[2])] ?? null);
+  }
+  return owner ?? null;
 }
 
 function compileReport(args) {
