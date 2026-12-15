@@ -1,0 +1,8 @@
+# The steps of every read row in tests/journeys/org-scope/reads.yaml: the page request with the
+# caller's own ids must answer its own record, which shows the payload reaches what it reads,
+# and the same request with the other organization's ids must answer nothing of theirs. A
+# response array matches in length, and each item holds at least the keys given.
+- request: { pageId: { _case: page }, requestId: { _case: request }, payload: { _case: own } }
+- expect: { calls: { pageId: { _case: page }, request: { _case: request }, response: { _case: answers_own } } }
+- request: { pageId: { _case: page }, requestId: { _case: request }, payload: { _case: other } }
+- expect: { calls: { pageId: { _case: page }, request: { _case: request }, response: { _case: answers_other } } }

@@ -1,0 +1,69 @@
+# A support upload lands under the caller's own prefix, {organization_id}/support/{user id}/, or
+# support/{user id}/ for a user with no organization (api/parts/upload-key-prefix.yaml).
+# create-ticket takes only files under that prefix, so the server never hands Pelican a link to
+# another user's upload: an accepted file is signed for Pelican, a refused one stops the ticket
+# before anything is signed or sent.
+- name: create-ticket takes only files under the caller's own upload prefix
+  data: support
+  user: { _case: user }
+  tags: [support, files]
+  cases:
+    - name: a member's file under their organization
+      user: admin
+      key: org-a/support/test-admin/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+    - name: a user with no organization, under support/
+      user: no-org
+      key: support/test-no-org/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+  steps:
+    - call:
+        endpoint: support/create-ticket
+        payload: { type: bug, title: Test report, message: It broke., files: [{ key: { _case: key }, name: screen.png }] }
+    - expect: { sunk: { requestType: AwsS3PresignedGetObject, count: 1, match: { key: { _case: key }, expires: 900 } } }
+
+- name: create-ticket refuses a file outside the caller's upload prefix and sends nothing
+  data: support
+  user: { _case: user }
+  tags: [support, files]
+  cases:
+    - name: a member's file under another organization
+      user: admin
+      key: org-b/support/test-admin/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+    - name: a member's file under another member
+      user: admin
+      key: org-a/support/test-member/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+    - name: a member's file under the no-organization prefix
+      user: admin
+      key: support/test-admin/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+    - name: a user with no organization, under an organization
+      user: no-org
+      key: org-a/support/test-no-org/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/screen.png
+  steps:
+    - call:
+        endpoint: support/create-ticket
+        payload: { type: bug, title: Test report, message: It broke., files: [{ key: { _case: key }, name: screen.png }] }
+    - expect:
+        calls:
+          endpoint: support/create-ticket
+          count: 1
+          response: { ok: false, error: { kind: fix, message: Attach only files you uploaded here. } }
+    - expect: { sunk: { count: 0 } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 0 } }
+
+# The reply composer's upload policy signs for the signed-in uploader. Its key, the prefix then a
+# random id, can't be matched by a journey; the prefix is the one create-ticket checks above.
+- name: the reply composer's upload policy signs for the signed-in uploader
+  data: support
+  user: admin
+  tags: [support, files]
+  steps:
+    - request:
+        pageId: support/ticket
+        requestId: upload_policy_support_page_reply_files
+        payload: { file_name: screen.png, file_type: image/png, url: http://localhost/support/ticket }
+    - expect:
+        sunk:
+          requestType: AwsS3PresignedPostPolicy
+          count: 1
+          match:
+            fields: { Content-Type: image/png, x-amz-meta-uploaded-by-id: test-admin, x-amz-meta-uploaded-by-name: Ada Admin }
+            conditions: [[content-length-range, 1, 10485760], [starts-with, $x-amz-meta-uploaded-by-id, ''], [starts-with, $x-amz-meta-uploaded-by-name, ''], [starts-with, $x-amz-meta-uploaded-by-url, '']]

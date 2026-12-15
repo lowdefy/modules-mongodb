@@ -1,0 +1,38 @@
+# Notifications with attachments, for tests/journeys/notifications/. Two members of org-a: the
+# recipient is Mo Member (member), the other member is Ada Admin (admin).
+#   notification-1             to member, by contact_id and user_id
+#   notification-contact-only  to member by contact_id alone, as records written before user_id
+#                              was stored, or by an app whose contact ids are user ids
+#   notification-other         to admin
+extends: [base]
+fixtures:
+  notifications/notifications-collection:
+    - _id: notification-1
+      organization_id: org-a
+      type: report-ready
+      title: Your report is ready
+      contact_id: test-member
+      user_id: test-member
+      read: false
+      files: &files
+        - { key: notifications/report 1+2&3.pdf, type: application/pdf, name: report 1+2&3.pdf }
+        - { key: notifications/photo.png, type: image/png }
+      created: &stamp { app_name: tenant-demo, timestamp: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - _id: notification-contact-only
+      organization_id: org-a
+      type: report-ready
+      title: Your report is ready
+      contact_id: test-member
+      user_id: null
+      read: false
+      files: *files
+      created: *stamp
+    - _id: notification-other
+      organization_id: org-a
+      type: report-ready
+      title: Your report is ready
+      contact_id: test-admin
+      user_id: test-admin
+      read: false
+      files: *files
+      created: *stamp

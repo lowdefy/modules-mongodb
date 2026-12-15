@@ -1,0 +1,37 @@
+# Both organizations' records side by side, for tests/journeys/org-scope/: the files and workflows
+# data sets, plus an activity per organization and a company hierarchy per organization. Every
+# record carries the seed's stamps, so a write shows as another user's `updated`.
+#
+# Companies: each organization has a root and a child, and each root is also claimed as parent
+# by the other organization's leech, the shape that would ride into an unwalled $graphLookup:
+#   C-A-ROOT <- C-A-CHILD (org-a), C-B-LEECH (org-b)
+#   C-B-ROOT <- C-A-LEECH (org-a)
+extends: [base, files, workflows]
+fixtures:
+  activities/activities-collection:
+    - _id: act-org-a
+      organization_id: org-a
+      title: Org A planning note
+      type: note
+      date: { '~d': '2026-01-01T08:00:00.000Z' }
+      contacts: []
+      company_ids: []
+      references: {}
+      created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+      updated: *seed_stamp
+    - _id: act-org-b
+      organization_id: org-b
+      title: Org B private note
+      type: note
+      date: { '~d': '2026-01-01T08:00:00.000Z' }
+      contacts: []
+      company_ids: []
+      references: {}
+      created: *seed_stamp
+      updated: *seed_stamp
+  companies/companies-collection:
+    - { _id: C-A-ROOT, organization_id: org-a, name: Acme Root, parent_ids: [], created: *seed_stamp, updated: *seed_stamp }
+    - { _id: C-A-CHILD, organization_id: org-a, name: Acme Child, parent_ids: [C-A-ROOT], created: *seed_stamp, updated: *seed_stamp }
+    - { _id: C-A-LEECH, organization_id: org-a, name: Acme Leech, parent_ids: [C-B-ROOT], created: *seed_stamp, updated: *seed_stamp }
+    - { _id: C-B-ROOT, organization_id: org-b, name: Globex Root, parent_ids: [], created: *seed_stamp, updated: *seed_stamp }
+    - { _id: C-B-LEECH, organization_id: org-b, name: Globex Leech, parent_ids: [C-A-ROOT], created: *seed_stamp, updated: *seed_stamp }

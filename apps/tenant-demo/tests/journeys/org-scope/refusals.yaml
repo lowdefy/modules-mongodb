@@ -1,0 +1,88 @@
+# A member of one organization calls an endpoint with the other organization's records, as no
+# page would. Each row refuses with the routine's own message and writes nothing
+# (tests/shared/org-scope/refused-call.yaml), in both directions. Who reaches which endpoint is
+# tests/access.yaml.
+- name: an endpoint refuses another organization's records and writes nothing
+  data: org-scope
+  user: { _case: user }
+  tags: [org-scope]
+  cases:
+    - name: files/delete-file, org-b deletes org-a's file
+      user: member-b
+      endpoint: files/delete-file
+      payload: { file_id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf }
+      error: This file was not found. It may have been deleted.
+    - name: files/delete-file, org-a deletes org-b's file
+      user: member
+      endpoint: files/delete-file
+      payload: { file_id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/other-org.pdf }
+      error: This file was not found. It may have been deleted.
+    - name: files/save-file, org-a saves a key under org-b
+      user: member
+      endpoint: files/save-file
+      payload:
+        entity_type: lot
+        entity_id: lot-1
+        key: org-b/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/minted.pdf
+      error: This file was not uploaded here. Upload it again.
+    - name: files/save-file, org-b saves a key under org-a
+      user: member-b
+      endpoint: files/save-file
+      payload:
+        entity_type: lot
+        entity_id: lot-1
+        key: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/minted.pdf
+      error: This file was not uploaded here. Upload it again.
+    - name: workflows submit, org-b submits a form file under org-a
+      user: member-b
+      endpoint: workflows/sales-pipeline-submit
+      payload:
+        action_id: act-po-open
+        signal: progress
+        form:
+          po_number: PO-1
+          po_document:
+            file: { key: org-a/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }
+            fileList: [{ key: org-a/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }]
+      error: form.po_document
+    - name: workflows submit, org-a submits a form file under org-b
+      user: member
+      endpoint: workflows/sales-pipeline-submit
+      payload:
+        action_id: act-po-open-a
+        signal: progress
+        form:
+          po_number: PO-1
+          po_document:
+            file: { key: org-b/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }
+            fileList: [{ key: org-b/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }]
+      error: form.po_document
+    # The tenant wall hides the other organization's action, so the workflow engine finds no
+    # action and fails with the generic message. The same submit by the action's own organization
+    # saves (tests/journeys/workflows/submit-form-files.yaml).
+    - name: workflows submit, org-b submits org-a's action
+      user: member-b
+      endpoint: workflows/sales-pipeline-submit
+      payload:
+        action_id: act-po-open-a
+        signal: progress
+        form:
+          po_number: PO-1
+          po_document:
+            file: { key: org-b/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }
+            fileList: [{ key: org-b/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }]
+      error: Something went wrong.
+    - name: workflows submit, org-a submits org-b's action
+      user: member
+      endpoint: workflows/sales-pipeline-submit
+      payload:
+        action_id: act-po-open
+        signal: progress
+        form:
+          po_number: PO-1
+          po_document:
+            file: { key: org-a/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }
+            fileList: [{ key: org-a/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }]
+      error: Something went wrong.
+  steps:
+    _ref: tests/shared/org-scope/refused-call.yaml
