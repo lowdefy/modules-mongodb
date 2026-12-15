@@ -106,4 +106,5 @@ blocks:
               - Organization
           icon: Landmark
           size: small
-          variant: text
+          color: default
+          variant: outlined

@@ -125,7 +125,8 @@ _ref:
             properties:
               title: Use a different email
               icon: arrow-left
-              variant: text
+              color: default
+              variant: outlined
               size: small
             events:
               onClick:

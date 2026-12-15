@@ -437,7 +437,8 @@ _ref:
                                   flex: 0 0 auto
                                 properties:
                                   icon: edit
-                                  variant: text
+                                  color: default
+                                  variant: outlined
                                   size: small
                                   shape: circle
                                 events:

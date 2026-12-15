@@ -220,7 +220,8 @@ blocks:
               flex: 0 0 auto
             properties:
               icon: arrow-up
-              variant: text
+              color: default
+              variant: outlined
               shape: circle
               size: small
             events:
@@ -238,7 +239,8 @@ blocks:
               flex: 0 0 auto
             properties:
               icon: arrow-down
-              variant: text
+              color: default
+              variant: outlined
               shape: circle
               size: small
             events:

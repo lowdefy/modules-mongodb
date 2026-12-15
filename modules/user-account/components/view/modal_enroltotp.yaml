@@ -454,7 +454,8 @@ blocks:
     properties:
       title: Back
       block: true
-      variant: text
+      color: default
+      variant: outlined
     events:
       onClick:
         - id: back_to_choose
