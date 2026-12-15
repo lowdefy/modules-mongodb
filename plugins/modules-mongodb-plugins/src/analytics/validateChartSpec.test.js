@@ -1,4 +1,4 @@
-import validateChartSpec from "./validateChartSpec.js";
+import validateChartSpec, { checkChartSpec } from "./validateChartSpec.js";
 
 // The presentation-contract checks run without a catalog (shape-only posture);
 // AnalyticsPipeline revalidates the pipeline grammar at execution regardless.
@@ -49,4 +49,63 @@ test("a bar chart with multiple y columns is still accepted", () => {
       },
     }),
   ).not.toThrow();
+});
+
+test("checkChartSpec answers a valid spec with the normalized spec and no refusal", () => {
+  expect(
+    checkChartSpec({
+      spec: {
+        chart: "bar",
+        title: "By region",
+        query,
+        x: "region",
+        y: ["revenue"],
+        stacked: false,
+      },
+    }),
+  ).toEqual({
+    spec: {
+      chart: "bar",
+      title: "By region",
+      query,
+      x: "region",
+      y: ["revenue"],
+    },
+    refusal: null,
+  });
+});
+
+test("checkChartSpec answers a refused spec with the validator's message instead of throwing", () => {
+  expect(
+    checkChartSpec({
+      spec: {
+        chart: "line",
+        title: "By region",
+        query,
+        x: "region",
+        y: ["revenue"],
+        stacked: true,
+      },
+    }),
+  ).toEqual({
+    spec: null,
+    refusal:
+      "Invalid chart spec: stacked only applies to bar charts — remove it or use chart: bar (got chart: line).",
+  });
+});
+
+test("checkChartSpec still throws an error that is not a refusal", () => {
+  const spec = {
+    chart: "bar",
+    title: "By region",
+    query,
+    x: "region",
+    y: ["revenue"],
+  };
+  Object.defineProperty(spec, "stacked", {
+    get() {
+      throw new TypeError("broken spec getter");
+    },
+  });
+  expect(() => checkChartSpec({ spec })).toThrow(TypeError);
 });

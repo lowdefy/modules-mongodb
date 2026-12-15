@@ -170,13 +170,25 @@ routine:
               _payload: stacked
             query:
               _payload: query
+  # A spec the validator refuses is the caller's mistake, so it is rejected with the
+  # validator's message; a thrown operator error would reach the caller as a server fault.
   - :set_state:
-      spec:
-        _analytics.validateChartSpec:
+      checked:
+        _analytics.checkChartSpec:
           spec:
             _state: source
           roles:
             _user: roles
+  - :if:
+      _ne:
+        - _state: checked.refusal
+        - null
+    :then:
+      - :reject:
+          _state: checked.refusal
+  - :set_state:
+      spec:
+        _state: checked.spec
   - id: run_query
     type: AnalyticsPipeline
     connectionId:
