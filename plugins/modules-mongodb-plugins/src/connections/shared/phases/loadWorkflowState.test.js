@@ -198,13 +198,14 @@ test("action type missing from workflow config throws action_not_found", async (
 });
 
 test.each(["completed", "cancelled"])(
-  "%s workflow rejects submit with stage_rejects_submit",
+  "%s workflow rejects submit with stage_rejects_submit, as a user error",
   async (stage) => {
     await seedWorkflow({ stage });
     await expect(
       loadWorkflowState(makeContext(), { actionId: "act-1", signal: "submit" }),
     ).rejects.toMatchObject({
-      name: "WorkflowEngineError",
+      name: "UserError",
+      isLowdefyError: true,
       code: "stage_rejects_submit",
     });
   },
