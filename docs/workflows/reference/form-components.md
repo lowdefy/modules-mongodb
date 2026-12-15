@@ -830,6 +830,8 @@ Two limits worth knowing:
 - **The block's visible label is its own business** (`properties.title` on the antd input blocks). The entry-level `title` is metadata only, because not every block type accepts a title and the module can't inject one generically.
 - **Mapping applies at `form:` entry positions only** — top-level entries and the `form:` of a [structural component](#structure). Inside a raw block's own `blocks:` array you are in plain Lowdefy: use `id`. A `key` nested there would bind state but never reach `form_meta`, so its value would be silently dropped. To group fields, use `component: box` or `component: section`, whose children are walked.
 
+**A raw block spaces itself.** Form fields sit one field gap apart: every library component ends with `var(--lf-field-gap, 16px)` below it, and the form adds no gap between entries. Lowdefy's Label puts that gap below an input whose label shows above it: any label but an empty `title`, not `inline` or `disabled`, on an input that isn't `size: small` (a small input gets `--lf-field-gap-small`). Any other raw block sets the gap itself with `style: { marginBottom: var(--lf-field-gap, 16px) }`. That includes an `Html`, an `Alert`, an input with an inline or hidden label, and a container whose last block isn't such an input.
+
 ### Consumer-supplied field components
 
 A field that is specific to one app but used by several of its actions doesn't belong in this library, and a module `_ref` cannot escape its own package root — so the app contributes it. The app owns a file that emits a form entry, and the action `_ref`s it; the ref resolves in app context, so the path is app-relative and the module needs no registry of it.

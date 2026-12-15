@@ -14,7 +14,7 @@ config:
     _var: key
   type: Box
   layout:
-    gap: 16
+    gap: [16, 0]
     justify: center
   visible:
     _var:

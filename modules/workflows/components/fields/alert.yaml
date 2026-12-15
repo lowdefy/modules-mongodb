@@ -27,6 +27,8 @@ config:
       - _var: key
       - _container
   type: Box
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   visible:
     _var:
       key: visible

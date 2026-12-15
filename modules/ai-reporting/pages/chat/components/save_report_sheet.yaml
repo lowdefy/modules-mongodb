@@ -10,11 +10,10 @@
 # Wide and full-height on purpose: a review over existing results, not a builder.
 id: save_report_modal
 type: Modal
-# One gap for the whole modal body, so the name field, the sections list and
-# the visibility control sit evenly apart. A Modal routes its blocks through
-# the framework's flex Area (unlike a List), so layout.gap applies here.
-layout:
-  gap: 16
+# The fields, the sections list and the visibility control sit one field gap
+# apart: Lowdefy's Label puts `var(--lf-field-gap, 16px)` below each field, and
+# the two lists, which have no label, take it as a margin. So the modal sets no
+# gap of its own.
 properties:
   title: Save as report
   okText: Save report
@@ -183,6 +182,8 @@ blocks:
 
   - id: sheet_sections
     type: ControlledList
+    style:
+      marginBottom: var(--lf-field-gap, 16px)
     properties:
       title: Sections
       # Sections come from the conversation; the sheet only reorders and removes.
@@ -281,6 +282,8 @@ blocks:
   # so a field only a download's collection carries is not a filter this can save.
   - id: sheet_filters
     type: ControlledList
+    style:
+      marginBottom: var(--lf-field-gap, 16px)
     properties:
       title: Filters
       # Built-in add appends an empty row; each row carries its own remove.
@@ -289,17 +292,20 @@ blocks:
       # Row is a vertical stack: the controls on one line, then a muted line
       # naming the sections the chosen field will scope. Both children take a
       # full-width flex basis so the wrapping grid puts them on their own rows.
+      # The controls end with the field gap, which spaces the muted line below
+      # them, so the row sets no gap.
       - id: sheet_filters.$.row
         type: Box
-        layout:
-          gap: 4
         blocks:
+          # The fields end with the field gap, which also spaces them when a
+          # narrow screen wraps them, so the row sets a column gap only. Aligned
+          # to the bottom, the delete button lines up with the inputs.
           - id: sheet_filters.$.controls
             type: Box
             layout:
               flex: 1 1 100%
-              gap: 8
-              align: middle
+              gap: [8, 0]
+              align: bottom
             blocks:
               - id: sheet_filters.$.field
                 type: Selector
@@ -471,6 +477,9 @@ blocks:
                 type: Button
                 layout:
                   flex: 0 0 auto
+                # Centres the 24px button on the 32px inputs beside it.
+                style:
+                  marginBottom: calc(var(--lf-field-gap, 16px) + 4px)
                 properties:
                   icon: delete
                   variant: text

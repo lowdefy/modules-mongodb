@@ -47,6 +47,7 @@ config:
         key: label_span
         default: 0
   style:
+    marginBottom: var(--lf-field-gap, 16px)
     textAlign:
       _var:
         key: align

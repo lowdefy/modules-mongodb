@@ -30,42 +30,52 @@ vars:
     required: false
 
 config:
-  _ref:
-    module: contacts
-    component: role-contact-selector
-    vars:
-      field_id:
-        _var: key
-      roles:
-        _var: roles
-      mode: MultipleSelector
-      required:
-        _var:
-          key: required
-          default: false
-      visible:
-        _var:
-          key: visible
-          default: true
-      title:
-        _var: title
-      placeholder:
-        _var: placeholder
-      label:
-        _build.object.assign:
-          - inline:
+  _build.object.assign:
+    - _ref:
+        module: contacts
+        component: role-contact-selector
+        vars:
+          field_id:
+            _var: key
+          roles:
+            _var: roles
+          mode: MultipleSelector
+          required:
+            _var:
+              key: required
+              default: false
+          visible:
+            _var:
+              key: visible
+              default: true
+          title:
+            _var: title
+          placeholder:
+            _var: placeholder
+          label:
+            _build.object.assign:
+              - inline:
+                  _var:
+                    key: label_inline
+                    default: false
+              - _build.if:
+                  test:
+                    _build.ne:
+                      - _var:
+                          key: label_span
+                          default: null
+                      - null
+                  then:
+                    span:
+                      _var: label_span
+                    align: right
+                  else: {}
+    - style:
+        _ref:
+          path: components/fields/helpers/field_gap.yaml
+          key: config
+          vars:
+            label_inline:
               _var:
                 key: label_inline
                 default: false
-          - _build.if:
-              test:
-                _build.ne:
-                  - _var:
-                      key: label_span
-                      default: null
-                  - null
-              then:
-                span:
-                  _var: label_span
-                align: right
-              else: {}

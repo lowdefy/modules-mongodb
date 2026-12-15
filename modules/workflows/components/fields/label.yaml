@@ -22,6 +22,15 @@ config:
   id:
     _var: key
   type: Label
+  style:
+    _ref:
+      path: components/fields/helpers/field_gap.yaml
+      key: config
+      vars:
+        label_disabled:
+          _var:
+            key: disabled
+            default: false
   visible:
     _var:
       key: visible
@@ -36,6 +45,14 @@ config:
     disabled:
       _var: disabled
   blocks:
-    _var:
-      key: blocks
-      default: []
+    - _ref:
+        path: components/form-fields.yaml
+        vars:
+          id:
+            _string.concat:
+              - _var: key
+              - _fields
+          blocks:
+            _var:
+              key: blocks
+              default: []

@@ -16,6 +16,8 @@ config:
   id:
     _var: key
   type: Box
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   layout:
     gap: 16
   visible:
@@ -49,10 +51,16 @@ config:
       properties:
         style:
           boxShadow: 0px 5px 8px -3px rgba(0,0,0,0.1)
-      layout:
-        gap: 16
-        justify: center
       blocks:
-        _var:
-          key: blocks
-          default: []
+        - _ref:
+            path: components/form-fields.yaml
+            vars:
+              id:
+                _string.concat:
+                  - _var: key
+                  - _fields
+              justify: center
+              blocks:
+                _var:
+                  key: blocks
+                  default: []
