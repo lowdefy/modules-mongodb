@@ -10,9 +10,11 @@
 # Wide and full-height on purpose: a review over existing results, not a builder.
 id: save_report_modal
 type: Modal
-# One gap for the whole modal body, so the name field, the sections list and
+# One gap for the whole modal body, so the name fields, the sections list and
 # the visibility control sit evenly apart. A Modal routes its blocks through
-# the framework's flex Area (unlike a List), so layout.gap applies here.
+# the framework's flex Area (unlike a List), so layout.gap applies here. Fields
+# carry Lowdefy's field gap below them, so each run of fields hands its last
+# one back.
 layout:
   gap: 16
 properties:
@@ -163,23 +165,28 @@ events:
               - _module.endpointId: get-conversation-results
               - ".response.saved_reports"
 blocks:
-  - id: sheet_title
-    type: TextInput
-    properties:
-      title: Report name
-      placeholder: Report name
+  - id: sheet_fields
+    type: Box
+    style:
+      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
+    blocks:
+      - id: sheet_title
+        type: TextInput
+        properties:
+          title: Report name
+          placeholder: Report name
 
-  # Optional. Left blank it is sent as null (see onOk) so the stored document
-  # carries no description field, rather than an empty string the report page
-  # would render as a blank line.
-  - id: sheet_description
-    type: TextArea
-    properties:
-      title: Description
-      placeholder: What this report shows (optional)
-      autoSize:
-        minRows: 2
-        maxRows: 4
+      # Optional. Left blank it is sent as null (see onOk) so the stored document
+      # carries no description field, rather than an empty string the report page
+      # would render as a blank line.
+      - id: sheet_description
+        type: TextArea
+        properties:
+          title: Description
+          placeholder: What this report shows (optional)
+          autoSize:
+            minRows: 2
+            maxRows: 4
 
   - id: sheet_sections
     type: ControlledList
@@ -292,12 +299,19 @@ blocks:
         layout:
           gap: 4
         blocks:
+          # The fields end with the field gap below their inputs, which spaces them
+          # when a narrow screen wraps them, so the row sets a column gap only. It
+          # hands the last gap back, so the applies-to line sits close under the
+          # controls, and lines the delete button up with the inputs from the
+          # bottom.
           - id: sheet_filters.$.controls
             type: Box
             layout:
               flex: 1 1 100%
-              gap: 8
-              align: middle
+              gap: [8, 0]
+              align: bottom
+            style:
+              marginBottom: calc(-1 * var(--lf-field-gap, 16px))
             blocks:
               - id: sheet_filters.$.field
                 type: Selector
@@ -469,6 +483,9 @@ blocks:
                 type: Button
                 layout:
                   flex: 0 0 auto
+                # Centres the 24px button on the 32px inputs beside it.
+                style:
+                  marginBottom: calc(var(--lf-field-gap, 16px) + 4px)
                 properties:
                   icon: delete
                   variant: text
@@ -535,6 +552,8 @@ blocks:
   # reason, as set-report-visibility's own gate.
   - id: sheet_visibility
     type: SegmentedSelector
+    style:
+      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
     visible:
       _build.if:
         test:

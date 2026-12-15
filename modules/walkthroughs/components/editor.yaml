@@ -40,24 +40,33 @@ blocks:
     layout:
       gap: 16
     blocks:
-      - id: walkthrough_draft.title
-        type: TextInput
-        required: true
-        layout:
-          flex: 1 1 320px
-        properties:
-          title: Title
-          placeholder: Untitled walkthrough
-
-      - id: walkthrough_draft.overview
-        type: TextArea
+      # Title and overview are spaced by the field gap Lowdefy's Label puts below each
+      # field. The box hands the last one back, so the toolbar keeps the editor's gap.
+      - id: walkthrough_editor_details
+        type: Box
         layout:
           flex: 1 1 100%
-        properties:
-          title: Overview
-          autoSize:
-            minRows: 2
-            maxRows: 5
+        style:
+          marginBottom: calc(-1 * var(--lf-field-gap, 16px))
+        blocks:
+          - id: walkthrough_draft.title
+            type: TextInput
+            required: true
+            layout:
+              flex: 1 1 320px
+            properties:
+              title: Title
+              placeholder: Untitled walkthrough
+
+          - id: walkthrough_draft.overview
+            type: TextArea
+            layout:
+              flex: 1 1 100%
+            properties:
+              title: Overview
+              autoSize:
+                minRows: 2
+                maxRows: 5
 
       - id: walkthrough_editor_toolbar
         type: Box
@@ -918,6 +927,10 @@ blocks:
                 type: TextArea
                 layout:
                   flex: 1 1 100%
+                # The last field in the step: hand back the field gap below it, so the
+                # workspace ends at the caption as the rest of the editor expects.
+                style:
+                  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
                 visible:
                   _boolean:
                     _state: walkthrough_edit_step

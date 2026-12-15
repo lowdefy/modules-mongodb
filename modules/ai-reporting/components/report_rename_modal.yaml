@@ -72,6 +72,10 @@ blocks:
       placeholder: Report title
   - id: rename_description
     type: TextArea
+    # The last field hands back the field gap below it, so the footer keeps the
+    # modal's own spacing.
+    style:
+      marginBottom: calc(-1 * var(--lf-field-gap, 16px))
     properties:
       title: Description
       placeholder: What this report answers

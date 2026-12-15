@@ -1456,6 +1456,13 @@ function filterGroupFooter({
   return blocks;
 }
 
+// Lowdefy's Label puts the field gap below each filter control. The report grid
+// already spaces its rows, so a control hands that gap back and what follows it
+// sits one row gap below the input, as it does below every other block.
+const FIELD_GAP_HANDED_BACK = {
+  marginBottom: "calc(-1 * var(--lf-field-gap, 16px))",
+};
+
 // A filter's control block, built once and placed above the first section it
 // drives (its position answers "what does this move"). Construction is identical
 // to any placement: a DateRangeSelector, a Selector/MultipleSelector sourced via
@@ -1509,6 +1516,7 @@ function filterControlBlock({
       id: filterStateKey(section.field),
       type: "DateRangeSelector",
       layout: { span },
+      style: FIELD_GAP_HANDED_BACK,
       properties: { title: section.label, label },
       events: { onChange },
     };
@@ -1535,6 +1543,7 @@ function filterControlBlock({
     id: filterStateKey(section.field),
     type: section.control === "multiselect" ? "MultipleSelector" : "Selector",
     layout: { span },
+    style: FIELD_GAP_HANDED_BACK,
     properties: {
       // Truncation is stated, never silent — the same way sectionHeading says so
       // for a capped table. The cap comes from whichever source supplied the

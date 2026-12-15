@@ -31,16 +31,24 @@ _ref:
           vars:
             title: Editor
             blocks:
-              # Stands in for whatever the app needs settled before publishing (`publish_blocked`).
-              - id: demo_reviewed
-                type: Switch
-                properties:
-                  title: Reviewed
-              # A setting that goes live only with a publish (`publish_pending`).
-              - id: demo_featured
-                type: Switch
-                properties:
-                  title: Featured
+              # The switches are spaced by the field gap Lowdefy's Label puts below
+              # each. The box hands the last one back, so the editor keeps the
+              # card's gap.
+              - id: demo_settings
+                type: Box
+                style:
+                  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
+                blocks:
+                  # Stands in for whatever the app needs settled before publishing (`publish_blocked`).
+                  - id: demo_reviewed
+                    type: Switch
+                    properties:
+                      title: Reviewed
+                  # A setting that goes live only with a publish (`publish_pending`).
+                  - id: demo_featured
+                    type: Switch
+                    properties:
+                      title: Featured
               - _ref:
                   module: walkthroughs
                   component: editor
