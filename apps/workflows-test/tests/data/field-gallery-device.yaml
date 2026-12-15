@@ -1,0 +1,58 @@
+# field-gallery with a draft saved by Test Admin at 09:30 holding one device, Device 1, as the
+# edit page's progress leaves it after a row is added. Starting here lets a headless journey
+# satisfy the required device list, whose add button only a browser can click. Replaces the
+# workflow and the gallery action of the field-gallery data set.
+extends: [field-gallery]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-field-gallery
+      workflow_type: field-gallery
+      title: Field gallery
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-field-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: { gallery: { devices: [{ name: Device 1, parts: [] }] } }
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-gallery
+      workflow_id: test-wf-field-gallery
+      type: gallery
+      kind: form
+      key: null
+      action_group: fields
+      status:
+        - stage: in-progress
+          event_id: test-ev-progress-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-field-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true, review: true, error: true } }
+      workflow_type: field-gallery
+      group_index: 0
+      decl_index: 0
+      title: Gallery
+      test:
+        message: Draft saved — finish and submit.
+        links:
+          view: { pageId: workflows/field-gallery-gallery-view, urlQuery: { action_id: test-gallery } }
+          edit: { pageId: workflows/field-gallery-gallery-edit, urlQuery: { action_id: test-gallery } }
+          review: null
+          error: null

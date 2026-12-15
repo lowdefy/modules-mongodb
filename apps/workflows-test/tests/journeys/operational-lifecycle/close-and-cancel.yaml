@@ -1,0 +1,110 @@
+# Close and cancel of the operational-lifecycle workflow, through its per-workflow endpoints:
+# the close sweep, a close on a completed workflow, and a close on a cancelled one.
+- name: the close sweep marks an open optional action not-required but skips required_after_close
+  description: >-
+    With the routine step done, closing completes the workflow and writes a close event: the open
+    optional step is swept to not-required, must-finish (required_after_close) stays
+    action-required, and the overview counts 1 done and 1 not-required of 3.
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-operational-lifecycle }
+  data: operational-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - call: { endpoint: workflows/operational-lifecycle-submit, payload: { action_id: test-routine-step, signal: submit } }
+    - expect: { status: 200 }
+    - expect: { db: { collection: actions, match: { _id: test-routine-step, status.0.stage: done }, count: 1 } }
+    - call: { endpoint: workflows/operational-lifecycle-close, payload: { workflow_id: test-wf-operational-lifecycle } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-operational-lifecycle, status.0.stage: completed, status.0.created.user.id: test-admin }
+          count: 1
+    - expect: { db: { collection: log-events, match: { type: workflow-closed, workflow_ids: test-wf-operational-lifecycle }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-optional-step, status.0.stage: not-required }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-must-finish, status.0.stage: action-required, status.1: { $exists: false } }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-routine-step, status.0.stage: done }, count: 1 } }
+    - goto: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-operational-lifecycle } }
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          count: 2
+          response:
+            workflow: { summary: { total: 3, counts: { done: 1, not-required: 1, action-required: 1 } } }
+
+- name: closing an already-completed workflow is a no-op
+  description: >-
+    Completing all three actions completes the workflow. A close then succeeds but writes nothing:
+    no new status on the workflow or any action, and no close event.
+  data: operational-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - call: { endpoint: workflows/operational-lifecycle-submit, payload: { action_id: test-routine-step, signal: submit } }
+    - expect: { status: 200 }
+    - call: { endpoint: workflows/operational-lifecycle-submit, payload: { action_id: test-must-finish, signal: submit } }
+    - expect: { status: 200 }
+    - call: { endpoint: workflows/operational-lifecycle-submit, payload: { action_id: test-optional-step, signal: submit } }
+    - expect: { status: 200 }
+    - expect: { db: { collection: actions, match: { workflow_id: test-wf-operational-lifecycle, status.0.stage: done }, count: 3 } }
+    # Auto-completed: completed over active, nothing more.
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-operational-lifecycle, status.0.stage: completed, status.1.stage: active, status.2: { $exists: false } }
+          count: 1
+    - call: { endpoint: workflows/operational-lifecycle-close, payload: { workflow_id: test-wf-operational-lifecycle } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-operational-lifecycle, status.0.stage: completed, status.1.stage: active, status.2: { $exists: false } }
+          count: 1
+    - expect:
+        db:
+          collection: actions
+          match: { workflow_id: test-wf-operational-lifecycle, status.0.stage: done, status.1.stage: action-required, status.2: { $exists: false } }
+          count: 3
+    - expect: { db: { collection: log-events, match: { type: workflow-closed }, count: 0 } }
+
+- name: closing a cancelled workflow is refused and writes nothing
+  description: >-
+    Cancelling sweeps all three open actions to not-required and lands the workflow cancelled. A
+    close then fails, and the workflow, its actions and the events are
+    as the cancel left them.
+  data: operational-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - call:
+        endpoint: workflows/operational-lifecycle-cancel
+        payload: { workflow_id: test-wf-operational-lifecycle, reason: no longer needed }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-operational-lifecycle, status.0.stage: cancelled, status.1.stage: active, status.2: { $exists: false } }
+          count: 1
+    - expect:
+        db:
+          collection: actions
+          match: { workflow_id: test-wf-operational-lifecycle, status.0.stage: not-required, status.1.stage: action-required, status.2: { $exists: false } }
+          count: 3
+    - expect: { db: { collection: log-events, match: { type: workflow-cancelled, workflow_ids: test-wf-operational-lifecycle }, count: 1 } }
+    - call: { endpoint: workflows/operational-lifecycle-close, payload: { workflow_id: test-wf-operational-lifecycle } }
+    - expect: { error: is cancelled; cannot close }
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-operational-lifecycle, status.0.stage: cancelled, status.2: { $exists: false } }
+          count: 1
+    - expect:
+        db:
+          collection: actions
+          match: { workflow_id: test-wf-operational-lifecycle, status.0.stage: not-required, status.2: { $exists: false } }
+          count: 3
+    - expect: { db: { collection: log-events, match: { type: workflow-closed }, count: 0 } }

@@ -1,0 +1,142 @@
+# cascade-keyed as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-cascade-keyed
+      workflow_type: cascade-keyed
+      title: Cascade keyed
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-driver
+      workflow_id: test-wf-cascade-keyed
+      type: driver
+      kind: form
+      key: null
+      action_group: cascade
+      status:
+        - stage: action-required
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: cascade-keyed
+      group_index: 0
+      decl_index: 0
+      title: Driver
+      test:
+        message: Submit to fire the cascade.
+        links:
+          view: { pageId: workflows/cascade-keyed-driver-view, urlQuery: { action_id: test-driver } }
+          edit: { pageId: workflows/cascade-keyed-driver-edit, urlQuery: { action_id: test-driver } }
+          review: null
+          error: null
+    - _id: test-gets-blocked
+      workflow_id: test-wf-cascade-keyed
+      type: gets-blocked
+      kind: check
+      key: null
+      action_group: cascade
+      status:
+        - stage: action-required
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: cascade-keyed
+      group_index: 0
+      decl_index: 1
+      title: Gets Blocked
+      test:
+        message: Awaiting the cascade.
+        links:
+          view: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-blocked } }
+          edit: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-blocked } }
+          review: null
+          error: null
+    - _id: test-gets-errored
+      workflow_id: test-wf-cascade-keyed
+      type: gets-errored
+      kind: check
+      key: null
+      action_group: cascade
+      status:
+        - stage: action-required
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: cascade-keyed
+      group_index: 0
+      decl_index: 2
+      title: Gets Errored
+      test:
+        message: Awaiting the cascade.
+        links:
+          view: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-errored } }
+          edit: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-errored } }
+          review: null
+          error: null
+    - _id: test-gets-activated
+      workflow_id: test-wf-cascade-keyed
+      type: gets-activated
+      kind: check
+      key: null
+      action_group: cascade
+      status:
+        - stage: blocked
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: cascade-keyed
+      group_index: 0
+      decl_index: 3
+      title: Gets Activated
+      test:
+        message: Blocked, awaiting activation.
+        links: { view: null, edit: null, review: null, error: null }

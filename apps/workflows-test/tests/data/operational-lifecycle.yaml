@@ -1,0 +1,115 @@
+# operational-lifecycle as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-operational-lifecycle
+      workflow_type: operational-lifecycle
+      title: Operational lifecycle
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-operational-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-routine-step
+      workflow_id: test-wf-operational-lifecycle
+      type: routine-step
+      kind: check
+      key: null
+      action_group: routine
+      status:
+        - stage: action-required
+          event_id: test-ev-start-operational-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: operational-lifecycle
+      group_index: 0
+      decl_index: 0
+      title: Routine Step
+      test:
+        message: Complete the routine step.
+        links:
+          view: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-routine-step } }
+          edit: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-routine-step } }
+          review: null
+          error: null
+    - _id: test-must-finish
+      workflow_id: test-wf-operational-lifecycle
+      type: must-finish
+      kind: check
+      key: null
+      action_group: routine
+      status:
+        - stage: action-required
+          event_id: test-ev-start-operational-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: operational-lifecycle
+      group_index: 0
+      decl_index: 1
+      title: Must Finish
+      test:
+        message: This step must still be finished, even after close.
+        links:
+          view: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-must-finish } }
+          edit: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-must-finish } }
+          review: null
+          error: null
+    - _id: test-optional-step
+      workflow_id: test-wf-operational-lifecycle
+      type: optional-step
+      kind: check
+      key: null
+      action_group: routine
+      status:
+        - stage: action-required
+          event_id: test-ev-start-operational-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: operational-lifecycle
+      group_index: 0
+      decl_index: 2
+      title: Optional Step
+      test:
+        message: Complete the optional step, or leave it for the close sweep.
+        links:
+          view: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-optional-step } }
+          edit: { pageId: workflows/operational-lifecycle-action, urlQuery: { action_id: test-optional-step } }
+          review: null
+          error: null

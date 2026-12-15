@@ -1,0 +1,39 @@
+# field-gallery with the gallery action in error, the stage its error page recovers from.
+# Replaces the gallery action of the field-gallery data set.
+extends: [field-gallery]
+fixtures:
+  workflows/actions-collection:
+    - _id: test-gallery
+      workflow_id: test-wf-field-gallery
+      type: gallery
+      kind: form
+      key: null
+      action_group: fields
+      status:
+        - stage: error
+          event_id: test-ev-error-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-field-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true, review: true, error: true } }
+      workflow_type: field-gallery
+      group_index: 0
+      decl_index: 0
+      title: Gallery
+      test:
+        message: Something went wrong — recover the action.
+        links:
+          view: { pageId: workflows/field-gallery-gallery-view, urlQuery: { action_id: test-gallery } }
+          edit: { pageId: workflows/field-gallery-gallery-edit, urlQuery: { action_id: test-gallery } }
+          review: null
+          error: null

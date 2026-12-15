@@ -1,0 +1,10 @@
+# The steps of a refused workflow submit: the row's caller sends the row's signal, the engine
+# refuses it, and nothing is written. Every data set here stamps its workflows and actions at
+# 09:30 on 2026-01-01 at the latest and holds no events, so any write shows as a later stamp
+# or an event.
+- as: { _case: user }
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { error: { _case: error } }
+- expect: { db: { collection: actions, match: { $expr: { $gt: [$updated.timestamp, { $toDate: '2026-01-01T09:30:00.000Z' }] } }, count: 0 } }
+- expect: { db: { collection: workflows, match: { $expr: { $gt: [$updated.timestamp, { $toDate: '2026-01-01T09:30:00.000Z' }] } }, count: 0 } }
+- expect: { db: { collection: log-events, match: {}, count: 0 } }

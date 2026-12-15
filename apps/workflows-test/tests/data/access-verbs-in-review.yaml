@@ -1,0 +1,61 @@
+# access-verbs with reviewer-gated submitted for review by Test Plain, as the edit page leaves
+# it: in review, the summary in the workflow's form data. Replaces the workflow and the
+# reviewer-gated action of the access-verbs data set.
+extends: [access-verbs]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-access-verbs
+      workflow_type: access-verbs
+      title: Access verbs
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-access-verbs
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: { reviewer-gated: { summary: A summary from a plain editor. } }
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-reviewer-gated
+      workflow_id: test-wf-access-verbs
+      type: reviewer-gated
+      kind: form
+      key: null
+      action_group: gated
+      status:
+        - stage: in-review
+          event_id: test-ev-submit-reviewer-gated
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Plain, id: test-plain } }
+        - stage: action-required
+          event_id: test-ev-start-access-verbs
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Plain, id: test-plain } }
+      metadata: {}
+      access: { test: { view: true, edit: true, review: [ reviewer ] } }
+      workflow_type: access-verbs
+      group_index: 0
+      decl_index: 1
+      title: Reviewer Gated
+      test:
+        message: Awaiting reviewer approval.
+        links:
+          view:
+            pageId: workflows/access-verbs-reviewer-gated-view
+            urlQuery: { action_id: test-reviewer-gated }
+          edit:
+            pageId: workflows/access-verbs-reviewer-gated-edit
+            urlQuery: { action_id: test-reviewer-gated }
+          review: null
+          error: null

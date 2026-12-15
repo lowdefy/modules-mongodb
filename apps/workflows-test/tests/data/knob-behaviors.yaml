@@ -1,0 +1,115 @@
+# knob-behaviors as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-knob-behaviors
+      workflow_type: knob-behaviors
+      title: Knob behaviors
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-knob-behaviors
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-knobs
+      workflow_id: test-wf-knob-behaviors
+      type: knobs
+      kind: form
+      key: null
+      action_group: knob-group
+      status:
+        - stage: action-required
+          event_id: test-ev-start-knob-behaviors
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: knob-behaviors
+      group_index: 0
+      decl_index: 0
+      title: Knobs
+      test:
+        message: Fill in the knobs form.
+        links:
+          view: { pageId: workflows/knob-behaviors-knobs-view, urlQuery: { action_id: test-knobs } }
+          edit: { pageId: workflows/knob-behaviors-knobs-edit, urlQuery: { action_id: test-knobs } }
+          review: null
+          error: null
+    - _id: test-quiet-check
+      workflow_id: test-wf-knob-behaviors
+      type: quiet-check
+      kind: check
+      key: null
+      action_group: knob-group
+      status:
+        - stage: action-required
+          event_id: test-ev-start-knob-behaviors
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: knob-behaviors
+      group_index: 0
+      decl_index: 1
+      title: Quiet Check
+      test:
+        message: Mark this started, then submit.
+        links:
+          view: { pageId: workflows/knob-behaviors-action, urlQuery: { action_id: test-quiet-check } }
+          edit: { pageId: workflows/knob-behaviors-action, urlQuery: { action_id: test-quiet-check } }
+          review: null
+          error: null
+    - _id: test-loud-check
+      workflow_id: test-wf-knob-behaviors
+      type: loud-check
+      kind: check
+      key: null
+      action_group: knob-group
+      status:
+        - stage: action-required
+          event_id: test-ev-start-knob-behaviors
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: knob-behaviors
+      group_index: 0
+      decl_index: 2
+      title: Loud Check
+      test:
+        message: Mark this started, then submit.
+        links:
+          view: { pageId: workflows/knob-behaviors-action, urlQuery: { action_id: test-loud-check } }
+          edit: { pageId: workflows/knob-behaviors-action, urlQuery: { action_id: test-loud-check } }
+          review: null
+          error: null

@@ -1,0 +1,15 @@
+# The thing page every workflow links back to: it reads the thing and mounts the module's
+# actions-on-entity surface, which lists no workflows while the thing has none. The workflows
+# connection reads the caller, so it runs as a data set user.
+- name: the thing page shows the thing and an empty actions surface
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: workflows
+  user: admin
+  timeout: 15000
+  tags: [things]
+  steps:
+    - expect: { calls: { request: get_thing, count: 1, response: [{ _id: test-thing, title: Base Thing }] } }
+    - expect: { visible: thing_title }
+    - expect: { calls: { endpoint: workflows/get-entity-workflows, count: 1, response: { workflows: [] } } }
+    - expect: { visible: actions_on_entity }

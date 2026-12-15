@@ -1,0 +1,92 @@
+# The path-params workflow: its entity page is served at a path (thing/{thing_id}, from
+# entity.id_path_key), and its engine links carry pathParams sentinels (path-link/{source}/
+# {action_id}). Entity links resolve to the thing's path, and each sentinel resolves to the
+# concrete action id.
+- name: the overview and action page link to the entity at its path, and submit returns there
+  description: >-
+    The overview's entity link names thing-at-path with the thing id as a path param. The check
+    action page's entity link does the same, and submitting the check marks it done and returns
+    to /thing/test-thing, which shows the thing.
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-path-params }
+  data: path-params
+  user: admin
+  timeout: 15000
+  tags: [workflows, path-params]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          count: 1
+          response:
+            workflow: { entity_link: { pageId: thing-at-path, pathParams: { thing_id: test-thing }, title: Thing } }
+    - goto: { pageId: workflows/path-params-action, urlQuery: { action_id: test-path-check } }
+    - expect:
+        calls:
+          request: get_workflow_action
+          count: 1
+          response: { entity_link: { pageId: thing-at-path, pathParams: { thing_id: test-thing } } }
+    - click: button_submit
+    - expect:
+        calls:
+          endpoint: workflows/path-params-submit
+          count: 1
+          payload: { action_id: test-path-check, signal: submit }
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-path-check, status.0.stage: done, status.0.created.user.id: test-admin }
+          count: 1
+    - expect: { url: { contains: /thing/test-thing } }
+    - expect: { calls: { request: get_thing, count: 1, response: [{ _id: test-thing, title: Base Thing }] } }
+
+- name: start resolves the action_id path sentinels to each action's own id
+  description: >-
+    Starting the workflow writes the custom action's edit link and the tracker's start link
+    with the action_id sentinel replaced by that action's id, and the tracker's entity_id query
+    sentinel replaced by the thing id.
+  data: workflows
+  user: admin
+  timeout: 15000
+  tags: [workflows, path-params]
+  steps:
+    - call: { endpoint: workflows/path-params-start, payload: { entity: { id: test-thing } } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: actions
+          match:
+            type: path-review
+            test.links.edit.pageId: path-link-target
+            test.links.edit.pathParams.source: review
+            $expr: { $eq: [$test.links.edit.pathParams.action_id, $_id] }
+          count: 1
+    - expect:
+        db:
+          collection: actions
+          match:
+            type: path-track
+            test.links.edit.pageId: path-link-target
+            test.links.edit.pathParams.source: start
+            test.links.edit.urlQuery: { entity_id: test-thing }
+            $expr: { $eq: [$test.links.edit.pathParams.action_id, $_id] }
+          count: 1
+
+# Runs in a browser: the steps are rows of the ActionSteps plugin block, which a headless run
+# can't click.
+- name: the entity page's action steps open each link at its own path
+  description: >-
+    On /thing/test-thing, the review step opens path-link/review/test-path-review, and the
+    tracker step opens path-link/start/test-path-track with the thing id in the query.
+  pageId: thing-at-path
+  pathParams: { thing_id: test-thing }
+  data: path-params
+  user: admin
+  timeout: 15000
+  tags: [workflows, path-params]
+  steps:
+    - click: { blockId: entity_workflows.0.action_steps, text: Review the thing at its path. }
+    - expect: { url: { contains: /path-link/review/test-path-review } }
+    - goto: { pageId: thing-at-path, pathParams: { thing_id: test-thing } }
+    - click: { blockId: entity_workflows.0.action_steps, text: Start the child workflow from its path. }
+    - expect: { url: { contains: /path-link/start/test-path-track?entity_id=test-thing } }
