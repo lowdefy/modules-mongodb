@@ -1,0 +1,93 @@
+# What support refuses for the data a call names: another user's ticket, a file under another
+# user's upload prefix, and input Pelican must never see. Each row is one call; the shared steps
+# check its answer, how many requests reached Pelican and that nothing was written. Pelican's own
+# answers are stubbed with "not found", for the one row that asks it.
+- name: support refuses another user's ticket and input Pelican must never see
+  data: support
+  user: { _case: user }
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      answer: { status: 404, data: { error: { code: not_found, message: No such ticket. } } }
+  cases:
+    # Pelican is asked for the ticket by its id, and the user's copy holds no row for it.
+    - { name: sync-ticket of another user's ticket, user: synced, endpoint: support/sync-ticket, payload: { ticket: t-other }, pelican_calls: 1, response: { ok: false, ticket: null } }
+    # mark-read answers ok whatever it matched, and marks nothing of another user's.
+    - { name: mark-read of another user's ticket, user: synced, endpoint: support/mark-read, payload: { ticket: ENC-99 }, pelican_calls: 0, response: { ok: true } }
+    # Pelican lists nothing for the user, and another user's stored row is not theirs.
+    - { name: sync-tickets lists no other user's ticket, user: syncer, endpoint: support/sync-tickets, payload: {}, pelican_calls: 1, response: { tickets: [] } }
+    - name: post-message on another user's ticket
+      user: reporter
+      endpoint: support/post-message
+      payload: { ticket: t-other, message: Hello }
+      pelican_calls: 0
+      response: { ok: false, error: { kind: fix, status: null, code: not_found, message: That ticket was not found., retry_after: null } }
+    - name: agent-post-message on another user's ticket
+      user: reporter
+      endpoint: support/agent-post-message
+      payload: { ticket: ENC-99, message: Hello }
+      pelican_calls: 0
+      response: { ok: false, error: { kind: fix, code: not_found } }
+    - name: create-ticket with another user's upload
+      user: reporter
+      endpoint: support/create-ticket
+      payload: { type: bug, title: The export fails, message: Export shows an error., context: {}, files: [{ key: demo/support/test-someone-else/u-x/x.png, name: x.png }] }
+      pelican_calls: 0
+      response: { ok: false, error: { kind: fix, status: null, code: invalid_request, message: Attach only files you uploaded here., retry_after: null } }
+    # Without an active organisation the caller's uploads sit under support/<user id>/.
+    - name: create-ticket without an organisation with an upload under an organisation
+      user: no-org
+      endpoint: support/create-ticket
+      payload: { type: bug, title: The export fails, message: Export shows an error., context: {}, files: [{ key: demo/support/test-no-org/u-other/other.png, name: other.png }] }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: Attach only files you uploaded here. } }
+    - name: create-ticket with six files
+      user: reporter
+      endpoint: support/create-ticket
+      payload:
+        type: bug
+        title: The export fails
+        message: Export shows an error.
+        context: {}
+        files:
+          - { key: demo/support/test-reporter/u-1/1.png, name: 1.png }
+          - { key: demo/support/test-reporter/u-2/2.png, name: 2.png }
+          - { key: demo/support/test-reporter/u-3/3.png, name: 3.png }
+          - { key: demo/support/test-reporter/u-4/4.png, name: 4.png }
+          - { key: demo/support/test-reporter/u-5/5.png, name: 5.png }
+          - { key: demo/support/test-reporter/u-6/6.png, name: 6.png }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: Attach up to five files. } }
+    - name: create-ticket of a type the app does not offer
+      user: reporter
+      endpoint: support/create-ticket
+      payload: { type: complaint, title: The export fails, message: Export shows an error., context: {}, files: [] }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: Choose one of the ticket types. } }
+    - name: create-ticket with a title over 120 characters
+      user: reporter
+      endpoint: support/create-ticket
+      payload: { type: bug, title: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx, message: Export shows an error., context: {}, files: [] }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: Give the ticket a title of up to 120 characters. } }
+    - name: post-message with another user's upload
+      user: reporter
+      endpoint: support/post-message
+      payload: { ticket: t-reporter-1, message: See this, files: [{ key: demo/support/test-someone-else/u-x/x.png, name: x.png }] }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: Attach only files you uploaded here. } }
+    - name: post-message with a blank message
+      user: reporter
+      endpoint: support/post-message
+      payload: { ticket: t-reporter-1, message: '  ' }
+      pelican_calls: 0
+      response: { ok: false, error: { code: invalid_request, message: 'Write a message of up to 4,000 characters.' } }
+    - name: agent-file-ticket of a type the app does not offer
+      user: reporter
+      endpoint: support/agent-file-ticket
+      payload: { type: complaint, title: Export fails, description: The export shows an error. }
+      pelican_calls: 0
+      response: { ok: false, error: { kind: fix, status: null, code: invalid_request, message: Choose one of the ticket types., retry_after: null } }
+  steps:
+    _ref: tests/shared/support/refused-call.yaml

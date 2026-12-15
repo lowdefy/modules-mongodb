@@ -1,0 +1,42 @@
+# The demo's user-admin entry leaves remove_member and delete_user at their default (true), and
+# customer-user-admin sets both false. Both entries share one module source, so one view page
+# and the same two endpoints are compared under each setting. Removing and deleting run auth
+# steps (RemoveMember, DeleteUser) a data set journey can't run, so these check what the vars
+# change: the view page's buttons, and the refusals that come before any write.
+- name: the view page offers Remove from app and Delete login by default
+  pageId: user-admin/view
+  urlQuery: { user_id: test-removal-target }
+  data: user-admin
+  user: both-admins
+  tags: [user-admin]
+  steps:
+    - expect: { visible: revoke_btn }
+    - expect: { visible: remove_btn }
+    - expect: { visible: delete_btn }
+    - click: remove_btn
+    - expect: { visible: modal_remove }
+
+- name: removal endpoints refuse by their var or guard and write nothing
+  data: user-admin
+  user: { _case: user }
+  tags: [user-admin]
+  cases:
+    - name: remove-member when remove_member is false
+      user: both-admins
+      endpoint: customer-user-admin/remove-member
+      payload: { member_id: test-removal-member-customer, user_id: test-removal-target }
+      error: the "remove_member" var is false
+    # The target belongs to customer-portal only, so the membership guard would let the delete
+    # through: the refusal is the var's.
+    - name: delete-user when delete_user is false
+      user: both-admins
+      endpoint: customer-user-admin/delete-user
+      payload: { user_id: test-customer-target }
+      error: the "delete_user" var is false
+    - name: delete-user of a user who belongs to other apps
+      user: user-admin
+      endpoint: user-admin/delete-user
+      payload: { user_id: test-removal-target }
+      error: This user belongs to other apps
+  steps:
+    _ref: tests/shared/user-admin/refused-call.yaml

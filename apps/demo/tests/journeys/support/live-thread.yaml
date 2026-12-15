@@ -1,0 +1,103 @@
+# The live thread: a change to the user's row in the copy shows in the open thread, in the panel
+# and on the support page, and the channel moves with the open thread. The change is a sync from
+# another tab: a call outside the page that fetches the ticket by the other name (id or key) than
+# the page opened it by, which the stubs answer with a newer view.
+#
+# Browser: the thread follows its row over a websocket subscription, and live messages reach only
+# a browser. The panel's launcher shows only in a build with LOWDEFY_SECRET_SUPPORT_PELICAN_KEY
+# set: any value does, since Pelican is sunk.
+#
+# Not journeys: which ticket the channel's subscribe and unsubscribe frames name (a journey can't
+# read websocket frames, so the panel closing the channel is not shown), and that a raw
+# subscription naming another user's ticket id delivers nothing (a journey can't open one).
+- name: a change to the row shows in the open panel thread and marks it read, and the next thread too
+  data: support
+  user: waiting
+  pageId: home
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: list_tickets
+      answer:
+        status: 200
+        data:
+          - { id: t-wait-1, key: ENC-71, title: Ticket ENC-71, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z' }
+          - { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z' }
+          - { id: t-quiet, key: ENC-73, title: Ticket ENC-73, type: bug, version: 1, stage: received, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z' }
+    # The panel opens a thread by its id: the view the copy holds.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: t-wait-1 } }
+      answer: { status: 200, data: { id: t-wait-1, key: ENC-71, title: Ticket ENC-71, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [{ id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }] } }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: t-wait-2 } }
+      answer: { status: 200, data: { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [] } }
+    # The other tab syncs by key, and Pelican holds a newer view.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: ENC-71 } }
+      answer: { status: 200, data: { id: t-wait-1, key: ENC-71, title: Ticket ENC-71, type: bug, version: 2, stage: in_progress, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T10:00:00.000Z', messages: [{ id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }, { id: t-wait-1-m2, from: team, author: { name: Ann Team }, at: '2026-10-07T10:00:00.000Z', text: Fixed. Try again., files: [], deleted: false }] } }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: ENC-72 } }
+      answer: { status: 200, data: { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 2, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T10:00:00.000Z', messages: [{ id: t-wait-2-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T10:00:00.000Z', text: Can you send the file?, files: [], deleted: false }] } }
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_view, value: My tickets }
+    - click: { blockId: support_tickets_list, containing: Ticket ENC-71 }
+    - expect: { text: { blockId: support_thread_messages, contains: Which file? } }
+    - expect: { calls: { endpoint: support/mark-read, count: 0 } }
+    - call: { endpoint: support/sync-ticket, payload: { ticket: ENC-71 } }
+    - expect: { text: { blockId: support_thread_messages, contains: Fixed. Try again. } }
+    # The open thread marks what arrives read.
+    - expect: { calls: { endpoint: support/mark-read, count: 1 } }
+    # Back to the list, then the next thread: the channel follows it.
+    - click: support_thread_back
+    - click: { blockId: support_tickets_list, containing: Ticket ENC-72 }
+    - expect: { text: { blockId: support_thread_title, contains: Ticket ENC-72 } }
+    - call: { endpoint: support/sync-ticket, payload: { ticket: ENC-72 } }
+    - expect: { text: { blockId: support_thread_messages, contains: Can you send the file? } }
+
+- name: the ticket page thread is live, and opening another ticket moves the one channel
+  data: support
+  user: waiting
+  pageId: support/ticket
+  pathParams: { ticket_key: ENC-71 }
+  tags: [support]
+  stubs:
+    # The page opens a ticket by its key: the view the copy holds.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: ENC-71 } }
+      answer: { status: 200, data: { id: t-wait-1, key: ENC-71, title: Ticket ENC-71, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [{ id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }] } }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: ENC-72 } }
+      answer: { status: 200, data: { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [] } }
+    # The other tab syncs by id, and Pelican holds a newer view.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: t-wait-1 } }
+      answer: { status: 200, data: { id: t-wait-1, key: ENC-71, title: Ticket ENC-71, type: bug, version: 2, stage: in_progress, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T10:00:00.000Z', messages: [{ id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }, { id: t-wait-1-m2, from: team, author: { name: Ann Team }, at: '2026-10-07T10:00:00.000Z', text: Deployed the fix., files: [], deleted: false }] } }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      match: { data: { ticket: t-wait-2 } }
+      answer: { status: 200, data: { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 2, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T10:00:00.000Z', messages: [{ id: t-wait-2-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T10:00:00.000Z', text: Can you send the file?, files: [], deleted: false }] } }
+  steps:
+    - expect: { text: { blockId: support_page_thread_messages, contains: Which file? } }
+    - call: { endpoint: support/sync-ticket, payload: { ticket: t-wait-1 } }
+    - expect: { text: { blockId: support_page_thread_messages, contains: Deployed the fix. } }
+    - goto: { pageId: support/ticket, pathParams: { ticket_key: ENC-72 } }
+    - expect: { text: { blockId: support_page_thread_title, contains: Ticket ENC-72 } }
+    - call: { endpoint: support/sync-ticket, payload: { ticket: t-wait-2 } }
+    - expect: { text: { blockId: support_page_thread_messages, contains: Can you send the file? } }

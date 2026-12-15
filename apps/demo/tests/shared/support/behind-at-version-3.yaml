@@ -1,0 +1,19 @@
+# Pelican's answer to support-get-ticket for Ben Behind's ENC-11, at version 3: the reporter's
+# message and the team's reply. By id or by key.
+connectionType: AxiosHttp
+requestType: AxiosHttp
+requestId: get_ticket
+answer:
+  status: 200
+  data:
+    id: t-behind-1
+    key: ENC-11
+    title: Ticket ENC-11
+    type: bug
+    version: 3
+    stage: received
+    created: '2026-10-01T08:00:00.000Z'
+    updated: '2026-10-04T10:00:00.000Z'
+    messages:
+      - { id: m1, from: reporter, author: { name: Ben Behind, initials: BB }, at: '2026-10-02T09:00:00.000Z', text: Message m1, files: [], deleted: false }
+      - { id: m2, from: team, author: { name: Ann Team, initials: AT }, at: '2026-10-04T10:00:00.000Z', text: Message m2, files: [], deleted: false }

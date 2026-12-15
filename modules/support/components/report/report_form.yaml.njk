@@ -50,15 +50,19 @@ blocks:
               _get:
                 key: description
                 default: null
+                # No type is chosen until the person picks one, and then
+                # _array.find finds nothing.
                 from:
-                  _array.find:
-                    on:
-                      _module.var: types
-                    callback:
-                      _function:
-                        __eq:
-                          - __args: 0.value
-                          - _state: {{ prefix }}.type
+                  _if_none:
+                    - _array.find:
+                        on:
+                          _module.var: types
+                        callback:
+                          _function:
+                            __eq:
+                              - __args: 0.value
+                              - _state: {{ prefix }}.type
+                    - {}
           options:
             _array.map:
               on:

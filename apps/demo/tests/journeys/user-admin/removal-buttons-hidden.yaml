@@ -1,0 +1,15 @@
+# customer-user-admin sets remove_member and delete_user false, which drops Remove from app and
+# Delete login, their tooltips and their modals from the build, so no block id names them and
+# only their text can show they are gone. The security tile holds Tooltips, which a headless run
+# has no text model for, so this runs in the browser: lowdefy test --thorough.
+- name: the view page leaves Remove from app and Delete login out when the vars are false
+  pageId: customer-user-admin/view
+  urlQuery: { user_id: test-removal-target }
+  data: user-admin
+  user: both-admins
+  tags: [user-admin]
+  steps:
+    - expect: { visible: revoke_btn }
+    - expect: { visible: suspend_btn }
+    - expect: { hidden: { blockId: security_actions, text: Remove from app } }
+    - expect: { hidden: { blockId: security_actions, text: Delete login } }

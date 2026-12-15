@@ -1,0 +1,62 @@
+# base plus the people tests/journeys/user-admin/ administers, as Una Useradmin (`user-admin`) of
+# demo. Each journey works on its own rows:
+#
+# Audit (profile-updated before and after):
+#   test-audit-contact        Before Target, Analyst, no login.
+# Security tile:
+#   test-active-target        a member of demo, not suspended.
+#   test-suspended-target     a member of demo, suspended (banned).
+# Removal settings (user-admin keeps removal, customer-user-admin switches it off):
+#   test-removal-target       a member of demo and of customer-portal.
+#   test-customer-target      a member of customer-portal only.
+#   both-admins               a caller holding both admin roles, to open both entries' pages.
+# Re-invite (the invite page's ?email= prefill), invitations from Una:
+#   expired-invitee@...       two expired invitations, the later one wins, and a contact.
+#   owner-invitee@...         one expired owner invitation, no contact.
+#   contact-only@...          a contact, no invitation.
+#   live-invitee@...          an expired invitation beside a live one.
+#   table-invitee@...         one expired invitation, re-invited from the Invitations table.
+#
+# Made-up ids and example.test addresses only. Expired invitations expired in 2026, live ones
+# expire in 2099.
+extends: [base]
+fixtures:
+  user-account/users:
+    - { _id: test-active-target, name: Active Target, email: active-target@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-suspended-target, name: Suspended Target, email: suspended-target@example.test, email_verified: true, role: user, banned: true, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-removal-target, name: Removal Target, email: removal-target@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-customer-target, name: Customer Target, email: customer-target@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-admin/user-members:
+    - { _id: test-active-target-member, organization_id: demo, user_id: test-active-target, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-suspended-target-member, organization_id: demo, user_id: test-suspended-target, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-removal-member-demo, organization_id: demo, user_id: test-removal-target, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-removal-member-customer, organization_id: customer-portal, user_id: test-removal-target, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-customer-target-member, organization_id: customer-portal, user_id: test-customer-target, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/user-contacts-collection:
+    - _id: test-audit-contact
+      email: audit-target@example.test
+      lowercase_email: audit-target@example.test
+      disabled: false
+      profile: { given_name: Before, family_name: Target, name: Before Target, job_title: Analyst }
+      created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+    - _id: test-expired-invitee-contact
+      email: expired-invitee@example.test
+      lowercase_email: expired-invitee@example.test
+      disabled: false
+      profile: { given_name: Expired, family_name: Invitee, name: Expired Invitee }
+      created: *seed_stamp
+    - _id: test-contact-only-contact
+      email: contact-only@example.test
+      lowercase_email: contact-only@example.test
+      disabled: false
+      profile: { given_name: Contact, family_name: Only, name: Contact Only }
+      created: *seed_stamp
+  user-account/user-invitations:
+    - { _id: test-reinvite-older, organization_id: demo, email: expired-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [user], role: member, attributes: { team: gamma }, created_at: { '~d': '2026-01-01T08:00:00.000Z' }, expires_at: { '~d': '2026-01-08T08:00:00.000Z' } }
+    - { _id: test-reinvite-latest, organization_id: demo, email: expired-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [manager], role: admin, attributes: { team: beta }, created_at: { '~d': '2026-02-01T08:00:00.000Z' }, expires_at: { '~d': '2026-02-08T08:00:00.000Z' } }
+    - { _id: test-reinvite-owner, organization_id: demo, email: owner-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [admin], role: owner, attributes: { team: alpha }, created_at: { '~d': '2026-01-01T08:00:00.000Z' }, expires_at: { '~d': '2026-01-08T08:00:00.000Z' } }
+    - { _id: test-reinvite-expired-beside-live, organization_id: demo, email: live-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [user], role: member, attributes: { team: gamma }, created_at: { '~d': '2026-01-01T08:00:00.000Z' }, expires_at: { '~d': '2026-01-08T08:00:00.000Z' } }
+    - { _id: test-reinvite-live, organization_id: demo, email: live-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [manager], role: member, attributes: { team: beta }, created_at: { '~d': '2026-02-01T08:00:00.000Z' }, expires_at: { '~d': '2099-01-01T08:00:00.000Z' } }
+    - { _id: test-reinvite-table, organization_id: demo, email: table-invitee@example.test, status: pending, inviter_id: test-user-admin, app_roles: [manager], role: member, attributes: { team: gamma }, created_at: { '~d': '2026-01-01T08:00:00.000Z' }, expires_at: { '~d': '2026-01-08T08:00:00.000Z' } }
+users:
+  both-admins: { id: test-both-admins, name: Bo Admins, email: bo.admins@example.test, organization_id: demo, org_roles: [admin], roles: [user-admin, customer-user-admin], profile: { name: Bo Admins } }

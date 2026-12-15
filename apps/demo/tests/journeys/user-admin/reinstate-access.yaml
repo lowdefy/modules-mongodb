@@ -1,0 +1,27 @@
+# The Security tile offers Suspend access to an active user and Reinstate access to a suspended
+# one, keyed off the detail read's `banned`. Reinstate's confirm runs the reinstate endpoint,
+# whose UnbanUser is an auth step a data set journey can't run, so these stop at the confirm.
+- name: an active user is offered Suspend access only
+  pageId: user-admin/view
+  urlQuery: { user_id: test-active-target }
+  data: user-admin
+  user: user-admin
+  tags: [user-admin]
+  steps:
+    - expect: { visible: suspend_btn }
+    - expect: { hidden: reinstate_btn }
+
+- name: a suspended user is offered Reinstate access, which opens its confirm
+  pageId: user-admin/view
+  urlQuery: { user_id: test-suspended-target }
+  data: user-admin
+  user: user-admin
+  tags: [user-admin]
+  steps:
+    - expect: { visible: reinstate_btn }
+    - expect: { hidden: suspend_btn }
+    - click: reinstate_btn
+    - expect: { visible: modal_reinstate }
+    - expect: { text: { blockId: modal_reinstate, contains: Reinstate Suspended Target? } }
+    - expect: { text: { blockId: modal_reinstate, contains: every app they belong to } }
+    - expect: { text: { blockId: modal_reinstate, contains: Reinstate access } }
