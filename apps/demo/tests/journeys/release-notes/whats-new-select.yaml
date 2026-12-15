@@ -1,0 +1,48 @@
+# Runs in a browser: picking a note from the list scrolls to it (ScrollTo in
+# modules/release-notes/actions/select_note.yaml), which a headless run can't do.
+#
+# Picking a note from What's new shows it and marks it opened, so its New mark goes once the list
+# reloads; the mark stays off in every organisation. The notes are in tests/data/release-notes.yaml.
+- name: opening a note clears its New mark, across reloads and organisations
+  pageId: release-notes/view
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  steps:
+    # The newest is marked opened on mount, but keeps its mark until the person moves on.
+    - expect:
+        db:
+          collection: release-notes-recipients
+          match: { _id: 'test-org/field-app@2.15:test-admin', opened_at: { $type: date } }
+          count: 1
+    - expect: { visible: notes.0.new_mark }
+    - expect: { visible: notes.1.new_mark }
+    - click: notes.1
+    - expect: { state: { path: note._id, equals: test-org/field-app@2.14 } }
+    - expect: { text: { blockId: note_title, contains: 'Assign jobs in bulk, and search that finds addresses' } }
+    - expect:
+        db:
+          collection: release-notes-recipients
+          match: { _id: 'test-org/field-app@2.14:test-admin', opened_at: { $type: date } }
+          count: 1
+    - expect: { hidden: notes.0.new_mark }
+    - expect: { visible: notes.1.new_mark }
+    # Mo Member's row for the same note is untouched, and no row was added.
+    - expect:
+        db:
+          collection: release-notes-recipients
+          match: { _id: 'test-org/field-app@2.15:test-member', opened_at: null }
+          count: 1
+    - expect: { db: { collection: release-notes-recipients, match: {}, count: 5 } }
+    # Signed in to another organisation, Ada sees the same three notes, all opened.
+    - as: admin-elsewhere
+    - goto: release-notes/view
+    # Compared field by field: in a browser released_at is a Date, which a whole-row equals misses.
+    - expect: { state: { path: notes.0._id, equals: test-org/field-app@2.15 } }
+    - expect: { state: { path: notes.1._id, equals: test-org/field-app@2.14 } }
+    - expect: { state: { path: notes.2._id, equals: test-org/field-app@2.13 } }
+    - expect: { state: { path: notes.3, equals: null } }
+    - expect: { state: { path: notes.0.new, equals: false } }
+    - expect: { state: { path: notes.1.new, equals: false } }
+    - expect: { state: { path: notes.2.new, equals: false } }
+    - expect: { hidden: notes.0.new_mark }

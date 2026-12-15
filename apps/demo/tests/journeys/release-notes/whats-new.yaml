@@ -1,0 +1,104 @@
+# What's new (release-notes/view): the notes announced to the signed-in person, the one shown
+# (urlQuery.note, else their newest) with its embeds, the New mark, the release email switch, and
+# the What's new launcher the unread count shows on other pages. The notes are in
+# tests/data/release-notes.yaml.
+- name: What's new lists the person's own notes, newest first, and shows the newest
+  pageId: release-notes/view
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  steps:
+    # Once each, newest first; Mo Member's 2.12 is not among them. 2.13 was opened before.
+    - expect:
+        state:
+          path: notes
+          equals:
+            - { _id: test-org/field-app@2.15, version: '2.15', title: 'Plan a week of jobs on one screen, and offline photos that never get lost', released_at: '2026-10-16T00:00:00.000Z', new: true }
+            - { _id: test-org/field-app@2.14, version: '2.14', title: 'Assign jobs in bulk, and search that finds addresses', released_at: '2026-10-02T00:00:00.000Z', new: true }
+            - { _id: test-org/field-app@2.13, version: '2.13', title: 'Photos on every job card, and a calmer home screen', released_at: '2026-09-11T00:00:00.000Z', new: false }
+    - expect: { text: { blockId: notes.0.version_label, contains: Version 2.15 } }
+    - expect: { text: { blockId: notes.0.date, contains: 16 October 2026 } }
+    - expect: { visible: notes.0.new_mark }
+    - expect: { visible: notes.1.new_mark }
+    - expect: { hidden: notes.2.new_mark }
+    - expect: { state: { path: note._id, equals: test-org/field-app@2.15 } }
+    - expect: { text: { blockId: note_title, contains: Plan a week of jobs on one screen } }
+
+# get_note rewrites each [[file:name]] embed on the server: a copied image to an <img> and a
+# copied video to a player, both on the public bucket (the test secret stands in for its name), and
+# an uncopied file or one not on the note to a placeholder line.
+- name: a note's embeds become an image, a video and placeholders
+  pageId: release-notes/view
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  steps:
+    - expect:
+        state:
+          path: note.body
+          equals: |-
+            ## New
+
+            ### Plan the week on one screen
+
+            The new **Week** view on Dispatch shows every technician's jobs for seven days.
+
+            <img src="https://test-secret-FILES_S3_BUCKET_PUB.s3.us-east-1.amazonaws.com/release-notes/test-org/field-app@2.15/week.png" alt="week.png">
+
+            <video controls preload="metadata" src="https://test-secret-FILES_S3_BUCKET_PUB.s3.us-east-1.amazonaws.com/release-notes/test-org/field-app@2.15/week.mp4"></video>
+
+            ### Photos upload on their own once you're back online
+
+            *offline.png is not available yet.*
+
+            *gone.png is not available yet.*
+
+# A note link opens that note; a note that doesn't exist, or one announced only to someone else,
+# falls back to the person's newest.
+- name: a note link opens that note, else the newest
+  pageId: release-notes/view
+  urlQuery: { note: { _case: note } }
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  cases:
+    - { name: an announced note, note: test-org/field-app@2.13, shown: test-org/field-app@2.13 }
+    - { name: an unknown note, note: test-org/field-app@9.99, shown: test-org/field-app@2.15 }
+    - { name: another person's note, note: test-org/field-app@2.12, shown: test-org/field-app@2.15 }
+  steps:
+    - expect: { state: { path: note._id, equals: { _case: shown } } }
+
+- name: someone with no notes sees the empty state and the switch
+  pageId: release-notes/view
+  data: release-notes
+  user: user-admin
+  tags: [release-notes]
+  steps:
+    - expect: { state: { path: note, equals: null } }
+    - expect: { visible: notes_empty_text }
+    - expect: { text: { blockId: notes_empty_text, contains: No release notes yet. } }
+    - expect: { hidden: note_card }
+    - expect: { visible: email_releases }
+
+# The launcher floats on every other page while a note is unread. Opening every note hides it.
+- name: the unread count drives the What's new launcher on other pages
+  pageId: home
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  steps:
+    - expect: { visible: whats_new_launcher }
+    - click: whats_new_launcher
+    - expect: { url: { contains: /release-notes/view } }
+    - expect: { hidden: whats_new_launcher }
+    # 2.15 opened on mount; the email link to 2.14, the last unread one, opens it too.
+    - goto: { pageId: release-notes/view, urlQuery: { note: test-org/field-app@2.14 } }
+    - expect: { state: { path: note._id, equals: test-org/field-app@2.14 } }
+    - expect:
+        db:
+          collection: release-notes-recipients
+          match: { user_id: test-admin, opened_at: null }
+          count: 0
+    - goto: home
+    - expect: { calls: { request: get_unread_release_notes_count, pageId: home, response: [] } }
+    - expect: { hidden: whats_new_launcher }
