@@ -1,0 +1,64 @@
+# Each organization reads its own records and nothing of the other's, under policy: tenant, where
+# no page or request authors an organization filter: the tenant wall merges the caller's
+# organization into every read. Who reaches which page is tests/access.yaml.
+- name: a page request answers nothing of another organization's record
+  data: org-scope
+  user: { _case: user }
+  tags: [org-scope, reads]
+  cases:
+    - name: activities/view get_activity as org-a
+      user: member
+      page: activities/view
+      request: get_activity
+      own: { _id: act-org-a }
+      answers_own: [{ _id: act-org-a, title: Org A planning note }]
+      other: { _id: act-org-b }
+      answers_other: []
+    - name: activities/view get_activity as org-b
+      user: member-b
+      page: activities/view
+      request: get_activity
+      own: { _id: act-org-b }
+      answers_own: [{ _id: act-org-b, title: Org B private note }]
+      other: { _id: act-org-a }
+      answers_other: []
+  steps:
+    _ref: tests/shared/org-scope/read.yaml
+
+# A list answers exactly the caller's organization's records: each organization holds one of
+# each, so a list of one is the wall at work.
+- name: a list answers only the caller's organization's records
+  data: org-scope
+  user: { _case: user }
+  tags: [org-scope, reads, files]
+  cases:
+    - name: files/list-files lot-1 as org-a
+      user: member
+      payload: { entity_type: lot, entity_id: lot-1 }
+      answers: [{ _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf }]
+    - name: files/list-files lot-1 as org-b
+      user: member-b
+      payload: { entity_type: lot, entity_id: lot-1 }
+      answers: [{ _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/other-org.pdf }]
+    - name: files/list-files on the files-demo page as org-a
+      user: member
+      payload: { entity_type: files-demo, entity_id: showcase }
+      answers: [{ file: { name: card-a.pdf } }]
+    - name: files/list-files on the files-demo page as org-b
+      user: member-b
+      payload: { entity_type: files-demo, entity_id: showcase }
+      answers: [{ file: { name: card-b.pdf } }]
+  steps:
+    - call: { endpoint: files/list-files, payload: { _case: payload } }
+    - expect: { calls: { endpoint: files/list-files, count: 1, response: { _case: answers } } }
+
+- name: the files-demo timeline lists only the caller's organization's events
+  pageId: files-demo
+  data: org-scope
+  user: { _case: user }
+  tags: [org-scope, reads, files]
+  cases:
+    - { name: as org-a, user: member, answers: [{ _id: event-a }] }
+    - { name: as org-b, user: member-b, answers: [{ _id: event-b }] }
+  steps:
+    - expect: { calls: { request: get-events, count: 1, response: { _case: answers } } }

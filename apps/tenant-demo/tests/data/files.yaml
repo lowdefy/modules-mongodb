@@ -1,0 +1,80 @@
+# The files module's records, for tests/journeys/files/ and the org-scope journeys, with both
+# organizations' rows side by side. Every record carries the seed's stamps, so a write shows as
+# another user's `updated` or `deleted`. The app's access check (api/files-access-check.yaml)
+# refuses every record whose id starts with "private-".
+#
+# lot/lot-1, keys from before keys carried the organization, as an upgraded app's are:
+#   lot/20240101_000000000/<uuid>/old.pdf        org-a
+#   lot/20240101_000000000/<uuid>/other-org.pdf  org-b
+#   lot/20240101_000000000/<uuid>/private.pdf    org-a, record private-1 (the access check refuses it)
+#   org-a/files/lot/lot-1/.../gone.pdf           org-a, soft-deleted
+# files-demo/showcase, the record the files-demo page shows, one file and one event per org:
+#   org-a/files/files-demo/showcase/.../card-a.pdf   event-a "Contract signed"
+#   org-b/files/files-demo/showcase/.../card-b.pdf   event-b "Other organization's contract"
+extends: [base]
+fixtures:
+  files/files-collection:
+    - _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf
+      organization_id: org-a
+      collection: lot
+      doc_id: lot-1
+      file: { key: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf, name: old.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+      updated: *seed_stamp
+    - _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/other-org.pdf
+      organization_id: org-b
+      collection: lot
+      doc_id: lot-1
+      file: { key: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/other-org.pdf, name: other-org.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/private.pdf
+      organization_id: org-a
+      collection: lot
+      doc_id: private-1
+      file: { key: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/private.pdf, name: private.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/gone.pdf
+      organization_id: org-a
+      collection: lot
+      doc_id: lot-1
+      file: { key: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/gone.pdf, name: gone.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: *seed_stamp
+      updated: *seed_stamp
+      deleted: *seed_stamp
+    - _id: org-a/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-a.pdf
+      organization_id: org-a
+      collection: files-demo
+      doc_id: showcase
+      file: { key: org-a/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-a.pdf, name: card-a.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: org-b/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-b.pdf
+      organization_id: org-b
+      collection: files-demo
+      doc_id: showcase
+      file: { key: org-b/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-b.pdf, name: card-b.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: *seed_stamp
+      updated: *seed_stamp
+  events/events-collection:
+    - _id: event-a
+      organization_id: org-a
+      type: upload-file
+      entity_type: files-demo
+      entity_id: showcase
+      date: { '~d': '2026-01-01T08:00:00.000Z' }
+      created: *seed_stamp
+      tenant-demo: { title: Contract signed }
+      files:
+        - { key: org-a/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-a.pdf, name: card-a.pdf }
+    - _id: event-b
+      organization_id: org-b
+      type: upload-file
+      entity_type: files-demo
+      entity_id: showcase
+      date: { '~d': '2026-01-01T08:00:00.000Z' }
+      created: *seed_stamp
+      tenant-demo: { title: Other organization's contract }
+      files:
+        - { key: org-b/files/files-demo/showcase/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/card-b.pdf, name: card-b.pdf }

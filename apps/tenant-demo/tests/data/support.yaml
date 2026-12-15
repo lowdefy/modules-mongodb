@@ -1,0 +1,6 @@
+# The support module's callers, for tests/journeys/support/: the base people, and a signed-in user
+# with no organization, who can still report.
+#   no-org  Nia Noorg, no organization, app roles [user]
+extends: [base]
+users:
+  no-org: { id: test-no-org, name: Nia Noorg, email: nia.noorg@example.test, organization_id: null, roles: [user], profile: { given_name: Nia, family_name: Noorg, name: Nia Noorg, profile_created: true } }

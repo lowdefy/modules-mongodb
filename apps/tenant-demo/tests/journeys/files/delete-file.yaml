@@ -1,0 +1,31 @@
+# The files module's delete-file endpoint, called as the file components call it. Refusals for
+# another organization's record are in tests/journeys/org-scope/refusals.yaml.
+- name: delete-file soft-deletes the caller's record and logs it
+  data: files
+  user: member
+  tags: [files]
+  steps:
+    - call:
+        endpoint: files/delete-file
+        payload: { file_id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf }
+    - expect: { status: 200 }
+    - expect: { calls: { endpoint: files/delete-file, count: 1, response: { success: true } } }
+    - expect:
+        db:
+          collection: files
+          match:
+            _id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf
+            deleted.user.id: test-member
+            updated.user.id: test-member
+            created.user.id: test-seed
+          count: 1
+    # Only that record changed.
+    - expect: { db: { collection: files, match: { deleted.timestamp: { $exists: true } }, count: 2 } }
+    - expect:
+        db:
+          collection: log-events
+          match:
+            type: delete-file
+            organization_id: org-a
+            metadata.file_id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf
+          count: 1

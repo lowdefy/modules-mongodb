@@ -1,0 +1,29 @@
+# Notification attachments open only for the signed-in recipient. An emailed link opens the
+# protected file-download page, which forwards the browser to the notifications module's file
+# link endpoint, /api/endpoints/notifications/file/<notification_id>/<index>. That endpoint finds
+# the notification through requests/match-recipient.yaml, the rule the inbox reads with, so the
+# inbox's get_selected_notification shows whom an attachment link opens for. A journey cannot
+# open a link endpoint itself; the endpoint's path parsing is modules/notifications/api/file.test.js.
+- name: a notification opens for its recipient only
+  data: notifications
+  user: { _case: user }
+  tags: [notifications]
+  cases:
+    - name: the recipient
+      user: member
+      own: notification-1
+      other: notification-other
+    # Named only by contact_id, as records written before user_id was stored.
+    - name: the recipient by contact_id alone
+      user: member
+      own: notification-contact-only
+      other: notification-other
+    - name: another member of the organization
+      user: admin
+      own: notification-other
+      other: notification-1
+  steps:
+    - request: { pageId: notifications/all, requestId: get_selected_notification, payload: { _id: { _case: own }, app_name: tenant-demo } }
+    - expect: { calls: { pageId: notifications/all, request: get_selected_notification, response: [{ _id: { _case: own } }] } }
+    - request: { pageId: notifications/all, requestId: get_selected_notification, payload: { _id: { _case: other }, app_name: tenant-demo } }
+    - expect: { calls: { pageId: notifications/all, request: get_selected_notification, response: [] } }

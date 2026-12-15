@@ -1,0 +1,30 @@
+# upload-policy signs a POST policy for one upload. Under a data set the signing is sunk, so the
+# journey checks what the module asks S3 to sign: the type, the size cap and the uploader. The
+# minted key holds the time and a random id, which a journey can't match: save-file's check of
+# a key's shape, which refuses any key not under the caller's organization and record, is
+# tests/journeys/org-scope/refusals.yaml and modules/files/api/parts/checks.test.js.
+- name: upload-policy signs a policy capped at the size limit for the declared type
+  data: files
+  user: member
+  tags: [files]
+  stubs:
+    - connectionType: AwsS3Bucket
+      requestType: AwsS3PresignedPostPolicy
+      endpoint: files/upload-policy
+      answer: { url: https://test-bucket.example.test, fields: { key: signed } }
+  steps:
+    - call:
+        endpoint: files/upload-policy
+        payload: { entity_type: lot, entity_id: lot-1, file: { name: a/b.pdf, type: application/pdf, size: 1000 } }
+    - expect: { status: 200 }
+    - expect: { calls: { endpoint: files/upload-policy, count: 1, response: { url: https://test-bucket.example.test } } }
+    - expect:
+        sunk:
+          requestType: AwsS3PresignedPostPolicy
+          count: 1
+          match:
+            fields: { Content-Type: application/pdf, x-amz-meta-uploaded-by-id: test-member, x-amz-meta-uploaded-by-name: Mo Member }
+            conditions:
+              - [content-length-range, 1, 26214400]
+              - [starts-with, $x-amz-meta-uploaded-by-id, '']
+              - [starts-with, $x-amz-meta-uploaded-by-name, '']

@@ -1,11 +1,10 @@
 # Every download block, on a page whose own config uses no CallAPI action and
-# no _event operator: the blocks render plain links and need neither, which
-# e2e/files/download-blocks.spec.js proves by loading this page directly.
+# no _event operator: the blocks render plain links and need neither.
 #
 # The files are written into the page, as a page holding a file's key would
 # have them: the endpoint, not the page, decides what is signed. Each key is
-# the files module record a test seeds, except not-a-record.pdf, which no
-# record holds, so the file link answers 404 for it.
+# a files module record that tests/data/files.yaml seeds, except
+# not-a-record.pdf, which no record holds, so the file link answers 404 for it.
 id: file-downloads
 type: Box
 layout:

@@ -133,9 +133,10 @@ async function StartWorkflow(lowdefyContext) {
       tenant: context.tenant,
     });
     if (!parent) {
-      throw new WorkflowEngineError("StartWorkflow: parent action not found", {
-        code: "action_not_found",
-      });
+      throw new WorkflowEngineError(
+        `Parent action "${params.parent_action_id}" was not found.`,
+        { code: "action_not_found", refusal: true },
+      );
     }
     if (parent.kind !== "tracker") {
       throw new WorkflowEngineError(
