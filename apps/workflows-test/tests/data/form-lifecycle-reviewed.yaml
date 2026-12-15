@@ -1,0 +1,100 @@
+# form-lifecycle with its two actions at different stages, as the overview's card chrome is
+# checked: reviewed-form done with its summary and notes in the form data, and optional-form
+# with changes required. Replaces the workflow and both actions of the form-lifecycle data set.
+extends: [form-lifecycle]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-form-lifecycle
+      workflow_type: form-lifecycle
+      title: Form lifecycle
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-form-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data:
+        reviewed-form: { summary: Installed and commissioned on site, notes: Customer signed off. Spares left with the site manager. }
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-reviewed-form
+      workflow_id: test-wf-form-lifecycle
+      type: reviewed-form
+      kind: form
+      key: null
+      action_group: lifecycle
+      status:
+        - stage: done
+          event_id: test-ev-approve-reviewed-form
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-form-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true, review: true } }
+      workflow_type: form-lifecycle
+      group_index: 0
+      decl_index: 0
+      title: Reviewed Form
+      test:
+        message: Approved and complete.
+        links:
+          view:
+            pageId: workflows/form-lifecycle-reviewed-form-view
+            urlQuery: { action_id: test-reviewed-form }
+          edit:
+            pageId: workflows/form-lifecycle-reviewed-form-edit
+            urlQuery: { action_id: test-reviewed-form }
+          review: null
+          error: null
+    - _id: test-optional-form
+      workflow_id: test-wf-form-lifecycle
+      type: optional-form
+      kind: form
+      key: null
+      action_group: lifecycle
+      status:
+        - stage: changes-required
+          event_id: test-ev-changes-optional-form
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-form-lifecycle
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: form-lifecycle
+      group_index: 0
+      decl_index: 1
+      title: Optional Form
+      test:
+        message: Optional — complete or mark not required.
+        links:
+          view:
+            pageId: workflows/form-lifecycle-optional-form-view
+            urlQuery: { action_id: test-optional-form }
+          edit:
+            pageId: workflows/form-lifecycle-optional-form-edit
+            urlQuery: { action_id: test-optional-form }
+          review: null
+          error: null

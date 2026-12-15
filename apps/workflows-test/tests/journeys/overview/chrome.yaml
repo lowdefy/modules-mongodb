@@ -1,0 +1,25 @@
+# The workflow overview's title bar names the entity and links to it, each action card carries
+# its status, and an expanded card shows the form data the action stored.
+#
+# The card colours and body padding the spec read are not covered: a journey can't read
+# computed CSS. Nor is the entity link's href: a journey reads no attributes.
+- name: the overview names and links the entity, and its cards carry status and stored data
+  description: >-
+    reviewed-form is done with its summary stored and optional-form has changes required. The
+    overview reads the thing's name and link for its title bar, each card's status, and the
+    expanded done card shows the stored form data, whose summary the overview holds.
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-form-lifecycle }
+  data: form-lifecycle-reviewed
+  user: admin
+  timeout: 15000
+  tags: [workflows, overview]
+  steps:
+    - expect: { state: { path: workflow.entity_link, equals: { pageId: thing-view, urlQuery: { _id: test-thing }, title: Thing, name: Base Thing, list_page_id: null, list_title: null } } }
+    - expect: { state: { path: workflow.entity.id, equals: test-thing } }
+    - expect: { state: { path: groups_list.0.actions.0.status, equals: done } }
+    - expect: { state: { path: groups_list.0.actions.1.status, equals: changes-required } }
+    - expect: { hidden: groups_list.0.actions.0.body_dataview }
+    - click: collapse_all_toggle
+    - expect: { visible: groups_list.0.actions.0.body_dataview }
+    - expect: { state: { path: workflow.form_data.reviewed-form.summary, equals: Installed and commissioned on site } }
