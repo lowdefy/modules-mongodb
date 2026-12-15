@@ -57,9 +57,12 @@ notice:
   _if:
     test:
       # The switch lives on the assistant page; the panel on home reads the same var and has
-      # none, where the key resolving to undefined is the answer rather than a mistake.
-      _state: demo_assistant_paused
-      ~ignoreBuildChecks: true
+      # none. `_if` refuses a test that is not a boolean, so the missing key is compared, not
+      # passed as it is.
+      _eq:
+        - _state: demo_assistant_paused
+          ~ignoreBuildChecks: true
+        - true
     then:
       type: warning
       message: The assistant is paused

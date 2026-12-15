@@ -1,0 +1,120 @@
+# Personal information that gets past the browser's guard is masked by every endpoint that stores
+# chat text, since each can be called directly, outside the agent and its redact. Each number
+# becomes one [removed], with no digits left beside it.
+- name: save-thread stores masked messages and a masked title
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant, personal-information]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-mask-save
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: my ID is 80010150090 }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: call +27-82-123-4567 or 082 123 4567 890 }] }
+          known_ids: [q1, a1]
+          title: my ID is 80010150090
+          scope: demo
+          tag: null
+    - expect: { calls: { endpoint: ai-assistant/save-thread, response: { saved: true } } }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-mask-save }
+          equals:
+            - title: my ID is [removed]
+              messages:
+                - { id: q1, parts: [{ type: text, text: 'my ID is [removed]' }] }
+                - { id: a1, parts: [{ type: text, text: 'call [removed] or [removed]' }] }
+
+- name: save-thread-on-finish stores the reply masked
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant, personal-information]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-mask-hook
+          messages: [{ id: q1, role: user, parts: [{ type: text, text: my ID is 80010150090 }] }]
+          known_ids: [q1]
+          title: Stored title
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          conversationId: test-mask-hook
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: my ID is 80010150090 }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: call +27-82-123-4567 or 082 123 4567 890 }] }
+          steps: []
+          toolResults: []
+          finishReason: stop
+    - expect: { calls: { endpoint: ai-assistant/save-thread-on-finish, response: { saved: true } } }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-mask-hook }
+          equals:
+            - messages:
+                - { id: q1, parts: [{ type: text, text: 'my ID is [removed]' }] }
+                - { id: a1, parts: [{ type: text, text: 'call [removed] or [removed]' }] }
+
+- name: rename-thread stores and returns a masked title
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant, personal-information]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-mask-rename
+          messages: [{ id: q1, role: user, parts: [{ type: text, text: hello }] }]
+          known_ids: [q1]
+          title: Stored title
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    - call:
+        endpoint: ai-assistant/rename-thread
+        payload: { conversationId: test-mask-rename, title: call +27-82-123-4567 or 082 123 4567 890 }
+    - expect: { calls: { endpoint: ai-assistant/rename-thread, response: { title: 'call [removed] or [removed]' } } }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-mask-rename }
+          equals: [{ title: 'call [removed] or [removed]' }]
+
+- name: a file part passes through unmasked
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant, personal-information]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-mask-file
+          messages:
+            - id: q1
+              role: user
+              parts:
+                - { type: file, mediaType: image/png, filename: 80010150090.png, url: 'https://files.example.test/80010150090.png' }
+                - { type: text, text: my ID is 80010150090 }
+          known_ids: [q1]
+          title: Stored title
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-mask-file }
+          equals:
+            - messages:
+                - id: q1
+                  parts:
+                    - { type: file, mediaType: image/png, filename: 80010150090.png, url: 'https://files.example.test/80010150090.png' }
+                    - { type: text, text: 'my ID is [removed]' }

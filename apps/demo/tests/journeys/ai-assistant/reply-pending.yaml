@@ -1,0 +1,37 @@
+# Runs in a browser: the docked panel opens from the FloatingPanel launcher, whose click a headless
+# run can't drive. A data set can't run the agent, so the reply that finishes after the person left
+# the page is the onFinish hook's call, made as Lowdefy makes it.
+- name: the panel says a thread is still waiting for its reply, and Check again loads it
+  data: ai-assistant
+  user: user-admin
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-pending } }
+    - expect: { visible: ai_panel_reply_pending }
+    - expect: { text: { blockId: ai_panel_reply_pending, contains: The assistant is still replying. } }
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          conversationId: test-thread-pending
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+          steps: []
+          toolResults: []
+          finishReason: stop
+          isAborted: false
+          pageId: home
+          userId: test-user-admin
+    - expect: { status: 200 }
+    - click: ai_panel_reply_pending_check_again
+    - expect: { visible: { blockId: ai_panel, containing: "Layout, events, files and a dozen more." } }
+    - expect: { hidden: ai_panel_reply_pending }
+    # The panel's composer carries the module's default privacy note.
+    - expect:
+        text:
+          blockId: ai_panel_composer_note
+          contains: Chats are processed by an AI service and kept for 90 days.
+    - click: { blockId: ai_panel, containing: Close panel }
+    - expect: { visible: { containing: Open assistant } }

@@ -1,0 +1,118 @@
+# A reply the agent finishes after the person has left the page reaches the thread through the
+# agent's onFinish hook, save-thread-on-finish, which Lowdefy calls on the server once the stream
+# ends, with the whole finish payload. The browser's own saves must then keep that reply,
+# whichever lands first. A data set can't run the agent, so these call the hook as Lowdefy does.
+- name: the onFinish hook adds the reply to the thread saved on send
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/finish-payload.yaml
+    - expect: { status: 200 }
+    - expect: { calls: { endpoint: ai-assistant/save-thread-on-finish, response: { saved: true } } }
+    # Title, scope and tags stay the browser's.
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-question }
+          equals:
+            - title: Stored title
+              scope: demo
+              tags: []
+              messages: [{ id: q1 }, { id: a1, role: assistant }]
+
+- name: the onFinish hook writes nothing to a thread that is not stored, or is another user's
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant]
+  cases:
+    - { name: no such thread, conversationId: test-thread-unknown, stored: [] }
+    - { name: another user's thread, conversationId: test-thread-other-user, stored: [{ messages: [{ id: q1 }] }] }
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          conversationId: { _case: conversationId }
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+          steps: []
+          toolResults: []
+          finishReason: stop
+          isAborted: false
+          pageId: home
+          userId: test-admin
+    - expect: { calls: { endpoint: ai-assistant/save-thread-on-finish, response: { saved: false } } }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: { _case: conversationId } }
+          equals: { _case: stored }
+
+# A chat that sends its next question before it has seen the hook's reply sends a history without
+# it. save-thread merges by id, so the reply stays between the two questions in either order.
+- name: a send from a chat that never received the hook's reply keeps it, the hook landing first
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/finish-payload.yaml
+    - expect: { status: 200 }
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          _ref: tests/shared/ai-assistant/second-question.yaml
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-question }
+          equals: [{ messages: [{ id: q1 }, { id: a1 }, { id: q2 }] }]
+
+- name: a send from a chat that never received the hook's reply keeps it, the send landing first
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          _ref: tests/shared/ai-assistant/second-question.yaml
+    - expect: { status: 200 }
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/finish-payload.yaml
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-question }
+          equals: [{ messages: [{ id: q1 }, { id: a1 }, { id: q2 }] }]
+
+- name: a message deleted in the chat is dropped from the stored thread
+  description: The chat knew m2 and sends without it, so save-thread drops it rather than merging it back.
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-thread-healthy
+          messages: [{ id: m1, role: user, parts: [{ type: text, text: How do threads work? }] }]
+          known_ids: [m1, m2]
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-healthy }
+          equals: [{ messages: [{ id: m1 }] }]
