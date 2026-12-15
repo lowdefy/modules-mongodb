@@ -1,0 +1,18 @@
+# base plus two open deals of demo, for tests/journeys/deals/. The second deal is newer, so the
+# deals list puts it first: opening the first by its _id shows the URL decides the selection.
+# Made-up ids only.
+extends: [base]
+fixtures:
+  deals/deals-collection:
+    - _id: test-deal-seeded
+      name: Seeded QA Deal
+      status: [{ stage: prospecting, created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } } }]
+      outcome: null
+      created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+    - _id: test-deal-newer
+      name: Newer QA Deal
+      status: [{ stage: prospecting, created: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } } }]
+      outcome: null
+      created: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: { timestamp: { '~d': '2026-02-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }

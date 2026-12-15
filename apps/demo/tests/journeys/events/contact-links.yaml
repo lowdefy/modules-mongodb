@@ -1,0 +1,17 @@
+# The history on a contact's page links the actor's avatar and timestamp, and each @mention in a
+# note, to that contact's page. The links are drawn by the EventsTimeline plugin block, which a
+# headless run doesn't stand in for, so these run in the browser: lowdefy test --thorough.
+# The avatar link is the same ContactLink the timestamp uses, so the timestamp stands for both.
+- name: a history note links its timestamp and its mention to the contacts' pages
+  pageId: contacts/view
+  urlQuery: { _id: test-events-contact }
+  data: events-contact-links
+  user: member
+  tags: [events, contacts]
+  timeout: 15000
+  steps:
+    - click: { blockId: events_timeline_list, containing: '@Mia' }
+    - expect: { url: { contains: /contacts/view?_id=test-events-mentioned } }
+    - back: true
+    - click: { blockId: events_timeline_list, text: just now }
+    - expect: { url: { contains: /contacts/view?_id=test-events-actor } }

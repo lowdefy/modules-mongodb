@@ -1,0 +1,10 @@
+# The deals workspace opens on the deal its URL names, not on the first deal of its list.
+- name: the deals workspace opens the deal its URL names
+  pageId: deals/view
+  urlQuery: { _id: test-deal-seeded }
+  data: deals
+  user: admin
+  tags: [deals]
+  steps:
+    - expect: { state: { path: selected_deal_id, equals: test-deal-seeded } }
+    - expect: { calls: { request: get_selected_deal, count: 1, response: [{ _id: test-deal-seeded, name: Seeded QA Deal }] } }

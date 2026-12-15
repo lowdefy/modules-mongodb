@@ -38,15 +38,13 @@ e2e/
   fixtures.js           # Test fixtures (ldf helper, mdb if enabled)
   playwright.config.js  # Playwright configuration
   mocks.yaml            # Static request mocks
-  example.spec.js       # Example test file - start here!
-  mongodb.spec.js       # MongoDB test examples (if enabled)
   .env.e2e              # Environment variables template
   .env.e2e.local        # Your local env vars (gitignored)
 ```
 
 ## Writing Tests
 
-See `example.spec.js` for working examples you can copy and modify.
+Write new tests as Lowdefy journeys in `apps/demo/tests/` (see "Testing" in the repository's AGENTS.md). The specs here are being ported to journeys.
 
 ### Basic Test Structure
 
@@ -283,7 +281,7 @@ api: []
 
 ## MongoDB Testing
 
-If MongoDB support is enabled, use the `mdb` fixture. See `mongodb.spec.js` for examples.
+If MongoDB support is enabled, use the `mdb` fixture.
 
 ```javascript
 test("database operations", async ({ ldf, mdb }) => {
