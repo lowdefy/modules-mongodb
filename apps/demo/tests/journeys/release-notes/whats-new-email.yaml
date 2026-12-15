@@ -1,0 +1,32 @@
+# Runs in a browser: a headless run can't toggle a Switch (a click lands on the control inside
+# it, and fill types only into text inputs), and the page opened from the email footer's link
+# scrolls to the switch (ScrollTo).
+#
+# The release email switch writes the person's choice to their own release-notes-preferences row,
+# and the page reads it back. No one starts with a row (tests/data/release-notes.yaml), so email
+# is on.
+- name: the email switch persists the person's choice
+  pageId: release-notes/view
+  # The email footer's link, which scrolls to the switch.
+  urlQuery: { section: email }
+  data: release-notes
+  user: admin
+  tags: [release-notes]
+  steps:
+    # No preferences row: email is on.
+    - expect: { state: { path: email_releases, equals: true } }
+    - click: email_releases
+    - expect:
+        db:
+          collection: release-notes-preferences
+          match: { _id: test-admin, email: false, updated.timestamp: { $type: date }, updated.user.id: test-admin }
+          count: 1
+    - goto: release-notes/view
+    - expect: { state: { path: email_releases, equals: false } }
+    - click: email_releases
+    - expect:
+        db:
+          collection: release-notes-preferences
+          match: { _id: test-admin, email: true }
+          count: 1
+    - expect: { db: { collection: release-notes-preferences, match: {}, count: 1 } }

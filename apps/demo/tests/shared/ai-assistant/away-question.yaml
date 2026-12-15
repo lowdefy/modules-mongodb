@@ -1,0 +1,10 @@
+# The embedded chat's save on sending a question to member's stored thread, test-thread-stored.
+conversationId: test-thread-stored
+messages:
+  - { id: stored-q1, role: user, parts: [{ type: text, text: A stored question }] }
+  - { id: stored-a1, role: assistant, parts: [{ type: text, text: A stored answer }] }
+  - { id: away-q1, role: user, parts: [{ type: text, text: Question on the embedded page }] }
+known_ids: [stored-q1, stored-a1, away-q1]
+title: Stored chat
+scope: demo
+tag: null

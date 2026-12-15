@@ -1,0 +1,49 @@
+# The files module's components on the files-demo page list their record's files through
+# list-files, and delete-file soft-deletes one. The files are in tests/data/files.yaml.
+#
+# A file's link opens the file link endpoint (files/file), whose redirect and refusals the
+# tenant-demo app's file-link journeys prove.
+- name: file-manager and file-list each list their own record's files
+  pageId: files-demo
+  data: files
+  user: admin
+  tags: [files]
+  steps:
+    # The file-manager's record, newest first; card.pdf belongs to the file-card's record.
+    - expect: { state: { path: demo_file_manager_files.0._id, equals: test-file-beta } }
+    - expect: { state: { path: demo_file_manager_files.1._id, equals: test-file-alpha } }
+    - expect: { state: { path: demo_file_manager_files.2, equals: null } }
+    # The file-list shares the file-card's record.
+    - expect: { state: { path: demo_file_list_items.0._id, equals: test-file-card } }
+    - expect: { state: { path: demo_file_list_items.1, equals: null } }
+
+# The file-manager's remove button calls delete-file with the row's record id, then lists again.
+# The button is an unlabelled icon inside the FileManager plugin block, which no journey step can
+# target, so this calls the endpoint as the block does.
+- name: delete-file soft-deletes the file, and the record lists without it
+  data: files
+  user: admin
+  tags: [files]
+  steps:
+    - call: { endpoint: files/delete-file, payload: { file_id: test-file-beta } }
+    - expect: { calls: { endpoint: files/delete-file, response: { success: true } } }
+    - expect:
+        db:
+          collection: files
+          match:
+            _id: test-file-beta
+            deleted.timestamp: { $type: date }
+            deleted.user.id: test-admin
+            updated.timestamp: { $gt: { '~d': '2024-01-02T00:00:00.000Z' } }
+          count: 1
+    - expect: { db: { collection: files, match: { deleted: { $exists: true } }, count: 1 } }
+    - expect:
+        db:
+          collection: log-events
+          match: { type: delete-file, metadata.file_id: test-file-beta }
+          count: 1
+    - call: { endpoint: files/list-files, payload: { entity_type: files-demo, entity_id: showcase-manager } }
+    - expect: { calls: { endpoint: files/list-files, response: [{ _id: test-file-alpha }] } }
+    # A second delete finds no live record.
+    - call: { endpoint: files/delete-file, payload: { file_id: test-file-beta } }
+    - expect: { error: This file was not found. It may have been deleted. }

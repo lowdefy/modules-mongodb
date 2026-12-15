@@ -1,0 +1,23 @@
+# Runs in a browser: "Take a snapshot" calls the SupportContext block's snapshot method, which
+# reads the browser's details and the tab's recent errors, and a headless run has no stand-in for
+# it.
+#
+# With ?support_demo_error=1 the page logs an error in its onInit, before any block has rendered;
+# the snapshot still carries it, first. Later entries are not checked: on the dev server, where
+# browser journeys run, React's development build logs warnings through console.error (the page's
+# MultipleSelector logs an antd deprecation warning), and the recorder keeps those too.
+#
+# The snapshot's browser details, the last-20 limit, uncaught errors and unhandled rejections are
+# unit-tested in plugins/modules-mongodb-plugins/src/blocks/SupportContext/buildSnapshot.test.js
+# and recorder.test.js.
+- name: a snapshot keeps an error logged in the page's onInit
+  pageId: user-components-demo
+  urlQuery: { support_demo_error: "1" }
+  data: base
+  user: member
+  tags: [plugins]
+  steps:
+    - expect: { state: { path: support_context, equals: null } }
+    - click: support_context_snapshot
+    - expect: { state: { path: support_context.errors.0.kind, equals: console } }
+    - expect: { state: { path: support_context.errors.0.message, equals: "SupportContext demo: logged from onInit" } }

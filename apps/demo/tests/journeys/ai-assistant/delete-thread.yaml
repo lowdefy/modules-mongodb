@@ -1,0 +1,105 @@
+# Deleting a thread removes its text at once and keeps it removed. A delete made while a reply is
+# still streaming is normal, and the reply's saves (the agent's onFinish hook and the browser's own
+# save on completion) land after it, so every writer skips a deleted thread.
+#
+# docs/ai-assistant/index.md tells apps to declare a TTL index on `created`. MongoDB expires only
+# a date, so the first journey checks save-thread stores `created` as one; the index itself is
+# the app's, and MongoDB's to apply.
+- name: a deleted thread loads as nothing and keeps no text
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant]
+  steps:
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-del-thread
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+          known_ids: [q1, a1]
+          title: What modules are in this repo?
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-del-thread, created: { $type: date } }
+          count: 1
+    - call: { endpoint: ai-assistant/delete-thread, payload: { conversationId: test-del-thread } }
+    - expect: { calls: { endpoint: ai-assistant/delete-thread, response: { conversationId: test-del-thread, deleted: true } } }
+    - call: { endpoint: ai-assistant/get-thread, payload: { conversationId: test-del-thread } }
+    - expect: { calls: { endpoint: ai-assistant/get-thread, response: { messages: [] } } }
+    # The writer has no other thread, so there is nothing to resume.
+    - call: { endpoint: ai-assistant/get-active-thread, payload: { scope: demo } }
+    - expect: { calls: { endpoint: ai-assistant/get-active-thread, response: { conversationId: null } } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            conversationId: test-del-thread
+            deleted.timestamp: { $type: date }
+            deleted.user.id: test-writer
+            messages: { $exists: false }
+            title: { $exists: false }
+            created: { $type: date }
+          count: 1
+
+- name: a reply that finishes after the delete writes nothing back
+  data: ai-assistant
+  user: writer
+  tags: [ai-assistant]
+  steps:
+    # Sent: the browser stores the question, and the reply starts streaming.
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-del-stream
+          messages: [{ id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }]
+          known_ids: [q1]
+          title: What modules are in this repo?
+          scope: demo
+          tag: null
+    - expect: { status: 200 }
+    # Deleted while it streams, from the thread list or another tab.
+    - call: { endpoint: ai-assistant/delete-thread, payload: { conversationId: test-del-stream } }
+    - expect: { status: 200 }
+    # The agent finishes: its onFinish hook, then the browser's save on completion.
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          conversationId: test-del-stream
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+          steps: []
+          toolResults: []
+          finishReason: stop
+          isAborted: false
+          pageId: home
+          userId: test-writer
+          usage: { inputTokens: 10, outputTokens: 12 }
+    - expect: { calls: { endpoint: ai-assistant/save-thread-on-finish, response: { saved: false } } }
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          conversationId: test-del-stream
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+          known_ids: [q1, a1]
+          title: What modules are in this repo?
+          scope: demo
+          tag: null
+    - expect: { calls: { endpoint: ai-assistant/save-thread, response: { saved: false } } }
+    - expect: { db: { collection: conversations, match: { conversationId: test-del-stream }, count: 1 } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            conversationId: test-del-stream
+            deleted.timestamp: { $type: date }
+            messages: { $exists: false }
+            title: { $exists: false }
+          count: 1

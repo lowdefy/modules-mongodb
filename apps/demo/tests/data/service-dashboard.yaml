@@ -1,0 +1,8 @@
+# base plus the two app users the stubbed service report names as top users, for
+# tests/journeys/service-dashboard/. Pelican's report also names test-top-gone, a user id this
+# app does not hold, which the page shows as "Unknown user". Made-up ids only.
+extends: [base]
+fixtures:
+  user-account/users:
+    - { _id: test-top-1, name: Tess Topuser, email: tess.topuser@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-top-2, name: Theo Topuser, email: theo.topuser@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }

@@ -1,0 +1,10 @@
+# The browser's save on sending a second question to test-thread-question, from a chat that never
+# received the reply to the first.
+conversationId: test-thread-question
+messages:
+  - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+  - { id: q2, role: user, parts: [{ type: text, text: Which one should I open first? }] }
+known_ids: [q1, q2]
+title: Stored title
+scope: demo
+tag: null

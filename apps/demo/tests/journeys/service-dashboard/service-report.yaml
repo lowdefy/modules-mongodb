@@ -1,0 +1,107 @@
+# The service-report endpoint against a stubbed Pelican. Under a data set the support module's
+# AxiosHttp request to Pelican (get_service_report) is sunk: a stub gives Pelican's answer, and
+# `sunk` shows what was asked of it.
+#
+# Who reaches the endpoint is the access table (tests/access.yaml, service-dashboard/service-report):
+# a user holding none of the module's roles is refused before the routine runs, so Pelican is never
+# called.
+#
+# Not asserted here, with the reason:
+# - The support key in the Authorization header. It is set on the support_pelican connection, and
+#   `sunk` records a request's own properties only, never its connection's, which hold credentials.
+# - The exact `from` and `to` sent, and that a calendar period starts on the 1st. They come from
+#   today's date, which a journey can't set; api/service-report.test.js pins them with a fixed clock.
+# - That a failed answer carries nothing of Pelican's error. `calls` matches a response partially,
+#   so it can't show a key is absent; the failure branch returns its own { ok, message } literal.
+- name: the endpoint asks Pelican for the period with top users, and names them
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        _ref: tests/shared/service-dashboard/report.yaml
+  steps:
+    - call: { endpoint: service-dashboard/service-report, payload: { period: last_month } }
+    - expect: { status: 200 }
+    - expect:
+        sunk:
+          connectionType: AxiosHttp
+          requestId: get_service_report
+          count: 1
+          match: { url: /api/endpoints/service-report, data: { top_users: true } }
+    - expect:
+        calls:
+          endpoint: service-dashboard/service-report
+          response:
+            ok: true
+            range: { period: last_month }
+            tabs:
+              - { key: '0', title: Orders · orders.example.test }
+              - { key: '1', title: Help · help.example.test }
+            apps:
+              - id: app-orders
+                cards:
+                  availability: { value: 99.93%, tone: success }
+                  incidents: { value: '2', sub: '30 min down, 45 min degraded' }
+                incidents:
+                  - { kind: Down, duration: 30 min, seen: 6 health checks failed; 41% of requests failed }
+                  - { kind: Degraded, duration: 45 min, seen: Response time over 8 s (p95 11.2 s) }
+                top_users:
+                  - { user_id: test-top-1, name: Tess Topuser, active_days: 19 }
+                  - { user_id: test-top-2, name: Theo Topuser, active_days: 18 }
+                  - { user_id: test-top-gone, name: Unknown user, active_days: 4 }
+              - id: app-help
+                top_users: []
+
+# Anything but a 2xx with a list of apps is Pelican not answering with a report. The endpoint
+# answers its own retry message as data, so the page shows it, and never Pelican's error.
+- name: Pelican answering without a report gives the retry message
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer: { _case: answer }
+  cases:
+    - name: a 400 app_not_in_report
+      answer: { status: 400, data: { error: { code: app_not_in_report, message: "Not in this app's report: app-x." } } }
+    - name: a 400 invalid_request range
+      answer: { status: 400, data: { error: { code: invalid_request, message: "to: must be at most 400 days after from." } } }
+    - name: a 401
+      answer: { status: 401, data: { error: { code: unauthorized, message: Bad key. } } }
+    - name: a 500
+      answer: { status: 500, data: { error: { code: internal, message: Stack trace at line 3 } } }
+    - name: a 503 with an empty body
+      answer: { status: 503, data: {} }
+    - name: a body without apps
+      answer: { status: 200, data: { reports: [] } }
+  steps:
+    - call: { endpoint: service-dashboard/service-report, payload: {} }
+    - expect: { status: 200 }
+    - expect:
+        calls:
+          endpoint: service-dashboard/service-report
+          response: { ok: false, message: "Service status can't be loaded right now. Try again in a few minutes." }
+
+- name: Pelican not answering at all gives the retry message
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      fail: socket hang up
+  steps:
+    - call: { endpoint: service-dashboard/service-report, payload: {} }
+    - expect: { status: 200 }
+    - expect:
+        calls:
+          endpoint: service-dashboard/service-report
+          response: { ok: false, message: "Service status can't be loaded right now. Try again in a few minutes." }

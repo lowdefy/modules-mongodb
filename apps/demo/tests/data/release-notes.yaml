@@ -1,0 +1,54 @@
+# Release notes announced to Ada Admin (admin) for What's new, and one to Mo Member (member).
+# Una Useradmin (user-admin) was announced nothing.
+#
+# Notes (release-notes), one app (test-org/field-app), newest first:
+#   2.15  16 October 2026    to admin (unopened) and member (unopened). Its body embeds a copied
+#                            image, a copied video, an uncopied image and a file not on the note.
+#   2.14  2 October 2026     to admin, unopened
+#   2.13  11 September 2026  to admin, opened 12 September 2026
+#   2.12  20 August 2026     to member only
+#
+# Recipients (release-notes-recipients) hold one row per person per note, _id `<note>:<user>`.
+# No one has a preferences row (release-notes-preferences), so everyone's email is on.
+fixtures:
+  release-notes/release-notes:
+    - _id: test-org/field-app@2.15
+      release_id: test-rel-2.15
+      repository: test-org/field-app
+      version: '2.15'
+      released_at: { '~d': '2026-10-16T00:00:00.000Z' }
+      title: Plan a week of jobs on one screen, and offline photos that never get lost
+      preview: Dispatchers get a week planner, and photos upload on their own once a signal returns.
+      body: |-
+        ## New
+
+        ### Plan the week on one screen
+
+        The new **Week** view on Dispatch shows every technician's jobs for seven days.
+
+        [[file:week.png]]
+
+        [[file:week.mp4]]
+
+        ### Photos upload on their own once you're back online
+
+        [[file:offline.png]]
+
+        [[file:gone.png]]
+      media:
+        - { name: week.png, content_type: image/png, key: release-notes/test-org/field-app@2.15/week.png, source_url: 'https://pelican.example.test/week.png', copied: true }
+        - { name: week.mp4, content_type: video/mp4, key: release-notes/test-org/field-app@2.15/week.mp4, source_url: 'https://pelican.example.test/week.mp4', copied: true }
+        - { name: offline.png, content_type: image/png, key: release-notes/test-org/field-app@2.15/offline.png, source_url: 'https://pelican.example.test/offline.png', copied: false }
+    - { _id: test-org/field-app@2.14, release_id: test-rel-2.14, repository: test-org/field-app, version: '2.14', released_at: { '~d': '2026-10-02T00:00:00.000Z' }, title: 'Assign jobs in bulk, and search that finds addresses', preview: What changed in 2.14., body: Notes for 2.14., media: [] }
+    - { _id: test-org/field-app@2.13, release_id: test-rel-2.13, repository: test-org/field-app, version: '2.13', released_at: { '~d': '2026-09-11T00:00:00.000Z' }, title: 'Photos on every job card, and a calmer home screen', preview: What changed in 2.13., body: Notes for 2.13., media: [] }
+    - { _id: test-org/field-app@2.12, release_id: test-rel-2.12, repository: test-org/field-app, version: '2.12', released_at: { '~d': '2026-08-20T00:00:00.000Z' }, title: Someone else's release, preview: What changed in 2.12., body: Notes for 2.12., media: [] }
+  release-notes/release-notes-recipients:
+    - { _id: 'test-org/field-app@2.15:test-admin', note_id: test-org/field-app@2.15, user_id: test-admin, organization_id: null, email: true, notified: true, opened_at: null, created: { '~d': '2026-10-16T00:00:00.000Z' } }
+    - { _id: 'test-org/field-app@2.14:test-admin', note_id: test-org/field-app@2.14, user_id: test-admin, organization_id: null, email: true, notified: true, opened_at: null, created: { '~d': '2026-10-02T00:00:00.000Z' } }
+    - { _id: 'test-org/field-app@2.13:test-admin', note_id: test-org/field-app@2.13, user_id: test-admin, organization_id: null, email: true, notified: true, opened_at: { '~d': '2026-09-12T00:00:00.000Z' }, created: { '~d': '2026-09-11T00:00:00.000Z' } }
+    - { _id: 'test-org/field-app@2.12:test-member', note_id: test-org/field-app@2.12, user_id: test-member, organization_id: null, email: true, notified: true, opened_at: null, created: { '~d': '2026-08-20T00:00:00.000Z' } }
+    - { _id: 'test-org/field-app@2.15:test-member', note_id: test-org/field-app@2.15, user_id: test-member, organization_id: null, email: true, notified: true, opened_at: null, created: { '~d': '2026-10-16T00:00:00.000Z' } }
+users:
+  # Ada Admin signed in to another organization: her notes and their opened marks follow her.
+  admin-elsewhere: { id: test-admin, name: Ada Admin, email: ada.admin@example.test, organization_id: test-other-org, org_roles: [owner], roles: [admin], profile: { given_name: Ada, family_name: Admin, name: Ada Admin, profile_created: true } }
+extends: [base]
