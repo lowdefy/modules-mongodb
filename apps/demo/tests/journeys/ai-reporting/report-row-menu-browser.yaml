@@ -1,0 +1,53 @@
+# The reports list's ⋯ row menu, run locally with `lowdefy test --thorough`: the menu is a
+# popover in a paginated AgGrid cell, whose items a headless run can't open or click.
+# Items a caller can't use are absent, not disabled.
+# Not ported: that the popover is mounted on the page body rather than in the cell, a DOM
+# placement a journey doesn't read. That its items are visible and clickable is what an app
+# relies on, and is checked.
+- name: the owner opens the row menu and sees every item for a private report
+  pageId: ai-reporting/reports-list
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: reports_table, rowKey: test-report-private, column: report, contains: Quarterly revenue } }
+    - click: { blockId: reports_table, rowKey: test-report-private, column: menu }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuOpen } }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuRename } }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuPublish } }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuDuplicate } }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuDelete } }
+    # Private, so there is nothing to retract.
+    - expect: { hidden: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuUnpublish } }
+
+# actions/report_rename_open.yaml seeds the form from the clicked row: an unseeded form opens
+# blank and clears the title on save.
+- name: a row menu item runs the shared action, so Rename opens the seeded edit form
+  pageId: ai-reporting/reports-list
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: reports_table, rowKey: test-report-private, column: report, contains: Quarterly revenue } }
+    - click: { blockId: reports_table, rowKey: test-report-private, column: menu }
+    - click: { blockId: reports_table, rowKey: test-report-private, column: menu, control: onMenuRename }
+    - expect: { visible: rename_modal }
+    - expect: { state: { path: rename_title, equals: Quarterly revenue } }
+
+# Unpublish needs the share role the reader lacks, so its absence is the share seed at work,
+# not ownership.
+- name: a reader without the share role sees only Open and Duplicate
+  pageId: ai-reporting/reports-list
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - select: { blockId: scope, value: Shared }
+    - expect: { text: { blockId: reports_table, rowKey: test-report-shared, column: report, contains: Published revenue } }
+    - click: { blockId: reports_table, rowKey: test-report-shared, column: menu }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuOpen } }
+    - expect: { visible: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuDuplicate } }
+    - expect: { hidden: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuRename } }
+    - expect: { hidden: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuDelete } }
+    - expect: { hidden: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuUnpublish } }
+    - expect: { hidden: { blockId: reports_table, rowKey: test-report-shared, column: menu, control: onMenuPublish } }
