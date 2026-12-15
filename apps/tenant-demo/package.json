@@ -17,10 +17,5 @@
   },
   "dependencies": {
     "lowdefy": "8.1.1"
-  },
-  "devDependencies": {
-    "@lowdefy/e2e-utils": "8.1.1",
-    "@playwright/test": "1.65.2",
-    "@lowdefy/community-plugin-e2e-mdb": "1.1.0"
   }
 }

@@ -5,7 +5,7 @@
 # app-owned `custom-thing-review` page (with the `action_id` sentinel). The
 # engine routes that link into the per-verb links map: a user with `edit` gets
 # the app page; a view-only observer falls back to the shared per-workflow
-# `custom-action-action` page. The e2e spec proves both: the click-through
+# `custom-action-action` page. The custom-action journey proves both: the click-through
 # carries the concrete action `_id` (not the literal `true` sentinel), and the
 # observer lands on `custom-action-action`.
 type: custom-action

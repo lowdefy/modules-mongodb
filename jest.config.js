@@ -22,7 +22,6 @@ const config = {
     // the same suites once per worktree against that branch's sources.
     "/\\.worktrees/",
     "/apps/[^/]+/\\.lowdefy/",
-    "/apps/[^/]+/e2e/",
   ],
   // Transform ESM deps under node_modules that ship raw `export` syntax
   // (the @lowdefy/* packages are ESM, and @lowdefy/helpers depends on ESM-only

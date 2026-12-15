@@ -18,8 +18,8 @@ share_roles:
   - report-publisher
 
 # The report page's AI summary is opt-in. On here so the demo exercises the
-# header button, the drawer and the summarize-report endpoint (the e2e suite
-# proves the model-free half); an app that leaves it off gets no button and an
+# header button, the drawer and the summarize-report endpoint (the journeys
+# prove the model-free half); an app that leaves it off gets no button and an
 # endpoint that rejects.
 ai_summary: true
 

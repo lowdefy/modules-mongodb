@@ -188,7 +188,7 @@ This repository is public, and the apps that use it belong to confidential clien
 - `pnpm build` at the root builds the module and plugin bundles, not the demo.
 - Use the plain scripts. The `:i` ones fetch secrets from Infisical, which the sandbox blocks.
 - Journeys: see Testing below. They run routines, so they are the check for authorization filters and rejection paths.
-- `pnpm e2e` runs the Playwright specs not yet ported to journeys. It builds the app, starts it on port 3101 against an in-memory MongoDB, runs the suite and exits. It takes minutes: run it in the background.
+- `pnpm test` at the root runs the Jest suites for the plugin's and the modules' JavaScript.
 
 ## Testing
 
@@ -211,7 +211,7 @@ Rules:
 - Reach is the access table alone: don't write a journey to show that a role can't open a page. A refusal that depends on data, such as another organization's record or a record's status, uses a shared refusal step with `cases`, one row per case. The step calls, expects the error, and checks with `db` that nothing was written.
 - Assert the outcome a person relies on. After a write, check the document, its change stamps and its count with `db`. After navigation, check the `url` and what the page shows. Before you commit a journey, break the config it covers, see the journey fail, then restore the config.
 - Use made-up data: `test-` ids, `example.test` addresses and fixed dates. Act as a base user by name (demo: `admin`, `member`, `user-admin`; tenant-demo: `admin`, `member`, `member-b`). Signed out is `user: none` on a journey with no data set. With a data set it is `user: { id: null, roles: [] }`.
-- Port a Playwright spec case by case. Each `test()` becomes a journey, a loop over inputs becomes `cases` rows, and a role-gating check becomes an access-table row. A case that can't be expressed is dropped, with the reason in the pull request. Delete the spec in the commit that ports it.
+- Don't run a build (`pnpm ldf:b`, `pnpm test:build`) while journeys run in the same app: it rewrites `.lowdefy` under them.
 
 What Lowdefy 8.1.1's journey runner can't do yet:
 
@@ -221,6 +221,7 @@ What Lowdefy 8.1.1's journey runner can't do yet:
 - YAML merge keys (`<<: *anchor`) are ignored in journeys and data sets. Plain anchors and aliases work.
 - A routine with an auth step (InviteMember, DeleteUser) can't run under a data set, and `stubs` can't answer or fail an auth step. Drop such cases, with the reason in the pull request.
 - Link endpoints (`link: true`) can't be called from a journey.
+- A journey can't fill AgentChat's composer, upload or paste a file, type into TiptapInput, read an attribute such as `href` or `target`, read a computed style or layout, hold a request in flight, or fix the clock. Cover that logic with a Jest test, or leave the case out with the reason in the pull request.
 
 ## Secrets
 

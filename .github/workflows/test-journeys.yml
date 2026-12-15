@@ -4,8 +4,7 @@ name: App tests
 # secrets: the build reads none, and the journeys run on their data sets in memory, so fork pull
 # requests run it like any other. "Testing" in AGENTS.md says how the tests are laid out.
 #
-# Runs on every pull request. The Playwright suites in e2e.yaml stay until the remaining specs are
-# ported to journeys.
+# Runs on every pull request.
 on:
   pull_request:
   workflow_dispatch:

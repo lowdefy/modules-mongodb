@@ -4,7 +4,7 @@
 # mechanism, same as cascade-keyed). `fragile` lands the error stage; the submit
 # writes a timeline event (events module `new-event`) and dispatches a
 # notification (notifications module `send-notification`) through the REAL
-# endpoints — the third "only e2e can prove" item the plugin integration tests
+# endpoints — the third "only an app run can prove" item the plugin integration tests
 # mock. The emitted `error-recovery-fragile-error` page (from the `error` verb)
 # then recovers it: resolve_error → in-review → approve → done.
 #

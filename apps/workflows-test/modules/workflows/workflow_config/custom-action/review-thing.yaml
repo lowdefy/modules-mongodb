@@ -1,4 +1,4 @@
-# A kind:custom action. `edit`/`review` are role-gated (`reviewer`) so the e2e
+# A kind:custom action. `edit`/`review` are role-gated (`reviewer`) so the journey
 # can drive two users: a `reviewer` (gets the working app-page link) and a
 # view-only observer (falls back to the shared `custom-action-action` page).
 #

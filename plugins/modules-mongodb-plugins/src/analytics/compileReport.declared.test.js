@@ -22,7 +22,7 @@ import testCatalog from "./testDatasets.js";
 //
 // So assert the invariant directly: everything the compiler can emit must be
 // listed in the policy. This is the compile-side half; the render-side half is
-// the e2e spec in apps/demo/e2e/ai-reporting.
+// the report-render journeys in apps/demo/tests/journeys/ai-reporting.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const declared = loadYaml(
