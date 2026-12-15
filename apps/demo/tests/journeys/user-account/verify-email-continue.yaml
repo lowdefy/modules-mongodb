@@ -1,0 +1,12 @@
+# The accept page sends a new invitee to signup with `?callbackUrl=` set to itself, and every
+# verification email carries it back to verify-email. The sends are auth actions, so these start
+# from the verified landing and check that "Continue to sign in" hands the value on to login.
+# The page reads no data, so the journey runs signed out with no data set.
+- name: verify-email continue passes callbackUrl on to login
+  pageId: user-account/verify-email
+  urlQuery: { verified: '1', email: invitee@example.test, callbackUrl: /user-account/accept?invitationId=test-invitation }
+  user: none
+  tags: [user-account, sign-up]
+  steps:
+    - click: verify_continue
+    - expect: { url: { contains: /user-account/login?callbackUrl=%2Fuser-account%2Faccept%3FinvitationId%3Dtest-invitation } }

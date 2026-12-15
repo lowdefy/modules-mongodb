@@ -1,0 +1,32 @@
+# base plus a pending invitation to demo from Ada Admin, and two people signed in who are not
+# members yet, for tests/journeys/user-account/:
+#   invitee   the invited address, as their session gives it: another case and a trailing space,
+#             which the accept page must still match.
+#   other     a different address.
+#   newcomer  an invitee whose invitation wrote Ada's captured name onto a contact minted before
+#             they had a login: their user row has no name and the contact has no user_id yet.
+# Made-up ids and example.test addresses only.
+extends: [base]
+fixtures:
+  user-account/user-invitations:
+    - _id: test-invitation
+      organization_id: demo
+      email: invitee@example.test
+      role: member
+      status: pending
+      inviter_id: test-admin
+      expires_at: { '~d': '2099-01-01T00:00:00.000Z' }
+      created_at: { '~d': '2026-01-01T08:00:00.000Z' }
+  user-account/users:
+    - { _id: test-newcomer, name: '', email: newcomer@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/user-contacts-collection:
+    - _id: test-newcomer-contact
+      email: newcomer@example.test
+      lowercase_email: newcomer@example.test
+      disabled: false
+      profile: { given_name: Test, family_name: Ops Only, name: Test Ops Only }
+      created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+users:
+  invitee: { id: test-invitee, name: Invitee, email: 'Invitee@Example.test ', roles: [] }
+  other: { id: test-other, name: Other, email: other@example.test, roles: [] }
+  newcomer: { id: test-newcomer, name: '', email: newcomer@example.test, roles: [] }

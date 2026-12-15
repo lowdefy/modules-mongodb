@@ -1,0 +1,40 @@
+# The accept page chooses its render once the invitation is read and, when no caller resolved on
+# the server, once the browser's session has been asked for (components/accept_view.yaml). Each
+# row is one caller shape and the render it gets. The pinned-invitee case, a session the server
+# resolves to no caller, needs a real sign-in, which a data set journey can't make.
+- name: the accept page offers each caller their render
+  pageId: user-account/accept
+  urlQuery: { invitationId: test-invitation }
+  data: user-account-invitations
+  user: { _case: user }
+  tags: [user-account, invitations]
+  cases:
+    # A caller with no id stands for no session: the page offers sign-in to the invited address.
+    - { name: no caller, user: { id: null, roles: [] }, view: nosession, shown: accept_login, hidden: accept_continue }
+    # The invited address, in another case and with a trailing space, still matches.
+    - { name: the invited address, user: invitee, view: signedin, shown: accept_continue, hidden: accept_login }
+    - { name: another address, user: other, view: wrong_email, shown: accept_wrong_email, hidden: accept_continue }
+  steps:
+    - expect: { state: { path: accept_view, equals: { _case: view } } }
+    - expect: { visible: { _case: shown } }
+    - expect: { hidden: { _case: hidden } }
+
+# Under pinned the invitation names the app by its display name, not the organization's name,
+# which is its slug.
+- name: the accept page names the pinned app by its display name
+  pageId: user-account/accept
+  urlQuery: { invitationId: test-invitation }
+  data: user-account-invitations
+  user: invitee
+  tags: [user-account, invitations]
+  steps:
+    - expect: { text: { blockId: accept_invite_who, contains: Module Demo App } }
+
+- name: the accept page names a missing invitation
+  description: Opened signed out with no invitationId, the page shows its own render and reads nothing.
+  pageId: user-account/accept
+  user: none
+  tags: [user-account, invitations]
+  steps:
+    - expect: { state: { path: accept_view, equals: noinvite } }
+    - expect: { visible: accept_no_invitation }
