@@ -48,8 +48,8 @@ config:
           - true
       then: Box
       else: GoogleAPIProvider
-  layout:
-    gap: 18
+  # The address input and the coordinates label each end with the field gap
+  # (`var(--lf-field-gap, 16px)`), so the wrapper sets no gap between them.
   visible:
     _var:
       key: visible
@@ -73,6 +73,15 @@ config:
       - - id:
             _var: key
           type: PlacesAutocomplete
+          style:
+            _ref:
+              path: components/fields/helpers/field_gap.yaml
+              key: config
+              vars:
+                label_inline:
+                  _var:
+                    key: label_inline
+                    default: false
           required:
             _var:
               key: required
