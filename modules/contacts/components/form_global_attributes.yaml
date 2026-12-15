@@ -11,6 +11,9 @@ blocks:
   _build.array.concat:
     - - id: global_attributes_divider
         type: Divider
+        # With the divider's own 8px, 16px from its rule to the first field.
+        style:
+          marginBottom: 8
         properties:
           title: Attributes
     - _module.var: fields.global_attributes

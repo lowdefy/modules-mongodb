@@ -1,3 +1,6 @@
+# The dividers set no top margin: the field gap of the field above each one
+# spaces it. A section an app ends with a block that has no label puts the
+# next divider flush against that block.
 id: form_company
 type: Box
 blocks:
@@ -16,6 +19,9 @@ blocks:
           _build.array.concat:
             - - id: divider_registration
                 type: Divider
+                style:
+                  .element:
+                    marginTop: 0
                 properties:
                   title: Registration
             - _module.var: fields.registration
@@ -32,6 +38,9 @@ blocks:
           _build.array.concat:
             - - id: divider_contact
                 type: Divider
+                style:
+                  .element:
+                    marginTop: 0
                 properties:
                   title: Contact Details
             - _module.var: fields.contact
@@ -48,6 +57,9 @@ blocks:
           _build.array.concat:
             - - id: divider_address
                 type: Divider
+                style:
+                  .element:
+                    marginTop: 0
                 properties:
                   title: Address
             - _module.var: fields.address
@@ -64,6 +76,9 @@ blocks:
           _build.array.concat:
             - - id: divider_attributes
                 type: Divider
+                style:
+                  .element:
+                    marginTop: 0
                 properties:
                   title: Additional Details
             - _module.var: fields.attributes
@@ -72,6 +87,9 @@ blocks:
     # Linked contacts
     - - id: divider_contacts
         type: Divider
+        style:
+          .element:
+            marginTop: 0
         properties:
           title: Contacts
       - _ref:
@@ -90,6 +108,9 @@ blocks:
         then:
           - id: divider_parents
             type: Divider
+            style:
+              .element:
+                marginTop: 0
             properties:
               title:
                 _if_none:

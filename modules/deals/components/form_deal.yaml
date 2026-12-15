@@ -38,6 +38,9 @@ blocks:
           _build.array.concat:
             - - id: divider_details
                 type: Divider
+                # With the divider's own 8px, 20px from its rule to the first field.
+                style:
+                  marginBottom: 12
                 properties:
                   title: Details
             - _module.var: fields
