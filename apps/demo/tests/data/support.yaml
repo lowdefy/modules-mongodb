@@ -1,0 +1,154 @@
+# base plus support's copy of Pelican tickets, for tests/journeys/support/. Pelican itself is an
+# outside service: under a data set its calls are sunk, and each journey's `stubs` answer them.
+# Each reporter owns their own rows (support-tickets is keyed by Pelican's ticket id):
+#
+#   reporter   Rae Reporter of demo. Owns ENC-7 (t-reporter-1), one message, version 1, and the
+#              uploads under demo/support/test-reporter/. Sends reports and messages.
+#   no-org     Nora Noorg, no active organisation: uploads under support/test-no-org/.
+#   syncer     Sy Syncer, no organisation and no copy yet: a first sync fills it.
+#   synced     Sue Synced, no organisation, whose copy is current: ENC-1 (t-synced-1) at
+#              version 3 with one message each way, and the team-logged ENC-2 (t-synced-2) at 1.
+#   behind     Ben Behind, no organisation, whose copy of ENC-11 (t-behind-1) is at version 2
+#              while Pelican holds 3, beside ENC-12 (t-behind-2), current at 1.
+#   keeper     Kay Keeper, whose copy of ENC-21 (t-keeper) is at version 5, "Stored title".
+#   waiting    Wes Waiting of demo, with tickets waiting for their reply: ENC-71 in demo, ENC-72
+#              in another organisation, and ENC-73 received in demo; and an unread support-reply
+#              notification for ENC-71 and for ENC-72.
+# Someone else's ticket, ENC-99 (t-other), belongs to test-someone-else, who never signs in.
+#
+# Made-up ids and example.test addresses only. Dates are fixed, in 2026.
+extends: [base]
+fixtures:
+  support/support-tickets:
+    - _id: t-reporter-1
+      user_id: test-reporter
+      organization: { id: demo, name: demo }
+      read_at: null
+      view:
+        id: t-reporter-1
+        key: ENC-7
+        title: The export fails
+        type: bug
+        version: 1
+        stage: received
+        created: '2026-10-07T09:00:00.000Z'
+        updated: '2026-10-07T09:00:00.000Z'
+        messages:
+          - { id: m1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-07T09:00:00.000Z', text: Export shows an error., files: [], deleted: false }
+      created: &seed_stamp { timestamp: { '~d': '2026-10-07T09:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+      updated: *seed_stamp
+    - _id: t-synced-1
+      user_id: test-synced
+      organization: null
+      read_at: null
+      view:
+        id: t-synced-1
+        key: ENC-1
+        title: Ticket ENC-1
+        type: bug
+        version: 3
+        stage: received
+        created: '2026-10-01T08:00:00.000Z'
+        updated: '2026-10-02T10:00:00.000Z'
+        messages:
+          - { id: m1, from: reporter, author: { name: Sue Synced, initials: SS }, at: '2026-10-02T09:00:00.000Z', text: Message m1, files: [], deleted: false }
+          - { id: m2, from: team, author: { name: Ann Team, initials: AT }, at: '2026-10-02T10:00:00.000Z', text: Message m2, files: [], deleted: false }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-synced-2
+      user_id: test-synced
+      organization: null
+      read_at: null
+      view: { id: t-synced-2, key: ENC-2, title: Ticket ENC-2, type: bug, version: 1, stage: received, created: '2026-10-01T08:00:00.000Z', updated: '2026-10-03T10:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-behind-1
+      user_id: test-behind
+      organization: null
+      read_at: null
+      view:
+        id: t-behind-1
+        key: ENC-11
+        title: Ticket ENC-11
+        type: bug
+        version: 2
+        stage: received
+        created: '2026-10-01T08:00:00.000Z'
+        updated: '2026-10-02T09:00:00.000Z'
+        messages:
+          - { id: m1, from: reporter, author: { name: Ben Behind, initials: BB }, at: '2026-10-02T09:00:00.000Z', text: Message m1, files: [], deleted: false }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-behind-2
+      user_id: test-behind
+      organization: null
+      read_at: null
+      view: { id: t-behind-2, key: ENC-12, title: Ticket ENC-12, type: bug, version: 1, stage: received, created: '2026-10-01T08:00:00.000Z', updated: '2026-10-03T10:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-keeper
+      user_id: test-keeper
+      organization: null
+      read_at: null
+      view: { id: t-keeper, key: ENC-21, title: Stored title, type: bug, version: 5, stage: received, created: '2026-10-01T08:00:00.000Z', updated: '2026-10-02T10:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-wait-1
+      user_id: test-waiting
+      organization: { id: demo, name: demo }
+      read_at: null
+      view:
+        id: t-wait-1
+        key: ENC-71
+        title: Ticket ENC-71
+        type: bug
+        version: 1
+        stage: needs_your_reply
+        created: '2026-10-07T09:00:00.000Z'
+        updated: '2026-10-07T09:00:00.000Z'
+        messages:
+          - { id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-wait-2
+      user_id: test-waiting
+      organization: { id: elsewhere, name: Elsewhere }
+      read_at: null
+      view: { id: t-wait-2, key: ENC-72, title: Ticket ENC-72, type: bug, version: 1, stage: needs_your_reply, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-quiet
+      user_id: test-waiting
+      organization: { id: demo, name: demo }
+      read_at: null
+      view: { id: t-quiet, key: ENC-73, title: Ticket ENC-73, type: bug, version: 1, stage: received, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-other
+      user_id: test-someone-else
+      organization: null
+      read_at: null
+      view:
+        id: t-other
+        key: ENC-99
+        title: Ticket ENC-99
+        type: bug
+        version: 1
+        stage: received
+        created: '2026-10-01T08:00:00.000Z'
+        updated: '2026-10-01T08:00:00.000Z'
+        messages:
+          - { id: o1, from: reporter, author: { name: Someone Else }, at: '2026-10-01T08:00:00.000Z', text: Someone else's problem., files: [], deleted: false }
+      created: *seed_stamp
+      updated: *seed_stamp
+  notifications/notifications-collection:
+    - { _id: n-71, type: support/support-reply, title: The support team replied, contact_id: test-waiting, user_id: test-waiting, read: false, popup: false, data: { ticket_key: ENC-71 }, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:00:00.000Z' } } }
+    - { _id: n-72, type: support/support-reply, title: The support team replied, contact_id: test-waiting, user_id: test-waiting, read: false, popup: false, data: { ticket_key: ENC-72 }, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:00:00.000Z' } } }
+users:
+  reporter: { id: test-reporter, name: Rae Reporter, email: rae.reporter@example.test, organization_id: demo, roles: [admin], profile: { name: Rae Reporter, profile_created: true } }
+  no-org: { id: test-no-org, name: Nora Noorg, email: nora.noorg@example.test, organization_id: null, roles: [admin], profile: { name: Nora Noorg, profile_created: true } }
+  syncer: { id: test-syncer, name: Sy Syncer, email: sy.syncer@example.test, roles: [admin], profile: { name: Sy Syncer, profile_created: true } }
+  synced: { id: test-synced, name: Sue Synced, email: sue.synced@example.test, roles: [admin], profile: { name: Sue Synced, profile_created: true } }
+  behind: { id: test-behind, name: Ben Behind, email: ben.behind@example.test, roles: [admin], profile: { name: Ben Behind, profile_created: true } }
+  keeper: { id: test-keeper, name: Kay Keeper, email: kay.keeper@example.test, roles: [admin], profile: { name: Kay Keeper, profile_created: true } }
+  waiting: { id: test-waiting, name: Wes Waiting, email: wes.waiting@example.test, organization_id: demo, roles: [admin], profile: { name: Wes Waiting, profile_created: true } }

@@ -1,0 +1,12 @@
+# The steps of every refusal row in tests/journeys/support/refusals.yaml: the row's call, its
+# answer, how many requests reached Pelican, then that nothing was written. The data set
+# support's ticket rows carry the seed's `updated` stamp and no read_at, and its support-reply
+# notifications are unread, so any write shows.
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { status: 200 }
+- expect: { calls: { endpoint: { _case: endpoint }, count: 1, response: { _case: response } } }
+- expect: { sunk: { connectionType: AxiosHttp, count: { _case: pelican_calls } } }
+- expect: { db: { collection: support-tickets, match: {}, count: 10 } }
+- expect: { db: { collection: support-tickets, match: { updated.user.id: { $ne: test-seed } }, count: 0 } }
+- expect: { db: { collection: support-tickets, match: { read_at: { $ne: null } }, count: 0 } }
+- expect: { db: { collection: notifications, match: { read: false }, count: 2 } }
