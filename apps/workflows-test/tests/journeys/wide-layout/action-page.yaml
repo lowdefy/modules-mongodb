@@ -1,0 +1,18 @@
+# The wide action-page layout (page_layout: wide): the left panel is workflow-progress, and the
+# record's Details and History open in a drawer from a header button that only the wide layout
+# emits.
+- name: the wide view page shows workflow progress and opens details and history in a drawer
+  pageId: workflows/wide-layout-wide-form-view
+  urlQuery: { action_id: test-wide-form }
+  data: wide-layout
+  user: admin
+  timeout: 15000
+  tags: [workflows, wide-layout]
+  steps:
+    - expect: { visible: history_details_button }
+    - expect: { visible: workflow_progress }
+    - expect: { hidden: history_details_drawer }
+    - click: history_details_button
+    - expect: { visible: history_details_drawer }
+    - expect: { visible: drawer_details_header }
+    - expect: { visible: drawer_history_header }
