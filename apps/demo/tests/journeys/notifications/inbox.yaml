@@ -1,0 +1,93 @@
+# The inbox: a view narrows the list, Mark all as read marks only the signed-in user's unread
+# records in that view, and opening a notification marks it read. Ada Admin's inbox is the
+# notifications data set's.
+#
+# Opening a notification by its row runs in the browser: the list is a ListSelector, whose rows a
+# headless run can't click. A link (?_id=) opens one headless.
+- name: the inbox lists the user's unread notifications and the rail counts them
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    # q1, q2 and s1: s2 is read and o1 is someone else's.
+    - expect: { text: { blockId: inbox_title, contains: 3 unread } }
+    - expect: { text: { blockId: rail, contains: Approvals } }
+    - expect: { text: { blockId: button_mark_all_read, contains: Mark all as read } }
+
+- name: mark all as read in a view marks only that view's records of the user
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    - click: { blockId: rail, containing: Approvals }
+    - expect: { text: { blockId: button_mark_all_read, contains: Mark 2 as read } }
+    - click: button_mark_all_read
+    - expect: { db: { collection: notifications, match: { _id: { $in: [q1, q2] }, read: true }, count: 2 } }
+    - expect: { db: { collection: notifications, match: { read: false }, count: 2 } }
+    - expect: { db: { collection: notifications, match: { _id: { $in: [o1, s1] }, read: false }, count: 2 } }
+
+- name: a link to a notification opens it and marks it read, and Mark as unread sets it back
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  urlQuery: { _id: s1 }
+  tags: [notifications]
+  steps:
+    - expect: { text: { blockId: pane_title, contains: Support replied on ENC-1 } }
+    - expect: { db: { collection: notifications, match: { _id: s1, read: true }, count: 1 } }
+    - click: button_mark_unread
+    - expect: { db: { collection: notifications, match: { _id: s1, read: false }, count: 1 } }
+
+- name: opening a notification from the list marks it read
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    - click: { blockId: selected_id, containing: Fixed the export }
+    - expect: { text: { blockId: pane_title, contains: Support replied on ENC-1 } }
+    - expect: { db: { collection: notifications, match: { _id: s1, read: true }, count: 1 } }
+
+- name: search narrows the list on the server
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    - expect: { text: { blockId: button_mark_all_read, contains: Mark all as read } }
+    # s1's preview is "Fixed the export".
+    - fill: { blockId: filter.search, value: export }
+    - expect: { text: { blockId: button_mark_all_read, contains: Mark 1 as read } }
+
+- name: a link to one notification opens it even when the Unread list is empty
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    - click: button_mark_all_read
+    - expect: { db: { collection: notifications, match: { user_id: test-admin, read: false }, count: 0 } }
+    - goto: { pageId: notifications/all, urlQuery: { _id: s2 } }
+    - expect: { text: { blockId: pane_title, contains: Support replied on ENC-2 } }
+    - expect: { text: { blockId: list_empty, contains: caught up } }
+
+- name: the app's header button shows on a support reply and opens its ticket
+  data: notifications
+  user: admin
+  pageId: notifications/all
+  tags: [notifications]
+  steps:
+    - click: { blockId: selected_id, containing: Quote approved Q1 }
+    - expect: { text: { blockId: pane_title, contains: Quote approved Q1 } }
+    - expect: { hidden: button_open_ticket }
+    - click: { blockId: selected_id, containing: Fixed the export }
+    - expect: { text: { blockId: pane_title, contains: Support replied on ENC-1 } }
+    - expect: { visible: button_open_ticket }
+    - click: { blockId: selected_id, containing: Quote approved Q2 }
+    - expect: { text: { blockId: pane_title, contains: Quote approved Q2 } }
+    - expect: { hidden: button_open_ticket }
+    - click: { blockId: selected_id, containing: Fixed the export }
+    - click: button_open_ticket
+    - expect: { url: { contains: /support/ENC-1 } }
