@@ -1,0 +1,20 @@
+# Notification sounds: the viewer picks one on the User components page, and the inbox's Sound
+# switch turns it off. Both are the NotificationSound plugin block, which keeps the setting in the
+# browser's storage.
+#
+# Browser: a plugin block a headless run can't drive. Which sound plays is not a journey: a
+# journey can't hear the page or stand in for its AudioContext.
+- name: the viewer picks a sound, and the inbox switch turns it off
+  data: notifications
+  user: admin
+  pageId: user-components-demo
+  tags: [notifications]
+  steps:
+    - expect: { text: { blockId: notification_sound_picker, contains: 'Off' } }
+    - open: notification_sound_picker
+    - click: { containing: A soft ring that fades out. }
+    - expect: { text: { blockId: notification_sound_picker, contains: Bell } }
+    - goto: notifications/all
+    - click: notifications_sound_toggle
+    - goto: user-components-demo
+    - expect: { text: { blockId: notification_sound_picker, contains: 'Off' } }

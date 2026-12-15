@@ -36,8 +36,8 @@ blocks:
       icon: add
       size: small
       block: true
-      # type: default
-      variant: dashed
+      color: default
+      variant: outlined
     events:
       onClick:
         # The manager lists on its own mount only, so list the selected deal's

@@ -1,0 +1,16 @@
+# ai-reporting plus the companies and contacts the demo's seeded example report reads. The
+# journey runs the app's own seed routines (reporting-seed-orders, then
+# reporting-seed-example-report) on this data set's database, so the orders the layout is
+# derived from are the ones the demo shows.
+extends: [ai-reporting]
+fixtures:
+  demo_companies@MONGODB_URI:
+    - { _id: C-0001, name: Company 1 }
+    - { _id: C-0002, name: Company 2 }
+    - { _id: C-0003, name: Company 3 }
+    - { _id: C-0004, name: Company 4 }
+    - { _id: C-0005, name: Company 5 }
+  demo_contacts@MONGODB_URI:
+    - { _id: U-0001, profile: { family_name: Smith, name: Person 1 }, global_attributes: { company_ids: [C-0001] } }
+    - { _id: U-0002, profile: { family_name: Jones, name: Person 2 }, global_attributes: { company_ids: [C-0002] } }
+    - { _id: U-0003, profile: { family_name: Patel, name: Person 3 }, global_attributes: { company_ids: [C-0003] } }

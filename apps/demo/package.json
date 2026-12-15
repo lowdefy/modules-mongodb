@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "ldf:b": "AUTH_SECRET=${AUTH_SECRET:-build-only-not-a-real-secret} lowdefy build",
+    "test:build": "LOWDEFY_SECRET_SUPPORT_PELICAN_KEY=${LOWDEFY_SECRET_SUPPORT_PELICAN_KEY:-build-only-not-a-real-key} lowdefy build --no-client-build",
     "ldf:d": "lowdefy dev --log-level=debug --no-open",
     "ldf:s": "lowdefy start",
     "ldf": "lowdefy dev --no-open",
@@ -13,10 +14,6 @@
     "ldf:d:i": "infisical run --env=dev --path=/apps/demo -- lowdefy dev --log-level=debug --no-open",
     "ldf:s:i": "infisical run --env=dev --path=/apps/demo -- lowdefy start",
     "ldf:i": "infisical run --env=dev --path=/apps/demo -- lowdefy dev --no-open",
-    "e2e": "playwright test --config=e2e/playwright.config.js",
-    "e2e:headed": "SLOW_MO=500 playwright test --headed --workers=1 --config=e2e/playwright.config.js",
-    "e2e:ui": "playwright test --ui --config=e2e/playwright.config.js",
-    "e2e:server": "lowdefy build --server e2e && lowdefy start --port 3101 --log-level warn",
     "reporting:seed": "infisical run --env=dev --path=/apps/demo -- node scripts/seed-reporting-domain.mjs",
     "reporting:catalog": "infisical run --env=dev --path=/apps/demo -- sh -c 'LOWDEFY_SECRET_REPORTING_DATA_MONGODB_URI=\"$LOWDEFY_SECRET_MONGODB_URI\" lowdefy-reporting-catalog --include \"demo_*\" --out modules/ai-reporting/catalog.draft.yaml'"
   },
@@ -24,9 +21,6 @@
     "lowdefy": "8.1.1"
   },
   "devDependencies": {
-    "@lowdefy/community-plugin-e2e-mdb": "1.1.0",
-    "@lowdefy/e2e-utils": "8.1.1",
-    "@lowdefy/modules-mongodb-plugins": "workspace:*",
-    "@playwright/test": "1.65.2"
+    "@lowdefy/modules-mongodb-plugins": "workspace:*"
   }
 }

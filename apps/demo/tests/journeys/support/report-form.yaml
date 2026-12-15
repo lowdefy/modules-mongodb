@@ -1,0 +1,131 @@
+# The Help launcher and its New report form: what one Send carries (the draft and the page's
+# context), and how each kind of refusal leaves the draft. Pelican is sunk; each journey's stubs
+# answer it.
+#
+# Browser: the launcher is a FloatingPanel and the message box a MessageComposer, plugin blocks
+# whose buttons a headless run can't press. The launcher shows only in a build with
+# LOWDEFY_SECRET_SUPPORT_PELICAN_KEY set: any value does, since Pelican is sunk.
+- name: Help files a report with the page's context and opens its thread in the panel
+  data: support
+  user: reporter
+  pageId: home
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer: &created
+        status: 200
+        data:
+          id: t-form
+          key: ENC-30
+          title: The export fails
+          type: bug
+          version: 1
+          stage: received
+          created: '2026-10-08T09:00:00.000Z'
+          updated: '2026-10-08T09:00:00.000Z'
+          messages:
+            - { id: f1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-08T09:00:00.000Z', text: Export shows an error., files: [], deleted: false }
+    # Opening the new ticket's thread syncs it.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      answer: *created
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_report.type, value: Bug }
+    - fill: { blockId: support_report.title, value: The export fails }
+    - fill: { blockId: support_report.message, value: Export shows an error. }
+    - click: { blockId: support_report.message, text: Send report }
+    - expect: { text: { blockId: support_thread_title, contains: The export fails } }
+    - expect: { text: { blockId: support_thread_messages, contains: Export shows an error. } }
+    - expect: { state: { path: support_view, equals: tickets } }
+    - expect: { state: { path: support_ticket, equals: t-form } }
+    - expect:
+        sunk:
+          requestId: create_ticket
+          count: 1
+          match:
+            data:
+              user: { id: test-reporter, name: Rae Reporter, email: rae.reporter@example.test }
+              type: bug
+              title: The export fails
+              message: Export shows an error.
+              files: []
+              context: { page: home, extra: {}, app: demo, organization: { id: demo, name: demo } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-form, user_id: test-reporter }, count: 1 } }
+    # Back on New report, the form is blank.
+    - select: { blockId: support_view, value: New report }
+    - expect: { state: { path: support_report.title, equals: null } }
+    - expect: { state: { path: support_report.message, equals: null } }
+    - expect: { state: { path: support_report.files, equals: [] } }
+
+- name: a refused report keeps the draft and shows why
+  data: support
+  user: reporter
+  pageId: home
+  tags: [support]
+  stubs: { _case: stubs }
+  cases:
+    - name: a retry answer
+      stubs: [{ connectionType: AxiosHttp, requestType: AxiosHttp, requestId: create_ticket, answer: { status: 429, data: { error: { code: rate_limited, message: Too many tickets., retry_after: 30 } } } }]
+      shown: Something went wrong, try again in 30 seconds.
+    - name: an unavailable answer
+      stubs: [{ connectionType: AxiosHttp, requestType: AxiosHttp, requestId: create_ticket, answer: { status: 401, data: { error: { code: unauthorized, message: Unknown key. } } } }]
+      shown: Support is unavailable right now.
+    - name: a fix answer shows Pelican's message
+      stubs: [{ connectionType: AxiosHttp, requestType: AxiosHttp, requestId: create_ticket, answer: { status: 415, data: { error: { code: file_type, message: Send images or PDFs only. } } } }]
+      shown: Send images or PDFs only.
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_report.type, value: Bug }
+    - fill: { blockId: support_report.title, value: The export fails }
+    - fill: { blockId: support_report.message, value: Export shows an error. }
+    - click: { blockId: support_report.message, text: Send report }
+    - expect: { text: { blockId: support_report_error, contains: { _case: shown } } }
+    - expect: { sunk: { requestId: create_ticket, count: 1 } }
+    - expect: { state: { path: support_view, equals: report } }
+    - expect: { state: { path: support_report.type, equals: bug } }
+    - expect: { state: { path: support_report.title, equals: The export fails } }
+    - expect: { state: { path: support_report.message, equals: Export shows an error. } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 12 } }
+
+- name: a draft with no type is not sent
+  data: support
+  user: reporter
+  pageId: home
+  tags: [support]
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - fill: { blockId: support_report.title, value: No type }
+    - fill: { blockId: support_report.message, value: Export shows an error. }
+    - click: { blockId: support_report.message, text: Send report }
+    - expect: { visible: { containing: 1 validation error } }
+    - expect: { sunk: { connectionType: AxiosHttp, count: 0 } }
+    - expect: { state: { path: support_report_error, equals: null } }
+
+- name: a user with no organisation sees Help and files with organization null
+  data: support
+  user: no-org
+  pageId: home
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer: &no_org_created
+        status: 200
+        data: { id: t-no-org, key: ENC-9, title: The export fails, type: bug, version: 1, stage: received, created: '2026-10-08T09:00:00.000Z', updated: '2026-10-08T09:00:00.000Z', messages: [] }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      answer: *no_org_created
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_report.type, value: Bug }
+    - fill: { blockId: support_report.title, value: The export fails }
+    - fill: { blockId: support_report.message, value: Export shows an error. }
+    - click: { blockId: support_report.message, text: Send report }
+    - expect: { text: { blockId: support_thread_title, contains: The export fails } }
+    - expect: { sunk: { requestId: create_ticket, count: 1, match: { data: { context: { organization: null } } } } }

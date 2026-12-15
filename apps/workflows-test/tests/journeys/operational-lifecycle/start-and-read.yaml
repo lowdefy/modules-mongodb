@@ -1,0 +1,90 @@
+# The operational APIs of the operational-lifecycle workflow: start mints the workflow and its
+# three starting actions, and the three read endpoints return their documented shapes, read
+# through the pages that call them.
+- name: start mints an active workflow and its three starting actions
+  description: >-
+    Starting the workflow on the test thing writes one active workflow doc and three
+    action-required action docs, each stamped by the caller.
+  data: workflows
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - call: { endpoint: workflows/operational-lifecycle-start, payload: { entity: { id: test-thing } } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match: { workflow_type: operational-lifecycle, entity.id: test-thing, status.0.stage: active }
+          equals:
+            - title: Operational lifecycle
+              entity: { connection_id: things-collection, id: test-thing }
+              created: { user: { id: test-admin } }
+    - expect: { db: { collection: actions, match: { workflow_type: operational-lifecycle }, count: 3 } }
+    - expect:
+        db:
+          collection: actions
+          match:
+            workflow_type: operational-lifecycle
+            type: { $in: [routine-step, must-finish, optional-step] }
+            status.0.stage: action-required
+            created.user.id: test-admin
+          count: 3
+
+- name: the entity workflows read lists the workflow with its group and entity link
+  description: >-
+    The thing page reads get-entity-workflows: one workflow, titled from config, linking back to
+    thing-view, with all three actions in its routine group.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: operational-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          count: 1
+          response:
+            workflows:
+              - _id: test-wf-operational-lifecycle
+                workflow_type: operational-lifecycle
+                title: Operational lifecycle
+                entity_link: { pageId: thing-view, urlQuery: { _id: test-thing } }
+                groups:
+                  - id: routine
+                    actions: [{ _id: test-routine-step }, { _id: test-must-finish }, { _id: test-optional-step }]
+
+- name: the overview reads return the workflow, its groups and a group's actions
+  description: >-
+    The workflow overview reads get-workflow-overview (the workflow and its routine group with
+    three actions), and the group overview reads get-action-group-overview (the routine group,
+    titled Routine, with its three actions).
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-operational-lifecycle }
+  data: operational-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, operational-lifecycle]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          count: 1
+          response:
+            workflow: { _id: test-wf-operational-lifecycle, title: Operational lifecycle }
+            groups:
+              - id: routine
+                actions: [{ type: routine-step }, { type: must-finish }, { type: optional-step }]
+    - goto:
+        pageId: workflows/workflow-group-overview
+        urlQuery: { workflow_id: test-wf-operational-lifecycle, group_id: routine }
+    - expect:
+        calls:
+          endpoint: workflows/get-action-group-overview
+          count: 1
+          response:
+            workflow: { _id: test-wf-operational-lifecycle }
+            group: { id: routine, title: Routine }
+            actions: [{ type: routine-step }, { type: must-finish }, { type: optional-step }]

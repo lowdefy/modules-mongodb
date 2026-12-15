@@ -1,0 +1,74 @@
+# The files module's endpoints refuse, with their own message, a record that is gone, a record the
+# app's access check (api/files-access-check.yaml) refuses, a key upload-policy did not mint, and
+# an upload the module's limits refuse. Nothing is written and nothing is signed
+# (tests/shared/files/refused-call.yaml). Another organization's records are
+# tests/journeys/org-scope/refusals.yaml.
+- name: a files endpoint refuses and writes nothing
+  data: files
+  user: member
+  tags: [files]
+  cases:
+    - name: delete-file, a deleted record
+      endpoint: files/delete-file
+      payload: { file_id: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/gone.pdf }
+      error: This file was not found. It may have been deleted.
+    - name: delete-file, a record the access check refuses
+      endpoint: files/delete-file
+      payload: { file_id: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/private.pdf }
+      error: The files of this record are private.
+    - name: list-files, a record the access check refuses
+      endpoint: files/list-files
+      payload: { entity_type: lot, entity_id: private-1 }
+      error: The files of this record are private.
+    - name: upload-policy, a record the access check refuses
+      endpoint: files/upload-policy
+      payload: { entity_type: lot, entity_id: private-1, file: { name: a.pdf, type: application/pdf, size: 1000 } }
+      error: The files of this record are private.
+    - name: save-file, a record the access check refuses
+      endpoint: files/save-file
+      payload:
+        entity_type: lot
+        entity_id: private-1
+        key: org-a/files/lot/private-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/a.pdf
+      error: The files of this record are private.
+    - name: save-file, a key from before keys carried the organization
+      endpoint: files/save-file
+      payload: { entity_type: lot, entity_id: lot-1, key: lot/20240101_000000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/old.pdf }
+      error: This file was not uploaded here. Upload it again.
+    - name: save-file, a key minted for another record
+      endpoint: files/save-file
+      payload:
+        entity_type: lot
+        entity_id: lot-2
+        key: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/minted.pdf
+      error: This file was not uploaded here. Upload it again.
+    - name: save-file, a record type with a /
+      endpoint: files/save-file
+      payload:
+        entity_type: lot/x
+        entity_id: lot-1
+        key: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/minted.pdf
+      error: The record type and ID must be set and cannot contain "/".
+    # Soft-deleted, so no live list shows it, but the key is still taken.
+    - name: save-file, a key a deleted record holds
+      endpoint: files/save-file
+      payload:
+        entity_type: lot
+        entity_id: lot-1
+        key: org-a/files/lot/lot-1/20260701_090000000/0b7c6a8e-3f2d-4c1b-9a8e-1d2c3b4a5f60/gone.pdf
+      error: This file is already saved. Upload it again to add another copy.
+    - name: upload-policy, a record type with a /
+      endpoint: files/upload-policy
+      payload: { entity_type: lot/x, entity_id: lot-1, file: { name: a.pdf, type: application/pdf, size: 1000 } }
+      error: The record type and ID must be set and cannot contain "/".
+    - name: upload-policy, a file over the 25 MB limit
+      endpoint: files/upload-policy
+      payload: { entity_type: lot, entity_id: lot-1, file: { name: a.pdf, type: application/pdf, size: 26214401 } }
+      error: This file is larger than the 25 MB limit.
+    # modules.yaml limits the types to documents and images.
+    - name: upload-policy, a type the app does not take
+      endpoint: files/upload-policy
+      payload: { entity_type: lot, entity_id: lot-1, file: { name: a.exe, type: application/x-msdownload, size: 1000 } }
+      error: Files of type "application/x-msdownload" cannot be uploaded here.
+  steps:
+    _ref: tests/shared/files/refused-call.yaml

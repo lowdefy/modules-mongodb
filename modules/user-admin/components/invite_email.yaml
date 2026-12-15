@@ -21,13 +21,14 @@ _ref:
             - _eq:
                 - _state: invite_state
                 - checking
-        layout:
-          gap: 8
+        # The email field's own gap spaces the hint below it.
         blocks:
           - id: email_input_row
             type: Box
+            # No row gap: when the row wraps on a phone, the field's own gap
+            # already spaces the button below it.
             layout:
-              gap: 8
+              gap: [8, 0]
               align: bottom
               selfAlign: bottom
             blocks:
@@ -46,10 +47,15 @@ _ref:
                   title: Email address
                   size: large
                   placeholder: name@company.com
+              # The row aligns to the bottom, where the field carries its gap
+              # below the input; the button carries the same gap so it lines
+              # up with the input.
               - id: email_check_btn
                 type: Button
                 layout:
                   flex: 0 0 auto
+                style:
+                  marginBottom: var(--lf-field-gap, 16px)
                 properties:
                   title: Check
                   icon: search
@@ -125,7 +131,8 @@ _ref:
             properties:
               title: Use a different email
               icon: arrow-left
-              variant: text
+              color: default
+              variant: outlined
               size: small
             events:
               onClick:

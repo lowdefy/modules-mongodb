@@ -1,0 +1,13 @@
+# What Lowdefy sends the agent's onFinish hook for the reply to away-question.yaml.
+conversationId: test-thread-stored
+messages:
+  - { id: stored-q1, role: user, parts: [{ type: text, text: A stored question }] }
+  - { id: stored-a1, role: assistant, parts: [{ type: text, text: A stored answer }] }
+  - { id: away-q1, role: user, parts: [{ type: text, text: Question on the embedded page }] }
+  - { id: away-a1, role: assistant, parts: [{ type: text, text: Reply on the embedded page. }] }
+steps: []
+toolResults: []
+finishReason: stop
+isAborted: false
+pageId: assistant-demo
+userId: test-member

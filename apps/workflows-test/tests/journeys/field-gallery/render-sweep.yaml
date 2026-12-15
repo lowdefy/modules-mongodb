@@ -1,0 +1,38 @@
+# Every field component the gallery action declares renders on its edit page: 27 of the 28
+# components. location is left out of the gallery: its PlacesAutocomplete block comes from no
+# published plugin, so it doesn't build here (see gallery.yaml).
+- name: every field component renders on the gallery edit page
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { visible: gallery_title }
+    - expect: { visible: gallery_divider }
+    - expect: { visible: gallery_html }
+    - expect: { visible: gallery_alert }
+    - expect: { visible: gallery_label }
+    - expect: { visible: gallery_box }
+    - expect: { visible: gallery_section }
+    - expect: { visible: gallery_button }
+    - expect: { visible: form.text_input }
+    - expect: { visible: form.text_area }
+    - expect: { visible: form.rich_text }
+    - expect: { visible: form.number }
+    - expect: { visible: form.date_selector }
+    - expect: { visible: form.date_range_selector }
+    - expect: { visible: form.selector }
+    - expect: { visible: form.multiple_selector }
+    - expect: { visible: form.radio_selector }
+    - expect: { visible: form.checkbox_selector }
+    - expect: { visible: form.button_selector }
+    - expect: { visible: form.checkbox_switch }
+    - expect: { visible: form.yes_no_selector }
+    - expect: { visible: form.file_upload }
+    - expect: { visible: form.file_download }
+    - expect: { visible: form.contact }
+    - expect: { visible: form.stakeholders }
+    - expect: { visible: form.label_value }
+    - expect: { visible: form.devices }

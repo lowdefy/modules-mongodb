@@ -240,12 +240,17 @@ test("compiles the full report to blocks", () => {
   // Filter control: rendered inline directly above its one bound section (s3,
   // the table), options from catalog values. No report_filters Box exists, and
   // a single-bound filter has no scope to state — its position says it all — so
-  // the group closes on its Reset alone, between the control and the section.
+  // the group closes on its Reset alone. The control and its Reset share the
+  // group's Box, which sits between the previous section and s3.
   expect(byId.report_filters).toBeUndefined();
   const idx = (id) => blocks.findIndex((b) => b.id === id);
   expect(byId.filters_s3_scope).toBeUndefined();
-  expect(idx("filters.status")).toBe(idx("filters_s3_reset") - 1);
-  expect(idx("filters_s3_reset")).toBe(idx("s3_heading") - 1);
+  expect(byId.filters_s3.type).toBe("Box");
+  expect(byId.filters_s3.blocks.map((b) => b.id)).toEqual([
+    "filters.status",
+    "filters_s3_reset",
+  ]);
+  expect(idx("filters_s3")).toBe(idx("s3_heading") - 1);
   const filter = byId["filters.status"];
   expect(filter.type).toBe("Selector");
   expect(filter.layout).toEqual({ span: 24 });
@@ -1282,12 +1287,14 @@ describe("provenance line", () => {
     // The margin rides alongside the right-alignment style, not over it.
     expect(byId.s1_download.style.marginLeft).toBe("auto");
 
-    // s3 is anchored by the status filter, so the CONTROL leads the group and
-    // the head row must not also carry the gap. Stamped on the heading instead,
-    // the filter would sit one small row gap under the previous section and a
-    // full SECTION_TOP_GAP above the section it actually drives — reading as
-    // though it filtered the one before it.
-    expect(byId["filters.status"].style.marginTop).toBe(gap);
+    // s3 is anchored by the status filter, so the filter group's Box leads the
+    // group and the head row must not also carry the gap. Stamped on the heading
+    // instead, the filter would sit one small row gap under the previous section
+    // and a full SECTION_TOP_GAP above the section it actually drives — reading
+    // as though it filtered the one before it. The control inside the Box takes
+    // none of its own.
+    expect(byId.filters_s3.style.marginTop).toBe(gap);
+    expect(byId["filters.status"].style?.marginTop).toBeUndefined();
     expect(byId.s3_heading.style?.marginTop).toBeUndefined();
     expect(byId.s3_download.style.marginTop).toBeUndefined();
     // s3 is a table, so the grid itself is the line under the head row.
@@ -1619,14 +1626,16 @@ describe("filter controls", () => {
         },
       ],
     };
-    const control = compileReport({
-      spec,
-      results: [tableRows],
-      catalog,
-      roles,
-      endpointId,
-      chartEndpointId,
-    }).find((b) => b.id === "filters.status");
+    const control = byIdOf(
+      compileReport({
+        spec,
+        results: [tableRows],
+        catalog,
+        roles,
+        endpointId,
+        chartEndpointId,
+      }),
+    )["filters.status"];
     expect(control.properties.options).toHaveLength(MAX_FILTER_OPTIONS);
     expect(control.properties.title).toBe(
       `Status — first ${MAX_FILTER_OPTIONS}`,
@@ -1703,6 +1712,9 @@ describe("filter controls", () => {
 describe("filter placement", () => {
   const tableRows = [{ region: "EU", total: 1 }];
   const idxIn = (blocks) => (id) => blocks.findIndex((b) => b.id === id);
+  // A filter group compiles into one Box holding its controls, then its scope
+  // line and Reset, so order inside the group is read off the Box's blocks.
+  const childIds = (box) => box.blocks.map((b) => b.id);
 
   test("two independent filter groups each render above their own group's first section", () => {
     const spec = {
@@ -1740,11 +1752,17 @@ describe("filter placement", () => {
     // directly above its own group, neither divorced at the top, and each group
     // closes on its own Reset before the section it leads.
     expect(byId.report_filters).toBeUndefined();
-    expect(idx("filters.status")).toBe(idx("filters_s0_reset") - 1);
-    expect(idx("filters_s0_reset")).toBe(idx("s0_card") - 1);
-    expect(idx("filters.region")).toBe(idx("filters_s3_reset") - 1);
-    expect(idx("filters_s3_reset")).toBe(idx("s3_heading") - 1);
-    expect(idx("filters.status")).toBeGreaterThan(idx("report_title"));
+    expect(childIds(byId.filters_s0)).toEqual([
+      "filters.status",
+      "filters_s0_reset",
+    ]);
+    expect(idx("filters_s0")).toBe(idx("s0_card") - 1);
+    expect(childIds(byId.filters_s3)).toEqual([
+      "filters.region",
+      "filters_s3_reset",
+    ]);
+    expect(idx("filters_s3")).toBe(idx("s3_heading") - 1);
+    expect(idx("filters_s0")).toBeGreaterThan(idx("report_title"));
     // Single-bound: position carries it, so no scope note in either place.
     expect(byId["filters.status"].properties.title).toBe("Status");
     expect(byId["filters.region"].properties.title).toBe("Region");
@@ -1796,9 +1814,15 @@ describe("filter placement", () => {
     // ids: s0 filter, s1 kpi, s2 table. Bound to both — emitted exactly once,
     // above the first subscriber (the kpi), with the group's closing line
     // between it and that section.
-    expect(blocks.filter((b) => b.id === "filters.status")).toHaveLength(1);
-    expect(idx("filters.status")).toBe(idx("filters_s1_scope") - 1);
-    expect(idx("filters_s1_reset")).toBe(idx("s1_card") - 1);
+    expect(
+      flatten(blocks).filter((b) => b.id === "filters.status"),
+    ).toHaveLength(1);
+    expect(childIds(byId.filters_s1)).toEqual([
+      "filters.status",
+      "filters_s1_scope",
+      "filters_s1_reset",
+    ]);
+    expect(idx("filters_s1")).toBe(idx("s1_card") - 1);
     // The scope is stated once under the group rather than on the control, in a
     // muted line of its own. The title stays the plain label either way, so a
     // filter naming several sections cannot wrap its title and push its input
@@ -1836,7 +1860,7 @@ describe("filter placement", () => {
       endpointId,
       chartEndpointId,
     });
-    const control = blocks.find((b) => b.id === "filters.status");
+    const control = byIdOf(blocks)["filters.status"];
     expect(control.properties.title).toBe("Status");
     expect(control.properties.label).toBeUndefined();
   });
@@ -1939,7 +1963,7 @@ describe("filter placement", () => {
         chartEndpointId,
       });
       return fields.map(
-        (field) => blocks.find((b) => b.id === `filters.${field}`).layout.span,
+        (field) => byIdOf(blocks)[`filters.${field}`].layout.span,
       );
     };
 
@@ -1999,16 +2023,17 @@ describe("filter placement", () => {
       },
     );
 
-    // The group's leading wrap line carries the top gap — every control on it,
-    // so a shared row stays level, and nothing past it, so controls that wrap
-    // onto a second line are not pushed away from the first. With four controls
-    // the leading line is two of them, since the group balances 2+2.
+    // The group's Box carries the top gap as one wrap line, so a shared row of
+    // controls stays level, and no control inside it carries one, so controls
+    // that wrap onto a second line are not pushed away from the first. Inside
+    // the Box the controls are spaced by Lowdefy's field gap, which the Box adds
+    // no row gap to, so the scope line and Reset sit one field gap under them.
     test.each([
-      [["status"], 1],
-      [["status", "region"], 2],
-      [["status", "region", "category"], 3],
-      [["status", "region", "category", "channel"], 2],
-    ])("%j → the first %i control(s) carry the gap", (fields, leading) => {
+      [["status"]],
+      [["status", "region"]],
+      [["status", "region", "category"]],
+      [["status", "region", "category", "channel"]],
+    ])("%j → the group's Box carries the gap, no control does", (fields) => {
       const blocks = compileReport({
         spec: anchoredSpec(fields),
         results: [tableRows],
@@ -2018,12 +2043,17 @@ describe("filter placement", () => {
         chartEndpointId,
       });
       const byId = byIdOf(blocks);
+      const anchor = `s${fields.length}`;
+      const box = byId[`filters_${anchor}`];
+      expect(box.type).toBe("Box");
+      expect(box.layout).toEqual({ span: 24, gap: [12, 0] });
+      expect(box.style.marginTop).toBeGreaterThan(0);
+      expect(box.blocks.map((b) => b.id)).toEqual([
+        ...fields.map((f) => `filters.${f}`),
+        `filters_${anchor}_reset`,
+      ]);
       const gaps = fields.map((f) => byId[`filters.${f}`].style?.marginTop);
-      expect(gaps.slice(0, leading).every((g) => g > 0)).toBe(true);
-      expect(new Set(gaps.slice(0, leading)).size).toBe(1);
-      expect(gaps.slice(leading)).toEqual(
-        Array(fields.length - leading).fill(undefined),
-      );
+      expect(gaps).toEqual(Array(fields.length).fill(undefined));
       // The controls lead the group, so the section's head row does not. The
       // table follows the filters in spec order, so its id trails their count.
       expect(
@@ -4004,20 +4034,70 @@ describe("policy refusals", () => {
       chartEndpointId,
     };
     const first = compileReport(args);
-    const controlIndex = indexOf(first, "filters.region");
+    // The control sits inside its group's Box, so the error path runs through it.
+    const boxIndex = indexOf(first, "filters_s1");
+    const controlIndex = indexOf(first[boxIndex].blocks, "filters.region");
     const blocks = compileReport({
       ...args,
       policyErrors: [
         {
-          path: `blocks.${controlIndex}.properties.options.0`,
+          path: `blocks.${boxIndex}.blocks.${controlIndex}.properties.options.0`,
           message: "x",
         },
       ],
     });
-    expect(blocks.find((b) => b.id === "filters.region")).toBeUndefined();
-    const alert = blocks.find((b) => b.id === "s0");
+    expect(byIdOf(blocks)["filters.region"]).toBeUndefined();
+    // The Alert takes the control's place in the Box, with the field gap a
+    // control's Label would have put under it.
+    const box = blocks.find((b) => b.id === "filters_s1");
+    const alert = box.blocks.find((b) => b.id === "s0");
     expect(alert.type).toBe("Alert");
+    expect(alert.style.marginBottom).toBe("var(--lf-field-gap, 16px)");
     expect(blocks.find((b) => b.id === "s1").type).toBe("AgGridBalham");
+  });
+
+  // The scope line and Reset belong to no one filter, so an error in them
+  // refuses no section; the report-level check deals with it.
+  test("an error in a filter group's Reset refuses no filter", () => {
+    const args = {
+      spec: {
+        title: "T",
+        sections: [
+          {
+            type: "filter",
+            control: "select",
+            field: "region",
+            label: "Region",
+            options: ["North", "South"],
+          },
+          {
+            type: "table",
+            label: "Orders",
+            query: ordersByRegion,
+            columns: [{ key: "region" }, { key: "total" }],
+            filterBy: ["region"],
+          },
+        ],
+      },
+      results: [[{ region: "EU", total: 1 }]],
+      catalog: testCatalog,
+      roles,
+      endpointId,
+      chartEndpointId,
+    };
+    const first = compileReport(args);
+    const boxIndex = indexOf(first, "filters_s1");
+    const resetIndex = indexOf(first[boxIndex].blocks, "filters_s1_reset");
+    const blocks = compileReport({
+      ...args,
+      policyErrors: [
+        {
+          path: `blocks.${boxIndex}.blocks.${resetIndex}.properties.title`,
+          message: "x",
+        },
+      ],
+    });
+    expect(blocks).toEqual(first);
   });
 });
 

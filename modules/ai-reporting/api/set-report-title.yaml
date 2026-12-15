@@ -8,7 +8,7 @@
 # shipped, and the report page's edit modal wanted the two written together: one
 # round trip, one `updated` stamp, one owner check. Renaming it would ripple
 # through the ownership design's endpoint inventory, the reports-list task notes
-# and the e2e suite for no behavioural gain — so the name is narrower than the
+# and the journeys for no behavioural gain — so the name is narrower than the
 # endpoint. Read it as "the report's prose", not "the title alone".
 #
 # `description` is OPTIONAL and distinguishes absent from cleared: a payload

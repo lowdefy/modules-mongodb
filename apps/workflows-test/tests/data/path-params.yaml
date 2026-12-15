@@ -1,0 +1,124 @@
+# path-params as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-path-params
+      workflow_type: path-params
+      title: Path params
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-path-params
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-path-check
+      workflow_id: test-wf-path-params
+      type: path-check
+      kind: check
+      key: null
+      action_group: null
+      status:
+        - stage: action-required
+          event_id: test-ev-start-path-params
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: path-params
+      group_index: -1
+      decl_index: 0
+      title: Path Check
+      test:
+        message: Complete the path check.
+        links:
+          view: { pageId: workflows/path-params-action, urlQuery: { action_id: test-path-check } }
+          edit: { pageId: workflows/path-params-action, urlQuery: { action_id: test-path-check } }
+          review: null
+          error: null
+    - _id: test-path-review
+      workflow_id: test-wf-path-params
+      type: path-review
+      kind: custom
+      key: null
+      action_group: null
+      status:
+        - stage: action-required
+          event_id: test-ev-start-path-params
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: path-params
+      group_index: -1
+      decl_index: 1
+      title: Path Review
+      test:
+        message: Review the thing at its path.
+        link: { pageId: path-link-target, pathParams: { source: review, action_id: true } }
+        links:
+          view: { pageId: workflows/path-params-action, urlQuery: { action_id: test-path-review } }
+          edit: { pageId: path-link-target, pathParams: { source: review, action_id: test-path-review } }
+          review: null
+          error: null
+    - _id: test-path-track
+      workflow_id: test-wf-path-params
+      type: path-track
+      kind: tracker
+      key: null
+      action_group: null
+      status:
+        - stage: action-required
+          event_id: test-ev-start-path-params
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker:
+        child_workflow_type: tracker-child-flow
+        start_link:
+          pageId: path-link-target
+          pathParams: { source: start, action_id: true }
+          urlQuery: { entity_id: true }
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: path-params
+      group_index: -1
+      decl_index: 2
+      title: Path Track
+      test:
+        message: Start the child workflow from its path.
+        links:
+          view: null
+          edit:
+            pageId: path-link-target
+            urlQuery: { entity_id: test-thing }
+            pathParams: { source: start, action_id: test-path-track }
+          review: null
+          error: null

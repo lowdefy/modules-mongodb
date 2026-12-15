@@ -1,0 +1,16 @@
+# The company hierarchy traversal on the edit page, get_descendant_company_ids, authors its
+# organization clause in the $graphLookup's restrictSearchWithMatch (tenant: authored), which the
+# wall audits on every run. $graphLookup walks its collection by name, so without that clause the
+# other organization's leech, which claims this organization's root as its parent, would ride
+# into the result. The answer is read directly: the page's company selector is walled on its
+# own, which would hide a traversal leak.
+- name: the company hierarchy traversal stays inside the caller's organization
+  data: org-scope
+  user: { _case: user }
+  tags: [org-scope, companies]
+  cases:
+    - { name: org-a edits its root, user: member, root: C-A-ROOT, ids: [C-A-ROOT, C-A-CHILD] }
+    - { name: org-b edits its root, user: member-b, root: C-B-ROOT, ids: [C-B-ROOT] }
+  steps:
+    - request: { pageId: companies/edit, requestId: get_descendant_company_ids, payload: { root_id: { _case: root } } }
+    - expect: { calls: { pageId: companies/edit, request: get_descendant_company_ids, response: [{ ids: { _case: ids } }] } }

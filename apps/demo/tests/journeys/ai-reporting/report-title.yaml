@@ -1,0 +1,72 @@
+# set-report-title: the owner renames a report, and may change its description in the same call.
+# An absent description is left alone (the list's rename form sends only the title), and an empty
+# one clears it. The owner match is in the update filter, so a non-owner's call matches nothing.
+# A rename writes the document's title, not the spec's, and stamps `updated`.
+- name: the owner renames their report, and the change is stamped
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - name: title alone leaves the description
+      payload: { report_id: test-report-private, title: After }
+      description: Revenue by status, for the quarter.
+    - name: title and description
+      payload: { report_id: test-report-private, title: After, description: New prose }
+      description: New prose
+    - name: an empty description clears it
+      payload: { report_id: test-report-private, title: After, description: '' }
+      description: ''
+  steps:
+    - call: { endpoint: ai-reporting/set-report-title, payload: { _case: payload } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-title, response: { ok: true, modifiedCount: 1 } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            _id: test-report-private
+            title: After
+            description: { _case: description }
+            updated.timestamp: { $gt: { '~d': '2026-01-01T08:00:00.000Z' } }
+            updated.user: { name: Ola Owner, id: test-report-owner }
+            # The spec keeps no title of its own to drift from, and keeps its sections.
+            spec.title: { $exists: false }
+            spec.sections: { $size: 6 }
+          count: 1
+
+# Exactly 200 characters is the cap validateReportSpec allows, so it is accepted.
+- name: a title of 200 characters is accepted
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-title, response: { ok: true, modifiedCount: 1 } } }
+
+- name: a rename is refused before it writes
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - { name: an empty title, endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: '' }, error: A report title is required and may be at most 200 characters., unchanged: { _id: test-report-private, title: Quarterly revenue } }
+    - { name: a title of 201 characters, endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx }, error: A report title is required and may be at most 200 characters., unchanged: { _id: test-report-private, title: Quarterly revenue } }
+    - { name: a null title, endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: null }, error: A report title is required and may be at most 200 characters., unchanged: { _id: test-report-private, title: Quarterly revenue } }
+    - { name: a number for a title, endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: 7 }, error: A report title is required and may be at most 200 characters., unchanged: { _id: test-report-private, title: Quarterly revenue } }
+    # The validator refuses a description that isn't text, so this would break the report's next
+    # spec write on an edit unrelated to the rename.
+    - { name: a description that isn't text, endpoint: ai-reporting/set-report-title, payload: { report_id: test-report-private, title: Quarterly revenue, description: { not: text } }, error: A report description must be text., unchanged: { _id: test-report-private, description: 'Revenue by status, for the quarter.' } }
+  steps:
+    _ref: tests/shared/ai-reporting/refused-report-write.yaml
+
+# Read access is not write access: the reader can read the shared report, and renames nothing.
+- name: a reader renames nothing on a report they can read
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  cases:
+    - name: a shared report
+      endpoint: ai-reporting/set-report-title
+      payload: { report_id: test-report-shared, title: Hijacked, description: Hijacked prose }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-shared, title: Published revenue, description: The original description }
+  steps:
+    _ref: tests/shared/ai-reporting/unmatched-report-write.yaml

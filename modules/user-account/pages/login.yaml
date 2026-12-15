@@ -288,6 +288,13 @@ _ref:
                     - _state: login_view
                     - signin
                 required: true
+                # The auth card spaces its blocks 16px apart, and this field's own
+                # gap already spaces whatever follows it. Which block follows depends
+                # on the auth methods built and the view shown, so no fixed box can hold
+                # the field with its next button: the field takes the card's gap back
+                # instead, leaving the field gap alone below it.
+                style:
+                  marginBottom: -16
                 properties:
                   type: email
                   size: large
@@ -402,6 +409,16 @@ _ref:
                             colon: false
                             span: 24
                         style:
+                          # Takes back the auth card's gap while its label shows,
+                          # as the email field does.
+                          marginBottom:
+                            _if:
+                              test:
+                                _eq:
+                                  - _state: login_view
+                                  - link-sent
+                              then: 0
+                              else: -16
                           .element:
                             textAlign: center
                             letterSpacing: 8

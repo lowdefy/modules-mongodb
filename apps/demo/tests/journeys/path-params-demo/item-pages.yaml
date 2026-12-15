@@ -1,0 +1,69 @@
+# The path-params-demo page is served at path-params-demo/{item_id}. Each item id is its own page
+# instance, and a notification about an item links back to it by the item's path value, through
+# the notifications module: the popup's Open button and the notification landing page.
+- name: each item id opens its own page instance
+  description: A note typed on item-1 stays with item-1, and item-2 opens with its own empty note.
+  pageId: path-params-demo
+  pathParams: { item_id: item-1 }
+  data: base
+  user: member
+  tags: [path-params-demo]
+  steps:
+    - expect: { text: { blockId: item_intro, contains: /path-params-demo/item-1 } }
+    - fill: { blockId: note, value: first item }
+    - click: go_item_2
+    - expect: { url: { contains: /path-params-demo/item-2 } }
+    - expect: { text: { blockId: item_intro, contains: /path-params-demo/item-2 } }
+    - expect: { state: { path: note, equals: null } }
+    - click: go_item_1
+    - expect: { url: { contains: /path-params-demo/item-1 } }
+    - expect: { state: { path: note, equals: first item } }
+
+- name: a notification about an item opens that item
+  description: Notify me stores a notification linking to item-2 by its path value. Its popup Open button, shown on the next page, and the landing link both open item-2.
+  pageId: path-params-demo
+  pathParams: { item_id: item-2 }
+  data: base
+  user: member
+  tags: [path-params-demo, notifications]
+  steps:
+    - click: notify_me
+    - wait: { request: insert_item_notification }
+    - expect:
+        db:
+          collection: notifications
+          match:
+            user_id: test-member
+            type: path-params-demo
+            popup: true
+            read: false
+            title: Item item-2
+            links.button.pageId: path-params-demo
+            links.button.pathParams.item_id: item-2
+            created.user.id: test-member
+            created.timestamp: { $exists: true }
+          count: 1
+    - expect: { visible: open_landing_link }
+    # The popup stack is read when a page mounts, so the next page shows it.
+    - click: go_item_1
+    - expect: { url: { contains: /path-params-demo/item-1 } }
+    - expect: { visible: popup_notifications.0.open }
+    - click: popup_notifications.0.open
+    - expect: { url: { contains: /path-params-demo/item-2 } }
+    - expect: { text: { blockId: item_intro, contains: /path-params-demo/item-2 } }
+    # Open marks the notification read and takes it off the stack.
+    - expect: { db: { collection: notifications, match: { user_id: test-member, read: true }, count: 1 } }
+    - click: open_landing_link
+    - expect: { url: { contains: /path-params-demo/item-2 } }
+
+- name: the notification landing link opens the item on a fresh load
+  description: notifications/link, opened by URL for a stored notification, sends its recipient to the item its button names and marks it read.
+  pageId: notifications/link
+  urlQuery: { _id: test-path-params-notification }
+  data: path-params-demo
+  user: member
+  tags: [path-params-demo, notifications]
+  steps:
+    - expect: { url: { contains: /path-params-demo/item-3 } }
+    - expect: { text: { blockId: item_intro, contains: /path-params-demo/item-3 } }
+    - expect: { db: { collection: notifications, match: { _id: test-path-params-notification, read: true }, count: 1 } }

@@ -6,19 +6,11 @@
   "type": "module",
   "scripts": {
     "ldf:b": "lowdefy build",
-    "ldf": "lowdefy dev --no-open --port 3001",
-    "e2e": "playwright test --config=e2e/playwright.config.js",
-    "e2e:headed": "SLOW_MO=500 playwright test --headed --workers=1 --config=e2e/playwright.config.js",
-    "e2e:ui": "playwright test --ui --config=e2e/playwright.config.js",
-    "e2e:server": "lowdefy build --server e2e && lowdefy start --port 3001 --log-level warn"
+    "test:build": "lowdefy build --no-client-build",
+    "ldf": "lowdefy dev --no-open --port 3001"
   },
   "dependencies": {
     "lowdefy": "8.1.1",
     "@lowdefy/plugin-better-auth": "8.1.1"
-  },
-  "devDependencies": {
-    "@lowdefy/e2e-utils": "8.1.1",
-    "@playwright/test": "1.65.2",
-    "@lowdefy/community-plugin-e2e-mdb": "1.1.0"
   }
 }

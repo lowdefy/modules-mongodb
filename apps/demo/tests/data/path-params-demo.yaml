@@ -1,0 +1,18 @@
+# base plus one unread notification for Mo Member about item-3 of the path-params-demo page,
+# its button linking to that item by its path value, as insert_item_notification writes one.
+# For tests/journeys/path-params-demo/.
+extends: [base]
+fixtures:
+  notifications/notifications-collection:
+    - _id: test-path-params-notification
+      contact_id: test-member
+      user_id: test-member
+      type: path-params-demo
+      popup: false
+      read: false
+      title: Item 3
+      links:
+        button:
+          pageId: path-params-demo
+          pathParams: { item_id: item-3 }
+      created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-member, name: Mo Member }, app_name: demo }

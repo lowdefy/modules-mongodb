@@ -1,6 +1,6 @@
 # Landing page for the `path-params` workflow's engine links, served at
 # `path-link/{source}/{action_id}`. Shows the values the link carried so the
-# e2e spec can check each link reached its own page instance.
+# path-params journey can check each link reached its own page instance.
 _ref:
   module: layout
   component: page

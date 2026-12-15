@@ -1,0 +1,11 @@
+# What Lowdefy sends the agent's onFinish hook for the reply user-admin's test-thread-pending waits for.
+conversationId: test-thread-pending
+messages:
+  - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+  - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+steps: []
+toolResults: []
+finishReason: stop
+isAborted: false
+pageId: home
+userId: test-user-admin

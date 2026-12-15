@@ -2,7 +2,7 @@
 
 A set of reusable [Lowdefy](https://lowdefy.com) modules backed by MongoDB — authentication, user admin, contacts, companies, file attachments, audit events, notifications, and more.
 
-> **Requires Lowdefy 7.** Pin module sources to a release tag.
+> **Requires Lowdefy 8.1.1 or later and Node 26.** Pin module sources to a release tag. Apps on Lowdefy 7 stay on 2.x.
 
 Full documentation: [`docs/`](docs/index.md)
 

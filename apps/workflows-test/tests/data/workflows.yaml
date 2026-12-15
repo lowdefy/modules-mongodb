@@ -1,0 +1,21 @@
+# The callers workflow journeys act as, on top of base (the test thing). Every workflow area data
+# set extends this one (extends: [workflows]) and adds the workflow and action docs its journeys
+# start from.
+#
+# The app configures no auth, but the workflows module reads _user for its access bags
+# (access.test.{view,edit,review}) and its change stamps, so journeys act as one of these injected
+# callers rather than signed out:
+#   admin     Test Admin, roles [admin]: every gate the fixture workflows declare
+#   reviewer  Test Reviewer, roles [reviewer]: the review verb of access-verbs and custom-action
+#   plain     Test Plain, roles [user]: only the gates that are open to everyone (true)
+#
+# The area data sets hold the docs a real start writes, as the engine wrote them, with fixed ids:
+#   workflow  test-wf-<workflow type>
+#   action    test-<action type>
+#   event     test-ev-start-<workflow type> (no log-events row: the timeline is not under test)
+# stamped by Test Admin at a fixed date.
+extends: [base]
+users:
+  admin: { id: test-admin, name: Test Admin, email: test.admin@example.test, roles: [admin] }
+  reviewer: { id: test-reviewer, name: Test Reviewer, email: test.reviewer@example.test, roles: [reviewer] }
+  plain: { id: test-plain, name: Test Plain, email: test.plain@example.test, roles: [user] }

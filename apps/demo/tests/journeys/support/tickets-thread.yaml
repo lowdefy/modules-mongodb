@@ -1,0 +1,161 @@
+# My tickets, the thread and the support pages: the list (the team-logged ticket and the unread
+# dot included), a thread's messages, a reply, and a link to a ticket that is not the user's.
+# Pelican is sunk; each journey's stubs answer it with what the copy holds, so opening a thread
+# changes nothing but what the journey says. Sending a report opens its thread in the panel:
+# report-form.yaml.
+#
+# Browser: the panel is a FloatingPanel, the lists are ListSelectors and the reply box is a
+# MessageComposer, plugin blocks a headless run can't click; the threads are ChatThreads, whose
+# text it can't read. The Help launcher shows only in a build with LOWDEFY_SECRET_SUPPORT_PELICAN_KEY
+# set: any value does, since Pelican is sunk.
+- name: My tickets lists the user's tickets, a thread shows its messages, and reading clears the dot
+  data: support
+  user: threader
+  pageId: home
+  tags: [support]
+  stubs:
+    - _ref: tests/shared/support/threader-list.yaml
+    - _ref: tests/shared/support/threader-enc-31.yaml
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_view, value: My tickets }
+    - expect: { text: { blockId: support_tickets_list, contains: Ticket ENC-32 } }
+    - expect: { text: { blockId: support_tickets_list, contains: Received } }
+    - expect: { text: { blockId: support_tickets_list, contains: Needs your reply } }
+    # Newest activity first; the team's unread reply marks ENC-31 and nothing marks ENC-32.
+    - expect: { state: { path: support_tickets.0.key, equals: ENC-32 } }
+    - expect: { state: { path: support_tickets.0.unread, equals: false } }
+    - expect: { state: { path: support_tickets.1.key, equals: ENC-31 } }
+    - expect: { state: { path: support_tickets.1.unread, equals: true } }
+    - click: { blockId: support_tickets_list, containing: Ticket ENC-31 }
+    - expect: { text: { blockId: support_thread_messages, contains: The export fails. } }
+    - expect: { text: { blockId: support_thread_messages, contains: Which file were you exporting? } }
+    - expect: { text: { blockId: support_thread_messages, contains: Removed } }
+    - expect: { text: { blockId: support_thread_title, contains: Ticket ENC-31 } }
+    - expect: { text: { blockId: support_thread_meta, contains: Needs your reply } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-replied, read_at: { $ne: null } }, count: 1 } }
+    - click: support_thread_back
+    - expect: { text: { blockId: support_tickets_list, contains: Ticket ENC-31 } }
+    - expect: { state: { path: support_tickets.1.unread, equals: false } }
+
+- name: a reply posts and shows in the thread, and the draft clears
+  data: support
+  user: threader
+  pageId: home
+  tags: [support]
+  stubs:
+    - _ref: tests/shared/support/threader-list.yaml
+    - _ref: tests/shared/support/threader-enc-31.yaml
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: post_message
+      answer:
+        status: 200
+        data:
+          id: t-replied
+          key: ENC-31
+          title: Ticket ENC-31
+          type: bug
+          version: 4
+          stage: in_progress
+          created: '2026-10-01T08:00:00.000Z'
+          updated: '2026-10-07T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Tia Threader }, at: '2026-10-02T09:00:00.000Z', text: The export fails., files: [], deleted: false }
+            - { id: m2, from: team, author: { name: Ann Team }, at: '2026-10-02T10:00:00.000Z', text: Which file were you exporting?, files: [], deleted: false }
+            - { id: m3, from: team, author: { name: Ann Team }, at: '2026-10-02T10:01:00.000Z', text: null, files: [], deleted: true }
+            - { id: m4, from: reporter, author: { name: Tia Threader }, at: '2026-10-07T09:00:00.000Z', text: 'This one, the orders export.', files: [], deleted: false }
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_view, value: My tickets }
+    - click: { blockId: support_tickets_list, containing: Ticket ENC-31 }
+    - expect: { text: { blockId: support_thread_messages, contains: Which file were you exporting? } }
+    - fill: { blockId: support_reply.message, value: 'This one, the orders export.' }
+    - click: { blockId: support_reply.message, text: Send }
+    - expect: { text: { blockId: support_thread_messages, contains: 'This one, the orders export.' } }
+    - expect: { sunk: { requestId: post_message, count: 1, match: { data: { ticket: t-replied, message: 'This one, the orders export.', files: [] } } } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-replied, view.version: 4 }, count: 1 } }
+    - expect: { state: { path: support_reply.message, equals: null } }
+    - expect: { state: { path: support_reply.files, equals: [] } }
+
+- name: a retry answer to a reply keeps the draft
+  data: support
+  user: threader
+  pageId: home
+  tags: [support]
+  stubs:
+    - _ref: tests/shared/support/threader-list.yaml
+    - _ref: tests/shared/support/threader-enc-31.yaml
+    - { connectionType: AxiosHttp, requestType: AxiosHttp, requestId: post_message, answer: { status: 500, data: {} } }
+  steps:
+    - click: { blockId: support_panel, containing: Help }
+    - select: { blockId: support_view, value: My tickets }
+    - click: { blockId: support_tickets_list, containing: Ticket ENC-31 }
+    - fill: { blockId: support_reply.message, value: Still failing. }
+    - click: { blockId: support_reply.message, text: Send }
+    - expect: { text: { blockId: support_reply_error, contains: 'Something went wrong, try again.' } }
+    - expect: { state: { path: support_reply.message, equals: Still failing. } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-replied, view.version: 3 }, count: 1 } }
+
+- name: the ticket page opens the ticket its path names, by key
+  data: support
+  user: threader
+  pageId: support/ticket
+  pathParams: { ticket_key: ENC-31 }
+  tags: [support]
+  stubs:
+    - _ref: tests/shared/support/threader-enc-31.yaml
+  steps:
+    - expect: { text: { blockId: support_page_thread_messages, contains: Which file were you exporting? } }
+    - expect: { text: { blockId: support_page_thread_title, contains: Ticket ENC-31 } }
+    - expect: { text: { blockId: support_page_thread_meta, contains: Needs your reply } }
+
+- name: the My tickets page lists every ticket, filters them and opens one
+  data: support
+  user: threader
+  pageId: support/support
+  tags: [support]
+  stubs:
+    - _ref: tests/shared/support/threader-list.yaml
+    - _ref: tests/shared/support/threader-enc-31.yaml
+  steps:
+    - expect: { text: { blockId: support_list_tickets, contains: Ticket ENC-32 } }
+    - expect: { text: { blockId: support_list_tickets, contains: Ticket ENC-31 } }
+    - fill: { blockId: support_list_filter.search, value: enc-31 }
+    - expect: { hidden: { blockId: support_list_tickets, containing: Ticket ENC-32 } }
+    - expect: { text: { blockId: support_list_tickets, contains: Ticket ENC-31 } }
+    - fill: { blockId: support_list_filter.search, value: nothing like it }
+    - expect: { text: { blockId: support_list_tickets, contains: No tickets match } }
+    - fill: { blockId: support_list_filter.search, value: '' }
+    - expect: { text: { blockId: support_list_tickets, contains: Ticket ENC-32 } }
+    - click: { blockId: support_list_tickets, containing: Ticket ENC-31 }
+    - expect: { url: { contains: /support/ENC-31 } }
+    - expect: { text: { blockId: support_page_thread_messages, contains: Which file were you exporting? } }
+
+- name: a failed check for replies is one grey line with a way to try again
+  data: support
+  user: threader
+  pageId: support/support
+  tags: [support]
+  stubs:
+    # The first list fails as Pelican hanging up does; Try again lists the copy's tickets.
+    - { requestId: list_tickets, fail: Pelican hung up., times: 1 }
+    - _ref: tests/shared/support/threader-list.yaml
+  steps:
+    - expect: { text: { blockId: support_list_notice, contains: "Couldn't check for replies." } }
+    - click: { blockId: support_list_notice, text: Try again }
+    - expect: { text: { blockId: support_list_tickets, contains: Ticket ENC-32 } }
+    - expect: { hidden: { blockId: support_list_notice, containing: "Couldn't check for replies." } }
+
+- name: a link to another user's ticket shows nothing of it
+  data: support
+  user: threader
+  pageId: support/ticket
+  pathParams: { ticket_key: t-other }
+  tags: [support]
+  stubs:
+    - { connectionType: AxiosHttp, requestType: AxiosHttp, requestId: get_ticket, answer: { status: 404, data: { error: { code: not_found, message: No such ticket. } } } }
+  steps:
+    - expect: { text: { blockId: support_page_thread_notice, contains: "Couldn't check for replies." } }
+    - expect: { hidden: { containing: Ticket ENC-99 } }
+    - expect: { hidden: { containing: "Someone else's problem." } }

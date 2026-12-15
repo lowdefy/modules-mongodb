@@ -1,0 +1,46 @@
+# The per-workflow submit endpoint saves only form file keys under the caller's own
+# {organization_id}/workflows/. A key under another organization is refused in
+# tests/journeys/org-scope/refusals.yaml.
+- name: submit saves a form file under the caller's own organization
+  data: workflows
+  user: member-b
+  tags: [workflows, files]
+  steps:
+    - call:
+        endpoint: workflows/sales-pipeline-submit
+        payload:
+          action_id: act-po-open
+          signal: progress
+          form:
+            po_number: PO-2
+            po_document:
+              file: { key: org-b/workflows/sales-pipeline/upload-po/u/po.pdf, name: po.pdf, type: application/pdf }
+              fileList: [{ key: org-b/workflows/sales-pipeline/upload-po/u/po.pdf, name: po.pdf, type: application/pdf }]
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match:
+            _id: wf-b-open
+            form_data.upload-po.po_document.file.key: org-b/workflows/sales-pipeline/upload-po/u/po.pdf
+            updated.user.id: test-member-b
+          count: 1
+
+- name: submit refuses a new form file key with no organization and writes nothing
+  data: workflows
+  user: member-b
+  tags: [workflows, files]
+  steps:
+    - call:
+        endpoint: workflows/sales-pipeline-submit
+        payload:
+          action_id: act-po-open
+          signal: progress
+          form:
+            po_number: PO-3
+            po_document:
+              file: { key: workflows/po/20260701/new.pdf, name: new.pdf, type: application/pdf }
+              fileList: [{ key: workflows/po/20260701/new.pdf, name: new.pdf, type: application/pdf }]
+    - expect: { error: form.po_document }
+    - expect: { db: { collection: workflows, match: { _id: wf-b-open, form_data: {}, updated.user.id: test-seed }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: act-po-open, status.0.stage: action-required, updated.user.id: test-seed }, count: 1 } }

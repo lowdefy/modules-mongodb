@@ -1,0 +1,10 @@
+# The steps of every refusal row in tests/journeys/user-admin/: the row's call, its refusal, then
+# that nothing was written. The data set user-admin seeds 7 logins, 8 members and no events, and
+# none of its seeded members or users carries an `updated` stamp.
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { status: 200 }
+- expect: { error: { _case: error } }
+- expect: { db: { collection: users, match: {}, count: 7 } }
+- expect: { db: { collection: user-members, match: {}, count: 8 } }
+- expect: { db: { collection: user-members, match: { updated: { $exists: true } }, count: 0 } }
+- expect: { db: { collection: log-events, match: {}, count: 0 } }

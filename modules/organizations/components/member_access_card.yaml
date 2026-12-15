@@ -16,14 +16,17 @@ visible:
 properties:
   title: Access
 blocks:
+  # The fields' own gap spaces them and the buttons below; the alerts above
+  # them carry their own space.
   - id: member_access_fields
     type: Box
     layout:
       direction: column
-      gap: 12
     blocks:
       - id: member_access_self_warning
         type: Alert
+        style:
+          marginBottom: 12
         visible:
           _request: get_member.0.is_self
         properties:
@@ -37,6 +40,8 @@ blocks:
               - .
       - id: member_access_owner_only
         type: Alert
+        style:
+          marginBottom: 12
         visible:
           _ref: components/member_access_disabled.yaml
         properties:

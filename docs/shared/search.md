@@ -78,7 +78,7 @@ Because the var is a module var, a `false` value is resolved at **build** time a
 - **There is no relevance ranking.** No `searchScore` exists, so results come back in the configured field sort — the same order the list uses when the search box is empty.
 - **The regex is unanchored, so it is a collection scan.** A leading wildcard gives the query planner nothing to seek on, so the predicate is evaluated against every document the query's other `$and` clauses let through — and on these collections the unconditional clauses (a `hidden`/`disabled` exclusion, a soft-delete exclusion, a `removed: null`) let nearly everything through. On a large collection a keystroke-driven search therefore reads nearly every document in it.
 
-Fallback mode is for **development, e2e runs, and small collections**. It is not a substitute for Atlas at scale, which is why the default is `true`.
+Fallback mode is for **development, journey runs, and small collections**. It is not a substitute for Atlas at scale, which is why the default is `true`.
 
 ## What is identical in both modes
 

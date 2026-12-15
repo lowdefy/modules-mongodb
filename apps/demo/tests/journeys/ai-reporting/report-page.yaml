@@ -1,0 +1,78 @@
+# The report page, headless. resolve-report reads the report and compiles it into the page's
+# Dynamic block on the server; report_missing stands in when the read finds nothing.
+- name: a report the caller can't read opens as not found
+  pageId: ai-reporting/report
+  urlQuery: { report_id: { _case: report } }
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - { name: another user's private report, user: reader, report: test-report-private }
+    # Every read filters the deleted stamp, so a published report needs no unpublish to go.
+    - { name: 'a deleted shared report, by its owner', user: owner, report: test-report-deleted-shared }
+    - { name: 'a deleted shared report, by a reader', user: reader, report: test-report-deleted-shared }
+  steps:
+    # report_missing is the Dynamic block's "Report not found" fallback, a Result that a headless
+    # run has no text for; the readable cases below show it hidden.
+    - expect: { visible: report_missing }
+
+- name: a report the caller can read opens, for its owner or a reader
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-shared }
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - { name: a reader, user: reader }
+    - { name: the owner, user: owner }
+  steps:
+    - expect: { text: { blockId: report_title, contains: Published revenue } }
+    - expect: { hidden: report_missing }
+
+# The drawer is the header's AI summary. That it has no mask and leaves the page scrollable is
+# a computed-style check: dropped, as a journey reads no styles.
+- name: the header's AI summary opens the drawer on its empty state
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - click: report_summary
+    - expect: { visible: report_summary_drawer }
+    - expect: { text: { blockId: summary_generate, contains: Generate summary } }
+    - expect: { hidden: summary_stale_alert }
+    - expect: { hidden: summary_meta }
+
+# Generate sends the filter controls' own state, so the summary describes the selection on
+# screen. The model call is stubbed: SummarizeReportData is an outside service, so under a data
+# set it is recorded, not sent, and the stub answers it.
+- name: Generate sends the selection on screen, and a filter change marks the summary stale
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  stubs:
+    - connectionType: AiText
+      requestType: SummarizeReportData
+      endpoint: ai-reporting/summarize-report
+      answer: { text: Paid orders carry the revenue. }
+  steps:
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - select: { blockId: filters.status, value: paid }
+    - click: report_summary
+    - click: summary_generate
+    - expect:
+        calls:
+          endpoint: ai-reporting/summarize-report
+          payload: { report_id: test-report-private, filters: { status: paid } }
+          response: { text: Paid orders carry the revenue., scope: 'Status: paid' }
+    - expect: { sunk: { connectionType: AiText, requestType: SummarizeReportData, count: 1 } }
+    - expect: { text: { blockId: summary_text, contains: Paid orders carry the revenue. } }
+    - expect: { hidden: summary_stale_alert }
+    # A filter change moves the numbers the summary describes.
+    - select: { blockId: filters.status, value: pending }
+    - expect: { visible: summary_stale_alert }
+    - expect: { text: { blockId: summary_stale_alert, contains: Filters changed } }

@@ -142,10 +142,10 @@ async function loadWorkflowState(
       tenant,
     });
     if (!targetActionDoc) {
-      throw new WorkflowEngineError(
-        `loadWorkflowState: action ${actionId} not found`,
-        { code: "action_not_found" },
-      );
+      throw new WorkflowEngineError(`Action "${actionId}" was not found.`, {
+        code: "action_not_found",
+        refusal: true,
+      });
     }
     workflowId = targetActionDoc.workflow_id;
   }
@@ -157,10 +157,12 @@ async function loadWorkflowState(
     tenant,
   });
   if (!workflow) {
-    throw new WorkflowEngineError(
-      `loadWorkflowState: workflow ${workflowId} not found`,
-      { code: "workflow_not_found" },
-    );
+    // In the action modes the id came from the stored action, not the caller,
+    // so an action whose workflow is missing is a fault.
+    throw new WorkflowEngineError(`Workflow "${workflowId}" was not found.`, {
+      code: "workflow_not_found",
+      refusal: !isActionMode,
+    });
   }
 
   const actions = await findDocs({

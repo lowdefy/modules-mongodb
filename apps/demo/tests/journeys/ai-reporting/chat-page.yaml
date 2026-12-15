@@ -1,0 +1,106 @@
+# The chat page's mount and results panel, headless. The report page's "Continue in chat" and
+# "Fix in chat" link here with the source conversation in `conversation_id`; restoring it is the
+# chat page's mount. The "Reports from this chat" band is the observable: it is this module's
+# own config, rendered from the same get-conversation-results read as the transcript.
+# What needs a browser (New chat, the rail, select all, the suggestion chip) is in
+# chat-page-browser.yaml.
+- name: a conversation_id in the URL opens that conversation
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-linked }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { calls: { endpoint: ai-reporting/get-conversation-results, payload: { conversationId: test-conversation-linked } } }
+    - expect: { state: { path: conversationId, equals: test-conversation-linked } }
+    - expect: { text: { blockId: saved_from_chat_header, contains: Reports from this chat (1) } }
+    - expect: { text: { blockId: saved_reports.0.title, contains: Saved from the linked chat } }
+
+# The ordinary entry, from the menu. The owner has a report saved from another conversation, so
+# a band here would mean the mount read something other than the URL's (absent) id.
+- name: the chat opens a new conversation when the URL names none
+  pageId: ai-reporting/chat
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { visible: composer_note }
+    - expect: { calls: { endpoint: ai-reporting/get-conversation-results, count: 0 } }
+    - expect: { hidden: saved_from_chat }
+
+# get-conversation-results is owner-scoped, so a link is not a way into another user's
+# transcript. The page still opens, on an empty conversation, rather than failing.
+- name: a deep link to someone else's conversation restores nothing
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-linked }
+  data: ai-reporting-chat
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - expect:
+        calls:
+          endpoint: ai-reporting/get-conversation-results
+          response: { messages: [], charts: [], tables: [], downloads: [], saved_reports: [] }
+    - expect: { state: { path: messages, equals: [] } }
+    - expect: { hidden: saved_from_chat }
+
+# AgentChat keys its bubbles by message id, so two messages sharing an id collapse into one
+# bubble showing the later content. save-conversation stores every assistant message with the
+# empty id the AI SDK gives it, so the read must give each restored message an id of its own.
+- name: a restored two-turn transcript gives each answer its own id
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-two-turns }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { calls: { endpoint: ai-reporting/get-conversation-results, payload: { conversationId: test-conversation-two-turns } } }
+    - expect:
+        state:
+          path: messages
+          equals:
+            - { id: two-turns-user-1, role: user, parts: [{ type: text, text: Which region sold most? }] }
+            - { id: restored-1, role: assistant, parts: [{ type: text, text: The North region led on revenue. }] }
+            - { id: two-turns-user-2, role: user, parts: [{ type: text, text: And which category? }] }
+            - { id: restored-3, role: assistant, parts: [{ type: text, text: Electronics was the top category. }] }
+
+# The cards show a snapshot; expand opens it in a modal at full size.
+- name: the table card's expand opens its snapshot in a modal
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-parts }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { calls: { endpoint: ai-reporting/get-conversation-results, payload: { conversationId: test-conversation-parts } } }
+    - click: tables.0.expand
+    - expect: { visible: expand_table_modal }
+    - expect: { state: { path: expanded_table.title, equals: East by category } }
+    - expect: { text: { blockId: expanded_table_truncation, contains: first 2 of 5 rows } }
+
+# That the modal paints the chart's canvas is a browser claim and is dropped; the modal's chart
+# view and the snapshot it was seeded with are checked instead.
+- name: the chart card's expand opens its snapshot in a modal
+  pageId: ai-reporting/chat
+  urlQuery: { conversation_id: test-conversation-parts }
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { calls: { endpoint: ai-reporting/get-conversation-results, payload: { conversationId: test-conversation-parts } } }
+    - click: charts.0.expand
+    - expect: { visible: expanded_chart_view }
+    - expect: { state: { path: expanded_chart.title, equals: Revenue by region } }
+
+# The module's default note under the composer; the demo sets only privacy_notice_url. That the
+# link opens a new tab, and where the note sits, need a browser and geometry: dropped.
+- name: the chat page shows the default note under the composer
+  pageId: ai-reporting/chat
+  data: ai-reporting-chat
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect:
+        text:
+          blockId: composer_note
+          contains: "Don't enter personal information such as names, ID or employee numbers, salaries or contact details. Chats are processed by an AI service and kept for 90 days. Privacy Notice"

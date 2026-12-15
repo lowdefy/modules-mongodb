@@ -1,0 +1,133 @@
+# ai-reporting plus the owner's saved chat conversations, and the reports saved from them, for
+# tests/journeys/ai-reporting/chat-*.yaml. Every conversation is the owner's.
+#
+#   test-conversation-linked     one report saved from it ("Saved from the linked chat")
+#   test-conversation-unlinked   one report saved from it, never named in a URL
+#   test-conversation-parts      a chart (Revenue by region) and a table (East by category,
+#                                2 of 5 rows) in its results
+#   test-conversation-alpha      "Alpha chat", one question and answer, no report
+#   test-conversation-beta       "Beta chat", one question and answer, one report saved from it
+#   test-conversation-two-turns  two questions; both answers saved with the empty id the AI SDK
+#                                gives an assistant message, as save-conversation stores them
+# The conversations' dates differ, so the rail lists them newest first.
+extends: [ai-reporting]
+fixtures:
+  reporting-conversations:
+    - _id: test-conversation-linked
+      owner: &owner { user_id: test-report-owner, name: Ola Owner }
+      title: Linked chat
+      messages:
+        - { id: linked-user, role: user, parts: [{ type: text, text: Which region sold most? }] }
+        - { id: '', role: assistant, parts: [{ type: text, text: The US region led on revenue. }] }
+      data_parts: []
+      deleted: null
+      created: &stamp_1 { timestamp: { '~d': '2026-03-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_1
+    - _id: test-conversation-unlinked
+      owner: *owner
+      title: Unlinked chat
+      messages: []
+      data_parts: []
+      deleted: null
+      created: &stamp_2 { timestamp: { '~d': '2026-03-02T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_2
+    - _id: test-conversation-parts
+      owner: *owner
+      title: Parts chat
+      messages: []
+      data_parts:
+        - type: data-report-chart
+          data:
+            title: Revenue by region
+            option:
+              xAxis: { type: category, data: [North, South] }
+              yAxis: { type: value }
+              series: [{ type: bar, data: [120, 80] }]
+            height: 320
+            created: '2026-08-01T00:00:00.000Z'
+            spec: { chart: bar, query: { collection: demo_orders, pipeline: [] }, x: region, y: [revenue] }
+        - type: data-report-table
+          data:
+            title: East by category
+            rows:
+              - { category: Electronics, revenue: 188402 }
+              - { category: Clothing, revenue: 142910 }
+            row_count: 5
+            created: '2026-08-01T00:00:00.000Z'
+            spec:
+              query: { collection: demo_orders, pipeline: [] }
+              columns: [{ key: category, label: Category }, { key: revenue, label: Revenue }]
+      deleted: null
+      created: &stamp_3 { timestamp: { '~d': '2026-03-03T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_3
+    - _id: test-conversation-alpha
+      owner: *owner
+      title: Alpha chat
+      messages:
+        - { id: alpha-user, role: user, parts: [{ type: text, text: Question in Alpha chat }] }
+        - { id: '', role: assistant, parts: [{ type: text, text: "Alpha's answer." }] }
+      data_parts: []
+      deleted: null
+      created: &stamp_4 { timestamp: { '~d': '2026-03-04T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_4
+    - _id: test-conversation-beta
+      owner: *owner
+      title: Beta chat
+      messages:
+        - { id: beta-user, role: user, parts: [{ type: text, text: Question in Beta chat }] }
+        - { id: '', role: assistant, parts: [{ type: text, text: "Beta's answer." }] }
+      data_parts: []
+      deleted: null
+      created: &stamp_5 { timestamp: { '~d': '2026-03-05T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_5
+    - _id: test-conversation-two-turns
+      owner: *owner
+      title: Two turns
+      messages:
+        - { id: two-turns-user-1, role: user, parts: [{ type: text, text: Which region sold most? }] }
+        - { id: '', role: assistant, parts: [{ type: text, text: The North region led on revenue. }] }
+        - { id: two-turns-user-2, role: user, parts: [{ type: text, text: And which category? }] }
+        - { id: '', role: assistant, parts: [{ type: text, text: Electronics was the top category. }] }
+      data_parts: []
+      deleted: null
+      created: &stamp_6 { timestamp: { '~d': '2026-03-06T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: *stamp_6
+  reporting-reports:
+    - _id: test-report-from-linked
+      owner: *owner
+      title: Saved from the linked chat
+      description: Saved from test-conversation-linked.
+      spec: &spec
+        sections:
+          - { id: s0, type: kpi, label: Total revenue, query: { collection: demo_orders, pipeline: [{ $group: { _id: null, total: { $sum: $total } } }] }, valueKey: total, filterBy: [] }
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: test-conversation-linked
+      deleted: null
+      created: *stamp_1
+      updated: *stamp_1
+    - _id: test-report-from-unlinked
+      owner: *owner
+      title: Saved from an unlinked chat
+      description: Saved from test-conversation-unlinked.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: test-conversation-unlinked
+      deleted: null
+      created: *stamp_2
+      updated: *stamp_2
+    - _id: test-report-from-beta
+      owner: *owner
+      title: Saved from Beta chat
+      description: Saved from test-conversation-beta.
+      spec: *spec
+      spec_version: 1
+      visibility: private
+      favourite_of: []
+      conversation_id: test-conversation-beta
+      deleted: null
+      created: *stamp_5
+      updated: *stamp_5

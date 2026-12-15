@@ -1,0 +1,134 @@
+# The field-gallery workflow's gallery action renders every form field component. These
+# journeys check what the form enforces and stores: the required text and device list hold the
+# submit, a draft stores each field and the edit page reopens with it, the review page shows
+# the submitted values read-only, and the error page renders the recovery form.
+#
+# The device list's add button is a control only a browser can click, so journeys that need a
+# device start on field-gallery-device, a draft already holding one. Typing into the rich text
+# field is not covered: no journey runner can fill a TiptapInput.
+- name: the required text and device list hold the submit until both are given
+  description: >-
+    Submitting the empty form calls nothing and leaves the action as it was; filling the text
+    still leaves the device list empty, so submit stays held.
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - click: button_submit
+    - expect: { calls: { endpoint: workflows/field-gallery-submit, count: 0 } }
+    - fill: { blockId: form.text_input, value: A summary. }
+    - click: button_submit
+    - expect: { calls: { endpoint: workflows/field-gallery-submit, count: 0 } }
+    - expect: { db: { collection: actions, match: { _id: test-gallery, status.0.stage: action-required, status.1: { $exists: false } }, count: 1 } }
+
+- name: with a device and the required text, the form submits for review
+  description: >-
+    The draft holds one device. Filling the required text and submitting sends the action into
+    review with both values stored.
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery-device
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { state: { path: form.devices, equals: [{ name: Device 1, parts: [] }] } }
+    - click: button_submit
+    - expect: { calls: { endpoint: workflows/field-gallery-submit, count: 0 } }
+    - fill: { blockId: form.text_input, value: A summary. }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-gallery, status.0.stage: in-review, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-field-gallery, form_data.gallery.text_input: A summary., form_data.gallery.devices.0.name: Device 1 }
+          count: 1
+
+- name: a draft stores each field and the edit page reopens with it
+  description: >-
+    The admin fills text, a selector option, a date and a device name, and saves a draft. The
+    workflow's form data holds each value, and reopening the edit page shows them again.
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery-device
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { visible: form.file_upload }
+    - fill: { blockId: form.text_input, value: Hello }
+    - select: { blockId: form.selector, value: Option A }
+    - fill: { blockId: form.date_selector, value: 25 June 2026 }
+    - fill: { blockId: form.devices.0.name, value: Device 2 }
+    - click: button_progress
+    - expect: { db: { collection: actions, match: { _id: test-gallery, status.0.stage: in-progress, status.0.event_id: { $ne: test-ev-progress-gallery } }, count: 1 } }
+    - expect:
+        db:
+          collection: workflows
+          match:
+            _id: test-wf-field-gallery
+            form_data.gallery.text_input: Hello
+            form_data.gallery.selector: a
+            form_data.gallery.date_selector: { $type: date }
+            form_data.gallery.devices: [{ name: Device 2, parts: [] }]
+          count: 1
+    - goto: { pageId: workflows/field-gallery-gallery-edit, urlQuery: { action_id: test-gallery } }
+    - expect: { state: { path: form.text_input, equals: Hello } }
+    - expect: { state: { path: form.selector, equals: a } }
+    - expect: { state: { path: form.devices.0.name, equals: Device 2 } }
+
+- name: the review page shows the submitted values read-only
+  description: >-
+    The admin submits text, a selector option, the enum-backed selector and checkboxes and the
+    draft's device. The review page holds those values with the form body and the reviewer's
+    verdict field.
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery-device
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - fill: { blockId: form.text_input, value: Read-only value }
+    - select: { blockId: form.selector, value: Option A }
+    - select: { blockId: form.enum_backed, value: Open }
+    - select: { blockId: form.enum_backed_checkboxes, value: Weekly review }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-gallery, status.0.stage: in-review }, count: 1 } }
+    - goto: { pageId: workflows/field-gallery-gallery-review, urlQuery: { action_id: test-gallery } }
+    - expect: { visible: form_body }
+    - expect: { visible: form_review.verdict }
+    - expect: { state: { path: form.text_input, equals: Read-only value } }
+    - expect: { state: { path: form.enum_backed, equals: open } }
+    - expect: { state: { path: form.enum_backed_checkboxes, equals: [weekly] } }
+
+- name: the error page renders the recovery form
+  pageId: workflows/field-gallery-gallery-error
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery-error
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { visible: failure_banner }
+    - expect: { visible: form.text_input }
+    - expect: { visible: form.selector }
+
+# Runs in a browser: the device list's add button is a control a headless run can't click.
+- name: adding a device row in the form satisfies the required list
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - fill: { blockId: form.text_input, value: A summary. }
+    - click: { blockId: form.devices, containing: Add Item }
+    - fill: { blockId: form.devices.0.name, value: Device 1 }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-gallery, status.0.stage: in-review }, count: 1 } }
+    - expect: { db: { collection: workflows, match: { _id: test-wf-field-gallery, form_data.gallery.devices.0.name: Device 1 }, count: 1 } }

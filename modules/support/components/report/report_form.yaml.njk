@@ -27,76 +27,79 @@ layout:
 blocks:
   - id: {{ prefix }}_context
     type: SupportContext
-  - id: {{ prefix }}.type
-    type: Selector
-    required:
-      _eq:
-        - _state: {{ prefix }}_open
-        - true
-    properties:
-      title: Type
-      placeholder: What is this about?
-      allowClear: false
-      options:
-        _array.map:
-          on:
-            _module.var: types
-          callback:
-            _function:
-              label:
-                __args: 0.label
-              value:
-                __args: 0.value
-  - id: {{ prefix }}_type_description
-    type: Paragraph
-    visible:
-      _ne:
-        - _state: {{ prefix }}.type
-        - null
-    style:
-      marginTop: -8
-    properties:
-      type: secondary
-      content:
-        _get:
-          key: description
-          default: ""
-          from:
-            _array.find:
+  # Type, Title and the screenshot share a box with no gap: Lowdefy's Label
+  # puts the field gap below each field, so Title sits one gap below Type and
+  # the screenshot one gap below Title. The form's gap spaces the box from what
+  # follows.
+  - id: {{ prefix }}_fields
+    type: Box
+    blocks:
+      - id: {{ prefix }}.type
+        type: Selector
+        required:
+          _eq:
+            - _state: {{ prefix }}_open
+            - true
+        properties:
+          title: Type
+          placeholder: What is this about?
+          allowClear: false
+          # The chosen type's description, as the field's help under the input.
+          label:
+            extra:
+              _get:
+                key: description
+                default: null
+                # No type is chosen until the person picks one, and then
+                # _array.find finds nothing.
+                from:
+                  _if_none:
+                    - _array.find:
+                        on:
+                          _module.var: types
+                        callback:
+                          _function:
+                            __eq:
+                              - __args: 0.value
+                              - _state: {{ prefix }}.type
+                    - {}
+          options:
+            _array.map:
               on:
                 _module.var: types
               callback:
                 _function:
-                  __eq:
-                    - __args: 0.value
-                    - _state: {{ prefix }}.type
-  - id: {{ prefix }}.title
-    type: TextInput
-    required:
-      _eq:
-        - _state: {{ prefix }}_open
-        - true
-    validate:
-      - pass:
-          _or:
-            - _ne:
-                - _state: {{ prefix }}_open
-                - true
-            - _lte:
-                - _string.length:
-                    _if_none:
-                      - _state: {{ prefix }}.title
-                      - ""
-                - 120
-        status: error
-        message: Keep the title to 120 characters.
-    properties:
-      title: Title
-      placeholder: A short summary
-  - _ref:
-      path: components/report/report_files.yaml.njk
-      vars:
-        prefix: {{ prefix }}
+                  label:
+                    __args: 0.label
+                  value:
+                    __args: 0.value
+      - id: {{ prefix }}.title
+        type: TextInput
+        required:
+          _eq:
+            - _state: {{ prefix }}_open
+            - true
+        validate:
+          - pass:
+              _or:
+                - _ne:
+                    - _state: {{ prefix }}_open
+                    - true
+                - _lte:
+                    - _string.length:
+                        _if_none:
+                          - _state: {{ prefix }}.title
+                          - ""
+                    - 120
+            status: error
+            message: Keep the title to 120 characters.
+        properties:
+          title: Title
+          placeholder: A short summary
+      - _ref:
+          path: components/report/report_files.yaml.njk
+          vars:
+            prefix: {{ prefix }}
   - id: {{ prefix }}_sends
     type: Paragraph
     style:

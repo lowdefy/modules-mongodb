@@ -1,0 +1,60 @@
+# The check-blocked-by workflow: needs-type waits on the first-check action (a type dependency)
+# and needs-group waits on the whole prep group (a group dependency). Completing each blocker
+# through the workflow's check page unblocks its dependent, which the thing page and the
+# overview pages then show.
+- name: completing a type blocker and then a group unblocks each dependent
+  description: >-
+    The thing page shows both launch actions waiting. Submitting first-check marks it done and
+    unblocks needs-type, while needs-group still waits. Submitting second-check sends it to
+    review, and approving it completes the prep group, which unblocks needs-group. The check
+    page, the overviews and the thing page show the new stages.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: check-blocked-by
+  user: admin
+  timeout: 15000
+  tags: [workflows, check-blocked-by]
+  steps:
+    - expect: { state: { path: entity_workflows.0.groups.1.actions.0.message, equals: Waiting on the first prep check. } }
+    - expect: { state: { path: entity_workflows.0.groups.1.actions.1.message, equals: Waiting on the prep group. } }
+
+    # The type dependency.
+    - goto: { pageId: workflows/check-blocked-by-action, urlQuery: { action_id: test-first-check } }
+    - expect: { state: { path: current_action.message, equals: Complete the first prep check. } }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-first-check, status.0.stage: done, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-needs-type, status.0.stage: action-required, status.1.stage: blocked }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-needs-group, status.0.stage: blocked, status.1: { $exists: false } }, count: 1 } }
+
+    # The group dependency: second-check carries the review verb.
+    - goto: { pageId: workflows/check-blocked-by-action, urlQuery: { action_id: test-second-check } }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-second-check, status.0.stage: in-review }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-needs-group, status.0.stage: blocked }, count: 1 } }
+    - goto: { pageId: workflows/check-blocked-by-action, urlQuery: { action_id: test-second-check } }
+    - click: button_approve
+    - expect: { db: { collection: actions, match: { _id: test-second-check, status.0.stage: done, status.1.stage: in-review }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-needs-group, status.0.stage: action-required, status.1.stage: blocked }, count: 1 } }
+
+    # The check page serves a done check with its done message.
+    - goto: { pageId: workflows/check-blocked-by-action, urlQuery: { action_id: test-first-check } }
+    - expect: { state: { path: current_action.message, equals: First prep check complete. } }
+
+    # The overviews: the workflow title, and the prep group, now done.
+    - goto: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-check-blocked-by } }
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          count: 1
+          response: { workflow: { title: Check blocked-by }, groups: [{ id: prep, status: done }, { id: launch }] }
+    - goto: { pageId: workflows/workflow-group-overview, urlQuery: { workflow_id: test-wf-check-blocked-by, group_id: prep } }
+    - expect:
+        calls:
+          endpoint: workflows/get-action-group-overview
+          count: 1
+          response: { group: { id: prep, title: Prep, status: done } }
+
+    # The thing page shows both dependents unblocked.
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect: { state: { path: entity_workflows.0.groups.1.actions.0.message, equals: Unblocked by the first prep check. } }
+    - expect: { state: { path: entity_workflows.0.groups.1.actions.1.message, equals: Unblocked by the prep group. } }

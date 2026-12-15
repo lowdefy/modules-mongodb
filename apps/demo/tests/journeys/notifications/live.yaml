@@ -1,0 +1,45 @@
+# The live feed: a popup notification stored while a page is open toasts without a reload,
+# reading it elsewhere takes the toast down, dismissing it marks it read, and another user's
+# never arrives. The path-params-demo page's insert_item_notification request stores the popup
+# notification, for whoever calls it, as another tab would.
+#
+# Browser: the feed is a websocket subscription, and live messages reach only a browser.
+- name: a popup notification stored while a page is open toasts, and reading it elsewhere takes it down
+  data: notifications
+  user: admin
+  pageId: home
+  tags: [notifications]
+  steps:
+    - expect: { visible: awaiting_reply }
+    - request: { pageId: path-params-demo, requestId: insert_item_notification, payload: { item_id: item-7 } }
+    - expect: { visible: { containing: Open item item-7 from this notification. } }
+    # Read in the inbox of another tab.
+    - request: { pageId: notifications/all, requestId: update_notifications, payload: { filter: { status: unread, view: inbox, types: [], search: '', dates: [] }, app_name: demo } }
+    - expect: { hidden: { containing: Open item item-7 from this notification. } }
+
+- name: dismissing a toast marks it read
+  data: notifications
+  user: admin
+  pageId: home
+  tags: [notifications]
+  steps:
+    - expect: { visible: awaiting_reply }
+    - request: { pageId: path-params-demo, requestId: insert_item_notification, payload: { item_id: item-8 } }
+    - expect: { visible: { containing: Open item item-8 from this notification. } }
+    - click: { text: Dismiss }
+    - expect: { db: { collection: notifications, match: { type: path-params-demo, user_id: test-admin, read: true }, count: 1 } }
+    - expect: { hidden: { containing: Open item item-8 from this notification. } }
+
+- name: another user's popup notification never arrives
+  data: notifications
+  user: admin
+  pageId: home
+  tags: [notifications]
+  steps:
+    - expect: { visible: awaiting_reply }
+    - request: { pageId: path-params-demo, requestId: insert_item_notification, payload: { item_id: item-9 }, as: member }
+    # Ada's own one, stored after it, arrives; Mo's never does.
+    - request: { pageId: path-params-demo, requestId: insert_item_notification, payload: { item_id: item-10 } }
+    - expect: { visible: { containing: Open item item-10 from this notification. } }
+    - expect: { hidden: { containing: Open item item-9 from this notification. } }
+    - expect: { db: { collection: notifications, match: { type: path-params-demo, user_id: test-member }, count: 1 } }

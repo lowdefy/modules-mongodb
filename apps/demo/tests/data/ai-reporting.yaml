@@ -1,0 +1,28 @@
+# base plus the people and the analytics data the ai-reporting journeys share. The report and
+# conversation rows live in the area's other data sets (ai-reporting-*.yaml), which extend this one.
+#
+# Users:
+#   owner   Ola Owner, roles [admin, report-publisher, report-confidential]. Holds the demo's
+#           share_roles (report-publisher) and the role the catalog gates
+#           demo_activities_confidential on, so it may publish and reads every collection.
+#   reader  Rae Reader, roles [admin]. Neither role: may not publish, and is withheld the
+#           confidential collection.
+# Each user's profile.name is what change stamps and owner references store.
+#
+# demo_orders: three orders, EU paid 1234.5, EU pending 250.25, US paid 4000.
+# demo_activities: three activities, two calls and a meeting, over three capture channels.
+# The analytics collections have no MongoDBCollection connection of their own (the module reads
+# them through ReportingData), so they are keyed by database: <collection>@MONGODB_URI.
+extends: [base]
+fixtures:
+  demo-orders:
+    - { _id: test-order-1, region: EU, status: paid, total: 1234.5, quantity: 2 }
+    - { _id: test-order-2, region: EU, status: pending, total: 250.25, quantity: 1 }
+    - { _id: test-order-3, region: US, status: paid, total: 4000, quantity: 5 }
+  demo_activities@MONGODB_URI:
+    - { _id: test-activity-1, type: call, source: { channel: manual }, status: [{ stage: open }] }
+    - { _id: test-activity-2, type: meeting, source: { channel: email }, status: [{ stage: done }] }
+    - { _id: test-activity-3, type: call, source: { channel: import }, status: [{ stage: open }] }
+users:
+  owner: { id: test-report-owner, name: Ola Owner, email: ola.owner@example.test, organization_id: demo, roles: [admin, report-publisher, report-confidential], profile: { name: Ola Owner } }
+  reader: { id: test-report-reader, name: Rae Reader, email: rae.reader@example.test, organization_id: demo, roles: [admin], profile: { name: Rae Reader } }

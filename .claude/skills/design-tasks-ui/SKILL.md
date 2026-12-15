@@ -92,8 +92,8 @@ Produce the complete ordered task set:
    wire tasks' requests.
 
 4. **Docs + verify** — a docs-update task (per the design's docs impact), and a
-   final verify task: `pnpm ldf:b` build check, then render/e2e against the dev
-   server the developer runs. The green-build gate belongs HERE, at the end —
+   final verify task: `pnpm ldf:b` build check, the app's journeys, then a
+   render against the dev server the developer runs. The green-build gate belongs HERE, at the end —
    not after each UI phase (a UI page with mock data and `TODO` markers builds
    fine; those markers are YAML comments).
 

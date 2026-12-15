@@ -1,0 +1,11 @@
+# An invitation writes the admin's captured profile onto a contact minted before the invitee has
+# a login. After they sign in and accept, their user carries no profile and the contact is still
+# unlinked until onboarding saves, so onboarding finds it by address.
+- name: onboarding opens with the name captured at invite
+  pageId: user-account/onboarding
+  data: user-account-invitations
+  user: newcomer
+  tags: [user-account, onboarding]
+  steps:
+    - expect: { state: { path: profile.given_name, equals: Test } }
+    - expect: { state: { path: profile.family_name, equals: Ops Only } }

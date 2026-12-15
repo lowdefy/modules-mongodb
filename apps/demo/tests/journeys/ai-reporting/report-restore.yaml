@@ -1,0 +1,40 @@
+# restore-report: the owner brings back a deleted report, always as private, so a report shared
+# when it was deleted does not go back in front of the app unread. Restore is owner-only (the
+# share role buys nothing here) and deliberately does not stamp `updated`: the report page's
+# provenance line says when the report last changed, and a restore changes nothing in it.
+- name: the owner restores a deleted report, and it comes back private and unstamped
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/restore-report, payload: { report_id: test-report-deleted-shared } }
+    - expect: { calls: { endpoint: ai-reporting/restore-report, response: { ok: true, modifiedCount: 1 } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            _id: test-report-deleted-shared
+            deleted: null
+            visibility: private
+            updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' }
+          count: 1
+
+- name: a restore the caller may not make matches nothing
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    # The owner holds the share role, which does not help.
+    - name: another user's deleted report
+      endpoint: ai-reporting/restore-report
+      payload: { report_id: test-report-reader-deleted }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-reader-deleted, deleted.timestamp: { $exists: true } }
+    # The filter needs the deleted stamp, so a live report is not silently forced private.
+    - name: a live shared report
+      endpoint: ai-reporting/restore-report
+      payload: { report_id: test-report-shared }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-shared, visibility: shared }
+  steps:
+    _ref: tests/shared/ai-reporting/unmatched-report-write.yaml

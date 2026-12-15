@@ -1,0 +1,28 @@
+# Browser journey: switching the app tab on the service status page. A headless run has no model of
+# the Tabs block, so it can't click a tab; run it with `lowdefy test --thorough`.
+- name: the Help tab shows its stale banner, and a new period keeps it open
+  pageId: service-dashboard/service-status
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        _ref: tests/shared/service-dashboard/report.yaml
+  steps:
+    - expect: { text: { blockId: empty_card, contains: No service data for Orders in this period. } }
+    - expect: { hidden: stale_alert }
+    - click: { blockId: app_tabs, text: Help · help.example.test }
+    - expect: { text: { blockId: stale_alert, contains: Data is up to 20 Nov 2026. } }
+    - expect: { text: { blockId: empty_card, contains: No service data for Help in this period. } }
+    - select: { blockId: period, value: This month }
+    - expect:
+        calls:
+          endpoint: service-dashboard/service-report
+          count: 2
+    - expect: { state: { path: report.range.period, equals: this_month } }
+    - expect: { state: { path: app_index, equals: '1' } }
+    - expect: { text: { blockId: stale_alert, contains: Data is up to 20 Nov 2026. } }

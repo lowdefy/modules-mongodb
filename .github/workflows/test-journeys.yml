@@ -1,0 +1,85 @@
+name: App tests
+
+# Builds each app and checks its access table and journeys on an in-memory MongoDB. Needs no
+# secrets: the build reads none, and the journeys run on their data sets in memory, so fork pull
+# requests run it like any other. "Testing" in AGENTS.md says how the tests are laid out.
+#
+# Runs on every pull request.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [demo, tenant-demo, workflows-test]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # Lowdefy 8 refuses Node below 26.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      # mongodb-memory-server's postinstall downloads the binary (the version in the root
+      # package.json) into node_modules/.cache, unless it is already there.
+      - name: Cache the in-memory MongoDB binary
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.cache/mongodb-memory-server
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package.json') }}
+      # Several installed versions of mongodb-memory-server each download the same binary into the
+      # same file in their postinstall. Run together on a cold cache, one renames the file while
+      # another still writes it, and the install fails with ENOENT. Running lifecycle scripts one at
+      # a time lets the first download it and the others find it.
+      - name: Install (pnpm install --frozen-lockfile --child-concurrency=1)
+        run: pnpm install --frozen-lockfile --child-concurrency=1
+      # The access table and the journeys both read this build. It reads no secret.
+      - name: Build (pnpm test:build, lowdefy build --no-client-build)
+        id: build
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm test:build
+        env:
+          LOWDEFY_DISABLE_TELEMETRY: 'true'
+      # Each test step runs whatever the one before it shows, so one failure doesn't hide the
+      # other's result.
+      - name: Access table (lowdefy test --access)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm exec lowdefy test --access
+        env:
+          LOWDEFY_DISABLE_TELEMETRY: 'true'
+      # Every journey that needs no browser, page-less ones included, on the build above. Browser
+      # journeys are listed, not run: run them locally with lowdefy test --thorough.
+      - name: Headless journeys (lowdefy test --headless --build)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: apps/${{ matrix.app }}
+        run: pnpm exec lowdefy test --headless --build
+        env:
+          LOWDEFY_DISABLE_TELEMETRY: 'true'
+
+  # The one check to require in branch protection, so adding an app to the matrix doesn't change
+  # which checks are required.
+  result:
+    name: App tests passed
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every app passed
+        run: |
+          echo "test: ${{ needs.test.result }}"
+          [ "${{ needs.test.result }}" = success ]

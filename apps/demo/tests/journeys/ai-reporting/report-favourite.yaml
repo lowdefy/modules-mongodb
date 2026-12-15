@@ -1,0 +1,88 @@
+# set-report-favourite: a star is one user's marker on a report they can read (their own, or a
+# shared one). The readable predicate is in the update filter, so a star on anything else is a
+# successful update that matched nothing. Starring never stamps `updated`: the reports list sorts
+# on it, and a star would jump the report up every user's list.
+- name: the owner stars and unstars their own report
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: true } }
+    - expect: { calls: { endpoint: ai-reporting/set-report-favourite, response: { ok: true, modifiedCount: 1 } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match:
+            _id: test-report-private
+            favourite_of: [test-report-owner]
+            updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' }
+          count: 1
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: false } }
+    - expect: { db: { collection: report_layouts, match: { _id: test-report-private, favourite_of: [] }, count: 1 } }
+
+- name: a reader stars a shared report, and only their own marker lands
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-shared, favourite: true } }
+    - expect: { db: { collection: report_layouts, match: { _id: test-report-shared, favourite_of: [test-report-owner, test-report-reader] }, count: 1 } }
+
+- name: a repeated star lists the user once
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: true } }
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: true } }
+    - expect: { db: { collection: report_layouts, match: { _id: test-report-private, favourite_of: [test-report-owner] }, count: 1 } }
+
+- name: a star on a report the caller can't read changes nothing
+  data: ai-reporting-reports
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - name: another user's private report
+      user: reader
+      endpoint: ai-reporting/set-report-favourite
+      payload: { report_id: test-report-private, favourite: true }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-private, favourite_of: [] }
+    - name: a deleted shared report, by its owner
+      user: owner
+      endpoint: ai-reporting/set-report-favourite
+      payload: { report_id: test-report-deleted-shared, favourite: true }
+      response: { ok: true, modifiedCount: 0 }
+      unchanged: { _id: test-report-deleted-shared, favourite_of: [] }
+  steps:
+    _ref: tests/shared/ai-reporting/unmatched-report-write.yaml
+
+# A truthy string would silently star a report the caller meant to unstar.
+- name: a favourite that isn't true or false is refused
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - { name: the string false, endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: 'false' }, error: favourite must be true or false., unchanged: { _id: test-report-private, favourite_of: [] } }
+    - { name: a word, endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: 'yes' }, error: favourite must be true or false., unchanged: { _id: test-report-private, favourite_of: [] } }
+    - { name: a number, endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: 1 }, error: favourite must be true or false., unchanged: { _id: test-report-private, favourite_of: [] } }
+    - { name: a null, endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-private, favourite: null }, error: favourite must be true or false., unchanged: { _id: test-report-private, favourite_of: [] } }
+  steps:
+    _ref: tests/shared/ai-reporting/refused-report-write.yaml
+
+# A favourite is not a grant: nothing pulls it on unpublish, so the reader's marker stays on the
+# document, dormant. report-publish-lifecycle.yaml checks the read half, that the Favourites
+# scope no longer serves it.
+- name: unpublishing leaves a reader's star on the report
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/set-report-favourite, payload: { report_id: test-report-shared, favourite: true } }
+    - call: { endpoint: ai-reporting/set-report-visibility, payload: { report_id: test-report-shared, visibility: private }, as: owner }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-shared, visibility: private, favourite_of: test-report-reader }
+          count: 1

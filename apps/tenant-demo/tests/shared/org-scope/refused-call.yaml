@@ -1,0 +1,14 @@
+# The steps of every refusal row in tests/journeys/org-scope/refusals.yaml: the row's call, its
+# refusal, then that nothing was written. Every record of the data set org-scope carries the
+# seed's stamps, so any write shows as another user's stamp; the one record seeded deleted is
+# gone.pdf, and the data set seeds two events.
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { error: { _case: error } }
+- expect: { db: { collection: files, match: {}, count: 6 } }
+- expect: { db: { collection: files, match: { updated.user.id: { $ne: test-seed } }, count: 0 } }
+- expect: { db: { collection: files, match: { deleted.timestamp: { $exists: true } }, count: 1 } }
+- expect: { db: { collection: workflows, match: { updated.user.id: { $ne: test-seed } }, count: 0 } }
+- expect: { db: { collection: workflows, match: { form_data: {} }, count: 2 } }
+- expect: { db: { collection: actions, match: { updated.user.id: { $ne: test-seed } }, count: 0 } }
+- expect: { db: { collection: actions, match: { status.0.stage: action-required }, count: 2 } }
+- expect: { db: { collection: log-events, match: {}, count: 2 } }

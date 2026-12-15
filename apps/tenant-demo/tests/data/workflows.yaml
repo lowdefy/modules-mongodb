@@ -1,0 +1,56 @@
+# The workflows module's records, for tests/journeys/workflows/ and the org-scope journeys: one
+# open sales-pipeline workflow per organization, each on deal D-0001 with its upload-po form action
+# waiting for a submit. Every record carries the seed's stamps, so a write shows as another user's
+# `updated`. Form files upload under {organization_id}/workflows/.
+#   wf-a-open, act-po-open-a  org-a
+#   wf-b-open, act-po-open    org-b
+extends: [base]
+fixtures:
+  workflows/workflows-collection:
+    - _id: wf-a-open
+      organization_id: org-a
+      workflow_type: sales-pipeline
+      status: [{ stage: active, created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } } }]
+      entity: { connection_id: deals, id: D-0001, ref_key: deal_ids }
+      summary: { done: 0, not_required: 0, total: 1 }
+      groups: []
+      form_data: {}
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: wf-b-open
+      organization_id: org-b
+      workflow_type: sales-pipeline
+      status: [{ stage: active, created: *seed_stamp }]
+      entity: { connection_id: deals, id: D-0001, ref_key: deal_ids }
+      summary: { done: 0, not_required: 0, total: 1 }
+      groups: []
+      form_data: {}
+      created: *seed_stamp
+      updated: *seed_stamp
+  workflows/actions-collection:
+    - _id: act-po-open-a
+      workflow_id: wf-a-open
+      organization_id: org-a
+      workflow_type: sales-pipeline
+      type: upload-po
+      key: null
+      kind: form
+      action_group: order
+      entity: { connection_id: deals, id: D-0001 }
+      status: [{ stage: action-required, created: *seed_stamp }]
+      access: { tenant-demo: { view: true, edit: true } }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: act-po-open
+      workflow_id: wf-b-open
+      organization_id: org-b
+      workflow_type: sales-pipeline
+      type: upload-po
+      key: null
+      kind: form
+      action_group: order
+      entity: { connection_id: deals, id: D-0001 }
+      status: [{ stage: action-required, created: *seed_stamp }]
+      access: { tenant-demo: { view: true, edit: true } }
+      created: *seed_stamp
+      updated: *seed_stamp

@@ -363,6 +363,9 @@ const FloatingPanel = ({
                 title={expanded ? "Collapse" : "Expand"}
               >
                 {expanded ? <IconCollapse /> : <IconExpand />}
+                <span className="fp-sr-only">
+                  {expanded ? "Collapse panel" : "Expand panel"}
+                </span>
               </button>
             )}
             {properties.closable === false ? null : (
@@ -374,6 +377,7 @@ const FloatingPanel = ({
                 title="Close"
               >
                 <IconClose />
+                <span className="fp-sr-only">Close panel</span>
               </button>
             )}
           </div>
@@ -424,7 +428,11 @@ const FloatingPanel = ({
         >
           {launcher.label && !open ? (
             <span className="fp-launcher-label">{launcher.label}</span>
-          ) : null}
+          ) : (
+            <span className="fp-sr-only">
+              {open ? "Close assistant" : launcher.ariaLabel || "Open assistant"}
+            </span>
+          )}
           <span className="fp-launcher-icon">
             {open ? (
               <IconChevronDown />

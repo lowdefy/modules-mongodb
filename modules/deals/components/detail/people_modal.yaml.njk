@@ -36,6 +36,8 @@ events:
     # Discard any unsaved picker edits by restoring bound state from the deal.
     - _ref: actions/set_deal_people.yaml
 blocks:
+{# Only the first role heading sets a top margin: the picker above each later
+   heading spaces it with its field gap. #}
 {% for r in (roles | sort(false, false, 'order')) %}
   - id: people_role_{{ r.slug }}
     type: Box
@@ -46,7 +48,7 @@ blocks:
         type: Html
         properties:
           html: |
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ant-color-text-tertiary); padding-bottom: 6px; border-bottom: 1px solid var(--ant-color-border-secondary); margin: 12px 0;">{{ r.title }}</div>
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ant-color-text-tertiary); padding-bottom: 6px; border-bottom: 1px solid var(--ant-color-border-secondary); margin: {{ '12px' if loop.first else '0' }} 0 12px;">{{ r.title }}</div>
       - _ref:
           module: contacts
           component: contact-selector

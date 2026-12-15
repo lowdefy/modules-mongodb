@@ -1,0 +1,188 @@
+# chart-data assembles a report chart's ECharts option on the server, so what a chart draws
+# (grouped or stacked series, legend placement, colours, the pie's slice cap) shows only in its
+# response. Each journey calls it with a chart spec as a report section carries one.
+# Revenue and units by region over the data set's orders: US 4000 and 5, EU 1484.75 and 3.
+- name: multi-series bars group by default and stack on stacked
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: bar
+          title: Revenue and units by region
+          x: region
+          y: [revenue, units]
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total }, units: { $sum: $quantity } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1, units: 1 } }
+              - { $sort: { revenue: -1 } }
+    # Side by side, which the bar gap shows. That grouped series carry no `stack` key can't be
+    # asserted, since a response is matched partially; the stacked answer below carries it.
+    - expect:
+        calls:
+          endpoint: ai-reporting/chart-data
+          response:
+            option:
+              series:
+                - { name: Revenue, type: bar, data: [4000, 1484.75], barGap: 0% }
+                - { name: Units, type: bar, data: [5, 3], barGap: 0% }
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: bar
+          title: Revenue and units by region
+          x: region
+          y: [revenue, units]
+          stacked: true
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total }, units: { $sum: $quantity } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1, units: 1 } }
+              - { $sort: { revenue: -1 } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/chart-data
+          response:
+            option:
+              series:
+                - { name: Revenue, stack: total }
+                - { name: Units, stack: total }
+
+# The compiled report page sends the width its chart block is laid out at, so the endpoint must
+# admit it through payloadSchema and carry it into assembly; a build check sees neither.
+- name: the drawn width reaches assembly and decides legend orientation
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    # A report column can afford a legend column beside the plot.
+    - { name: a report column, width: 1100, orient: vertical }
+    # The chat panel can't, so the legend becomes a band above the plot.
+    - { name: the chat panel, width: 420, orient: horizontal }
+  steps:
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: bar
+          title: Revenue and units by region
+          x: region
+          y: [revenue, units]
+          width: { _case: width }
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total }, units: { $sum: $quantity } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1, units: 1 } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/chart-data
+          response: { option: { legend: { orient: { _case: orient } } } }
+
+# The report's colour map, admitted by payloadSchema's hex pattern and carried into assembly.
+# Units is mapped to the hue index order would give Revenue, so the hues can only come from
+# the map.
+- name: the report colour map reaches assembly and outranks series order
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: bar
+          title: Revenue and units by region
+          x: region
+          y: [revenue, units]
+          colors: { Units: '#2a78d6', Revenue: '#eb6834' }
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total }, units: { $sum: $quantity } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1, units: 1 } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/chart-data
+          response:
+            option:
+              series:
+                - { name: Revenue, itemStyle: { color: '#eb6834' } }
+                - { name: Units, itemStyle: { color: '#2a78d6' } }
+
+# A pie's mark colours travel down option.color by index, and the capped aggregate is the one
+# mark that sits outside the palette. The colour map names Other too, which the aggregate must
+# ignore: an Other in an identity hue reads as a seventh entity.
+- name: a pie past the slice cap draws six slices and a neutral Other
+  data: ai-reporting-pie
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: pie
+          title: Revenue share by category
+          x: category
+          y: [revenue]
+          colors: { Cat 1: '#1baf7a', Other: '#eb6834' }
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $match: { category: { $exists: true } } }
+              - { $group: { _id: $category, revenue: { $sum: $total } } }
+              - { $project: { _id: 0, category: $_id, revenue: 1 } }
+              - { $sort: { revenue: -1 } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/chart-data
+          response:
+            option:
+              # A kept slice reads its hue from the map, by its index: Cat 1 is first.
+              color: ['#1baf7a', '#2a78d6', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#eb6834']
+              series:
+                - data:
+                    - { name: Cat 1, value: 900 }
+                    - { name: Cat 2, value: 800 }
+                    - { name: Cat 3, value: 700 }
+                    - { name: Cat 4, value: 600 }
+                    - { name: Cat 5, value: 500 }
+                    - { name: Cat 6, value: 400 }
+                    - { name: Other, value: 600, itemStyle: { color: '#8c8c8c' } }
+
+- name: stacked on a chart other than bars is refused by spec validation
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    # The same spec without stacked succeeds, so the refusal below is pinned to stacked.
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: line
+          title: Revenue by region
+          x: region
+          y: [revenue]
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1 } }
+    - expect: { calls: { endpoint: ai-reporting/chart-data, response: { option: { series: [{ type: line }] } } } }
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: line
+          title: Revenue by region
+          x: region
+          y: [revenue]
+          stacked: true
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1 } }
+    - expect: { error: stacked only applies to bar charts }

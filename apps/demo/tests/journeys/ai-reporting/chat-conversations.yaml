@@ -1,0 +1,160 @@
+# The endpoints that store chat text, called straight, as the chat page and the agent's onFinish
+# hooks call them. Every one can be called outside the agent and its redact, so each masks
+# personal information itself; and every one must skip a conversation deleted in the meantime,
+# since the agent's hooks land after a delete made while the reply streamed.
+# The agent's own redact runs on the agent route, which a journey can't run under a data set.
+- name: save-conversation stores masked messages and a masked title
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/save-conversation
+        payload:
+          conversationId: test-conversation-masked
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: my ID is 80010150090 }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: 'call +27-82-123-4567 or 082 123 4567 890' }] }
+    - expect: { calls: { endpoint: ai-reporting/save-conversation, response: { ok: true } } }
+    # Each number becomes one [removed], with no digits left beside it.
+    - expect:
+        db:
+          collection: conversations
+          match: { _id: test-conversation-masked }
+          equals:
+            - title: 'my ID is [removed]'
+              messages:
+                - { parts: [{ text: 'my ID is [removed]' }] }
+                - { parts: [{ text: 'call [removed] or [removed]' }] }
+
+- name: set-conversation-title stores a masked title
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - { name: an ID number, title: my ID is 80010150090, masked: 'my ID is [removed]' }
+    - { name: phone numbers, title: 'call +27-82-123-4567 or 082 123 4567 890', masked: 'call [removed] or [removed]' }
+  steps:
+    - call: { endpoint: ai-reporting/set-conversation-title, payload: { conversationId: test-conversation-titled, title: { _case: title } } }
+    - expect: { db: { collection: conversations, match: { _id: test-conversation-titled, title: { _case: masked } }, count: 1 } }
+
+# A download part needs no pipeline run, so an export is the cheapest turn that makes
+# emit-data-parts write data_parts.
+- name: a deleted conversation opens as nothing and keeps no text
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/save-conversation
+        payload:
+          conversationId: test-conversation-deleted
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: 'Which region sold most?' }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: 'The North region led on revenue.' }] }
+          toolResults: []
+          steps: []
+          finishReason: stop
+    - call:
+        endpoint: ai-reporting/emit-data-parts
+        payload:
+          conversationId: test-conversation-deleted
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: 'Which region sold most?' }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: 'The North region led on revenue.' }] }
+          toolResults:
+            - { toolName: export_data, output: { spec: { label: Companies, query: { collection: demo_companies, pipeline: [] } } } }
+          steps: []
+          finishReason: stop
+    - expect: { calls: { endpoint: ai-reporting/emit-data-parts, response: { dataParts: [{}] } } }
+    - expect: { db: { collection: conversations, match: { _id: test-conversation-deleted, messages: { $size: 2 }, data_parts: { $size: 1 } }, count: 1 } }
+
+    - call: { endpoint: ai-reporting/delete-conversation, payload: { conversationId: test-conversation-deleted } }
+    - expect: { calls: { endpoint: ai-reporting/delete-conversation, response: { ok: true, deletedCount: 1 } } }
+    - call: { endpoint: ai-reporting/get-conversation-results, payload: { conversationId: test-conversation-deleted } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/get-conversation-results
+          response: { messages: [], charts: [], tables: [], downloads: [], saved_reports: [] }
+    - call: { endpoint: ai-reporting/list-conversations, payload: {} }
+    - expect: { calls: { endpoint: ai-reporting/list-conversations, response: [] } }
+    # The text goes at once; the stamped row stays, so late writers can see it was deleted.
+    - expect:
+        db:
+          collection: conversations
+          match:
+            _id: test-conversation-deleted
+            deleted.timestamp: { $type: date }
+            messages: { $exists: false }
+            data_parts: { $exists: false }
+            title: { $exists: false }
+          count: 1
+
+- name: a reply that finishes after the delete writes nothing back
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    # The title arrives while the reply streams, and creates the row; then it is deleted.
+    - call: { endpoint: ai-reporting/set-conversation-title, payload: { conversationId: test-conversation-streaming, title: Regional revenue } }
+    - call: { endpoint: ai-reporting/delete-conversation, payload: { conversationId: test-conversation-streaming } }
+    # The agent finishes: both onFinish hooks, and a late title.
+    - call:
+        endpoint: ai-reporting/save-conversation
+        payload:
+          conversationId: test-conversation-streaming
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: 'Which region sold most?' }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: 'The North region led on revenue.' }] }
+          toolResults: []
+          steps: []
+          finishReason: stop
+    - expect: { calls: { endpoint: ai-reporting/save-conversation, response: { skipped: true } } }
+    - call:
+        endpoint: ai-reporting/emit-data-parts
+        payload:
+          conversationId: test-conversation-streaming
+          messages:
+            - { id: q1, role: user, parts: [{ type: text, text: 'Which region sold most?' }] }
+            - { id: a1, role: assistant, parts: [{ type: text, text: 'The North region led on revenue.' }] }
+          toolResults:
+            - { toolName: export_data, output: { spec: { label: Companies, query: { collection: demo_companies, pipeline: [] } } } }
+          steps: []
+          finishReason: stop
+    - expect: { status: 200 }
+    - call: { endpoint: ai-reporting/set-conversation-title, payload: { conversationId: test-conversation-streaming, title: 'Regional revenue, again' } }
+    - expect: { calls: { endpoint: ai-reporting/set-conversation-title, response: { skipped: true } } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            _id: test-conversation-streaming
+            deleted.timestamp: { $type: date }
+            messages: { $exists: false }
+            data_parts: { $exists: false }
+            title: { $exists: false }
+          count: 1
+    - expect: { db: { collection: conversations, match: {}, count: 1 } }
+
+# docs/ai-reporting/reference/indexes.md gives apps a TTL index on created.timestamp, which only
+# expires a row whose writer stamped that field as a date. A journey can't create the index, so
+# it checks the stamp each writer that can create a conversation leaves.
+- name: each writer that creates a conversation stamps its created date
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - name: save-conversation
+      endpoint: ai-reporting/save-conversation
+      payload:
+        conversationId: test-conversation-created
+        messages: [{ id: q1, role: user, parts: [{ type: text, text: 'Which region sold most?' }] }]
+        toolResults: []
+        steps: []
+        finishReason: stop
+    - name: set-conversation-title
+      endpoint: ai-reporting/set-conversation-title
+      payload: { conversationId: test-conversation-created, title: Created by its title }
+  steps:
+    - call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+    - expect: { db: { collection: conversations, match: { _id: test-conversation-created, created.timestamp: { $type: date } }, count: 1 } }

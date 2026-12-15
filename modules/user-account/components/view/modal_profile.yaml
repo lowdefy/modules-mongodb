@@ -50,11 +50,17 @@ events:
           type: UpdateSession
       - _ref: actions/refetch_account.yaml
 blocks:
-  _build.array.concat:
-    - - _ref: ../shared/profile/avatar-picker.yaml
-    - _ref:
-        path: ../shared/profile/form_core.yaml
-        vars:
-          show_honorific:
-            _module.var: fields.show_honorific
-    - _module.var: fields.profile
+  - _ref: ../shared/profile/avatar-picker.yaml
+  # The fields' own gap spaces them, so their box sets none.
+  - id: profile_fields
+    type: Box
+    layout:
+      span: 24
+    blocks:
+      _build.array.concat:
+        - _ref:
+            path: ../shared/profile/form_core.yaml
+            vars:
+              show_honorific:
+                _module.var: fields.show_honorific
+        - _module.var: fields.profile

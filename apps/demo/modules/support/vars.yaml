@@ -1,11 +1,11 @@
 # The demo talks to the Pelican deployment SUPPORT_PELICAN_URL names (staging,
 # or Pelican's local dev server), with its own test support app's key in
-# SUPPORT_PELICAN_KEY. The e2e server points it at a stub.
+# SUPPORT_PELICAN_KEY.
 pelican_url:
   _build.env:
     key: SUPPORT_PELICAN_URL
     default: https://pelican.lowdefy.app
-# Pelican's local dev server and the e2e stub listen on localhost.
+# Pelican's local dev server listens on localhost.
 pelican_internal_address: true
 environment:
   _build.env:

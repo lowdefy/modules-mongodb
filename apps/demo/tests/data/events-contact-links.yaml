@@ -1,0 +1,21 @@
+# base plus a contact whose history holds one note by another contact, Ann Actor, that @mentions
+# a third, Mia, for tests/journeys/events/contact-links.yaml. The note is dated in 2099: a
+# timestamp later than now always reads "just now", so the timestamp link has fixed text.
+# Made-up ids and example.test addresses only.
+extends: [base]
+fixtures:
+  contacts/contacts-collection:
+    - _id: test-events-contact
+      email: events-contact@example.test
+      lowercase_email: events-contact@example.test
+      profile: { given_name: Events, family_name: Contact, name: Events Contact }
+      created: &stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: *stamp
+  events/events-collection:
+    - _id: test-events-note
+      type: deal-note
+      contact_ids: [test-events-contact]
+      created: { timestamp: { '~d': '2099-01-01T08:00:00.000Z' }, user: { id: test-events-actor, name: Ann Actor } }
+      demo:
+        title: Ann Actor added a note.
+        description: '<p><a class="tiptap-mention" data-id="m" data-label="Mia" href="#contact-test-events-mentioned">@Mia</a> please look</p>'

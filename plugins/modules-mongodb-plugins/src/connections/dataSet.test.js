@@ -3,6 +3,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import AiText from "./AiText/AiText.js";
 import EventsTimeline from "./EventsTimeline/EventsTimeline.js";
 import ReportingData from "./ReportingData/ReportingData.js";
+import SupportWebhook from "./SupportWebhook/SupportWebhook.js";
 import WorkflowAPI from "./WorkflowAPI/WorkflowAPI.js";
 import getMongoDb, { clearMongoClientCache } from "./mongo/getMongoDb.js";
 
@@ -19,6 +20,10 @@ describe("meta.dataSet declarations", () => {
 
   test("AiText keeps its real target", () => {
     expect(AiText.meta.dataSet).toBe("external");
+  });
+
+  test("SupportWebhook runs unchanged, verifying for real", () => {
+    expect(SupportWebhook.meta.dataSet).toBe("walled");
   });
 });
 

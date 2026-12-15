@@ -1,0 +1,33 @@
+# A stored form file shows on the overview card and in the file_download field, with the
+# workflow id both link it through (linkPath) and the file's key.
+#
+# Not covered, as gaps in the journey runner: the link's href and target and that it opens in a
+# new tab without a CallAPI POST. A journey reads no attributes, a `call` can't reach a
+# `link: true` endpoint such as form-file, and clicking the link in a browser crashes the run
+# while it collects what the click exercised.
+- name: the overview card holds the stored form file and its workflow
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-field-gallery }
+  data: field-gallery-file
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { state: { path: workflow._id, equals: test-wf-field-gallery } }
+    - expect: { hidden: groups_list.0.actions.0.body_dataview }
+    - click: collapse_all_toggle
+    - expect: { visible: groups_list.0.actions.0.body_dataview }
+    - expect: { state: { path: workflow.form_data.gallery.file_upload.file.key, equals: workflows/gallery/20260701/contract.pdf } }
+
+# Runs in a browser: the file name is drawn by the FileDownload block, which has no headless
+# text model.
+- name: the file download field shows the stored form file
+  pageId: workflows/field-gallery-gallery-edit
+  urlQuery: { action_id: test-gallery }
+  data: field-gallery-file
+  user: admin
+  timeout: 15000
+  tags: [workflows, field-gallery]
+  steps:
+    - expect: { state: { path: action.workflow_id, equals: test-wf-field-gallery } }
+    - expect: { visible: { blockId: form.file_download_download_label, text: contract.pdf } }

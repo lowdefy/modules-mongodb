@@ -1,0 +1,88 @@
+# The per-action knobs: show_comment drops the comment box, validate_on_draft validates on Save
+# Draft, and max_length caps a text field. The overview page starts with its action cards
+# collapsed, and its toggles expand and collapse them.
+- name: the knobs action omits the comment box and validates its draft
+  description: >-
+    The knobs action reads show_comment false. Save Draft with the required field empty calls
+    nothing and leaves the action as it was; once the field is filled the draft saves.
+  pageId: workflows/knob-behaviors-knobs-edit
+  urlQuery: { action_id: test-knobs }
+  data: knob-behaviors
+  user: admin
+  timeout: 15000
+  tags: [workflows, knob-behaviors]
+  steps:
+    - expect: { state: { path: action.show_comment, equals: false } }
+    - click: button_progress
+    - expect: { calls: { endpoint: workflows/knob-behaviors-submit, count: 0 } }
+    - expect: { db: { collection: actions, match: { _id: test-knobs, status.0.stage: action-required, status.1: { $exists: false } }, count: 1 } }
+    - fill: { blockId: form.required_field, value: filled }
+    - click: button_progress
+    - expect: { db: { collection: actions, match: { _id: test-knobs, status.0.stage: in-progress, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect: { db: { collection: workflows, match: { _id: test-wf-knob-behaviors, form_data.knobs.required_field: filled }, count: 1 } }
+
+# Runs in a browser: max_length sets the input's maxlength, which only a browser enforces as it
+# types; a headless fill stores the whole value. Tabbing out of the field is the step that
+# holds the journey to a browser.
+- name: the capped field stops at its max length
+  pageId: workflows/knob-behaviors-knobs-edit
+  urlQuery: { action_id: test-knobs }
+  data: knob-behaviors
+  user: admin
+  timeout: 15000
+  tags: [workflows, knob-behaviors]
+  steps:
+    - fill: { blockId: form.capped, value: '1234567890' }
+    - press: Tab
+    - expect: { state: { path: form.capped, equals: '12345678' } }
+
+- name: a form action shows the comment box by default
+  pageId: workflows/form-lifecycle-reviewed-form-edit
+  urlQuery: { action_id: test-reviewed-form }
+  data: form-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, knob-behaviors]
+  steps:
+    - expect: { state: { path: action.show_comment, equals: true } }
+    - expect: { visible: comment }
+
+- name: the shared check page shows the comment box per action's show_comment
+  description: >-
+    quiet-check sets show_comment false and loud-check leaves the default, on the same check
+    page: the comment box is hidden for the first and shown for the second.
+  pageId: workflows/knob-behaviors-action
+  urlQuery: { action_id: test-quiet-check }
+  data: knob-behaviors
+  user: admin
+  timeout: 15000
+  tags: [workflows, knob-behaviors]
+  steps:
+    - expect: { visible: button_submit }
+    - expect: { hidden: current_action.comment }
+    - goto: { pageId: workflows/knob-behaviors-action, urlQuery: { action_id: test-loud-check } }
+    - expect: { visible: button_submit }
+    - expect: { visible: current_action.comment }
+
+- name: the overview starts collapsed, and its toggles expand and collapse the action cards
+  description: >-
+    Both form-lifecycle cards start collapsed. Expand all opens both empty bodies, collapse all
+    closes them, and a card's own toggle opens just that card.
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-form-lifecycle }
+  data: form-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, knob-behaviors]
+  steps:
+    - expect: { hidden: groups_list.0.actions.0.body_empty }
+    - expect: { hidden: groups_list.0.actions.1.body_empty }
+    - click: collapse_all_toggle
+    - expect: { visible: groups_list.0.actions.0.body_empty }
+    - expect: { visible: groups_list.0.actions.1.body_empty }
+    - click: collapse_all_toggle
+    - expect: { hidden: groups_list.0.actions.0.body_empty }
+    - expect: { hidden: groups_list.0.actions.1.body_empty }
+    - click: groups_list.0.actions.0.collapse_toggle
+    - expect: { visible: groups_list.0.actions.0.body_empty }
+    - expect: { hidden: groups_list.0.actions.1.body_empty }

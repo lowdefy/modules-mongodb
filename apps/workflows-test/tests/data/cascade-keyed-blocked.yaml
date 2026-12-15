@@ -1,0 +1,37 @@
+# cascade-keyed with gets-blocked already blocked, the stage the driver's submit cascade
+# targets, so the cascade lands on a sibling with nothing to do. Replaces the gets-blocked
+# action of the cascade-keyed data set; its message is the blocked stage's own.
+extends: [cascade-keyed]
+fixtures:
+  workflows/actions-collection:
+    - _id: test-gets-blocked
+      workflow_id: test-wf-cascade-keyed
+      type: gets-blocked
+      kind: check
+      key: null
+      action_group: cascade
+      status:
+        - stage: blocked
+          event_id: test-ev-start-cascade-keyed
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: cascade-keyed
+      group_index: 0
+      decl_index: 1
+      title: Gets Blocked
+      test:
+        message: Blocked by the cascade.
+        links:
+          view: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-blocked } }
+          edit: { pageId: workflows/cascade-keyed-action, urlQuery: { action_id: test-gets-blocked } }
+          review: null
+          error: null

@@ -1,0 +1,124 @@
+# Runs in a browser: the docked panel opens from the FloatingPanel launcher, whose click a headless
+# run can't drive, and the page changes go through the app's own menu and the browser's Back.
+#
+# Each journey leaves home after its panel has loaded member's stored thread, test-thread-stored, so
+# home's copy is older than what happens on the other page. Coming back, the panel must show the
+# thread as it is now.
+#
+# A journey can't type into the AgentChat composer: the runner's fill targets the chat's first input,
+# which is its hidden file input. A message sent on the other page is therefore the save the chat
+# makes on send, and its reply the agent's onFinish hook, both called as the chat and Lowdefy call
+# them.
+- name: a message sent on another page shows in the panel when the user comes back
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: A stored answer } }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - click: { text: AI Assistant }
+    - expect: { url: { contains: assistant-demo } }
+    - expect: { visible: { blockId: ai_embedded, containing: A stored answer } }
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          _ref: tests/shared/ai-assistant/away-question.yaml
+    - expect: { status: 200 }
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/away-reply.yaml
+    - expect: { status: 200 }
+    - back: true
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: Question on the embedded page } }
+    - expect: { visible: { blockId: ai_panel, containing: Reply on the embedded page. } }
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-stored } }
+
+- name: a thread switched to on another page is the one the panel shows on coming back
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: A stored answer } }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - click: { text: AI Assistant }
+    - expect: { url: { contains: assistant-demo } }
+    - expect: { visible: { blockId: ai_embedded, containing: A stored answer } }
+    - click: ai_embedded_manage_chats_button
+    - click: { blockId: ai_embedded, containing: Older chat }
+    - expect: { visible: { blockId: ai_embedded, containing: An older answer } }
+    - back: true
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: An older answer } }
+    - expect: { hidden: { blockId: ai_panel, containing: A stored answer } }
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-older } }
+
+# The reply lands while the person is on home, after a send on the embedded page; coming back to
+# the embedded page shows it there too, after the message it answers.
+- name: a reply to a send on the embedded page shows in home's panel and back in the embedded chat
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: A stored answer } }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - click: { text: AI Assistant }
+    - expect: { visible: { blockId: ai_embedded, containing: A stored answer } }
+    - call:
+        endpoint: ai-assistant/save-thread
+        payload:
+          _ref: tests/shared/ai-assistant/away-question.yaml
+    - expect: { status: 200 }
+    - back: true
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/away-reply.yaml
+    - expect: { status: 200 }
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-stored } }
+    - expect: { visible: { blockId: ai_panel, containing: Reply on the embedded page. } }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - click: { text: AI Assistant }
+    - expect: { visible: { blockId: ai_embedded, containing: Reply on the embedded page. } }
+    - expect: { state: { path: ai_busy, equals: false } }
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-stored }
+          equals: [{ messages: [{ id: stored-q1 }, { id: stored-a1 }, { id: away-q1 }, { id: away-a1 }] }]
+
+# The thread was saved on send and its reply is still on its way when the person leaves home. The
+# hook stores the reply while they are away; coming back, the panel shows it, not the pending notice.
+- name: a reply that finishes after the page changes shows when the panel opens again
+  data: ai-assistant
+  user: user-admin
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: ai_panel_reply_pending }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - click: { text: AI Assistant }
+    - expect: { url: { contains: assistant-demo } }
+    - call:
+        endpoint: ai-assistant/save-thread-on-finish
+        payload:
+          _ref: tests/shared/ai-assistant/pending-reply.yaml
+    - expect: { status: 200 }
+    - back: true
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: "Layout, events, files and a dozen more." } }
+    - expect: { hidden: ai_panel_reply_pending }
+    - expect: { state: { path: ai_busy, equals: false } }
+    # And after a fresh load of the page.
+    - goto: home
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: "Layout, events, files and a dozen more." } }

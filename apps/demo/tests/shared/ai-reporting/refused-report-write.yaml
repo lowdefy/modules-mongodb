@@ -1,0 +1,7 @@
+# A report write the endpoint refuses before it writes: the call answers with the refusal, and
+# the report it named is still stored as the data set holds it.
+# Row keys: endpoint, payload, error (text the refusal contains), unchanged (a match the stored
+# report still meets).
+- call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+- expect: { error: { _case: error } }
+- expect: { db: { collection: report_layouts, match: { _case: unchanged }, count: 1 } }

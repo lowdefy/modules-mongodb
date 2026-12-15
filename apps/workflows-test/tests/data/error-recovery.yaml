@@ -1,0 +1,84 @@
+# error-recovery as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-error-recovery
+      workflow_type: error-recovery
+      title: Error recovery
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-error-recovery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-trigger
+      workflow_id: test-wf-error-recovery
+      type: trigger
+      kind: check
+      key: null
+      action_group: recovery
+      status:
+        - stage: action-required
+          event_id: test-ev-start-error-recovery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: error-recovery
+      group_index: 0
+      decl_index: 0
+      title: Trigger
+      test:
+        message: Submit to trigger the error path.
+        links:
+          view: { pageId: workflows/error-recovery-action, urlQuery: { action_id: test-trigger } }
+          edit: { pageId: workflows/error-recovery-action, urlQuery: { action_id: test-trigger } }
+          review: null
+          error: null
+    - _id: test-fragile
+      workflow_id: test-wf-error-recovery
+      type: fragile
+      kind: form
+      key: null
+      action_group: recovery
+      status:
+        - stage: action-required
+          event_id: test-ev-start-error-recovery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true, error: true, review: true } }
+      workflow_type: error-recovery
+      group_index: 0
+      decl_index: 1
+      title: Fragile
+      test:
+        message: Awaiting the trigger.
+        links:
+          view: { pageId: workflows/error-recovery-fragile-view, urlQuery: { action_id: test-fragile } }
+          edit: { pageId: workflows/error-recovery-fragile-edit, urlQuery: { action_id: test-fragile } }
+          review: null
+          error: null

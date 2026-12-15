@@ -1,0 +1,57 @@
+# The demo's people, the data set every other data set here extends (extends: [base]). Area data
+# sets add their own rows on top and never copy these. Change a row here and run every journey.
+#
+# Organizations (user-organizations):
+#   demo             the app's pinned organization. Under policy: pinned its id and name are its slug.
+#   customer-portal  the organization the customer-user-admin instance administers.
+# People of demo, each with a login (users), a member row (user-members) and a contact
+# (user-contacts) whose profile is complete, so the router sends them home. Under pinned a contact
+# carries no organization_id:
+#   admin       Ada Admin, owner, app roles [admin]
+#   member      Mo Member, member, app roles [user]
+#   user-admin  Una Useradmin, admin, app roles [user-admin]
+# The `users` below are the session callers journeys act as: give a journey the one whose roles
+# it needs. tests/data/roles.yaml is a separate data set, the one tests/access.yaml is checked as.
+#
+# Made-up ids and example.test addresses only. Dates are fixed, years before any run.
+fixtures:
+  user-admin/user-organizations:
+    - { _id: demo, name: demo, slug: demo, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: customer-portal, name: Customer Portal, slug: customer-portal, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/users:
+    - { _id: test-admin, name: Ada Admin, email: ada.admin@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member, name: Mo Member, email: mo.member@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-user-admin, name: Una Useradmin, email: una.useradmin@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-admin/user-members:
+    - { _id: test-admin-member, organization_id: demo, user_id: test-admin, role: owner, app_roles: [admin], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member-member, organization_id: demo, user_id: test-member, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-user-admin-member, organization_id: demo, user_id: test-user-admin, role: admin, app_roles: [user-admin], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/user-contacts-collection:
+    - _id: test-admin-contact
+      user_id: test-admin
+      email: ada.admin@example.test
+      lowercase_email: ada.admin@example.test
+      disabled: false
+      profile: { given_name: Ada, family_name: Admin, name: Ada Admin, profile_created: true }
+      created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+      updated: *seed_stamp
+    - _id: test-member-contact
+      user_id: test-member
+      email: mo.member@example.test
+      lowercase_email: mo.member@example.test
+      disabled: false
+      profile: { given_name: Mo, family_name: Member, name: Mo Member, profile_created: true }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: test-user-admin-contact
+      user_id: test-user-admin
+      email: una.useradmin@example.test
+      lowercase_email: una.useradmin@example.test
+      disabled: false
+      profile: { given_name: Una, family_name: Useradmin, name: Una Useradmin, profile_created: true }
+      created: *seed_stamp
+      updated: *seed_stamp
+users:
+  admin: { id: test-admin, name: Ada Admin, email: ada.admin@example.test, organization_id: demo, org_roles: [owner], roles: [admin], profile: { given_name: Ada, family_name: Admin, name: Ada Admin, profile_created: true } }
+  member: { id: test-member, name: Mo Member, email: mo.member@example.test, organization_id: demo, org_roles: [member], roles: [user], profile: { given_name: Mo, family_name: Member, name: Mo Member, profile_created: true } }
+  user-admin: { id: test-user-admin, name: Una Useradmin, email: una.useradmin@example.test, organization_id: demo, org_roles: [admin], roles: [user-admin], profile: { given_name: Una, family_name: Useradmin, name: Una Useradmin, profile_created: true } }

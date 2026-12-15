@@ -1,0 +1,24 @@
+# ai-reporting plus a fourth activity whose type is an address in angle brackets, HTML tag
+# syntax the report page's policy refuses in any string a compiled block carries, and one
+# report over the activities:
+#   test-render-policy   a KPI counting activities and a table of activities by type
+extends: [ai-reporting]
+fixtures:
+  demo_activities@MONGODB_URI:
+    - { _id: test-activity-4, type: 'Jane <jane@example.test>', source: { channel: manual }, status: [{ stage: open }] }
+  reporting-reports:
+    - _id: test-render-policy
+      owner: { user_id: test-report-owner, name: Ola Owner }
+      title: Policy refusal
+      description: For report-render journeys.
+      spec:
+        sections:
+          - { id: s0, type: kpi, label: Activities, query: { collection: demo_activities, pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }] }, valueKey: activities, format: { style: decimal, decimals: 0 }, filterBy: [] }
+          - { id: s1, type: table, label: Activities by type, query: { collection: demo_activities, pipeline: [{ $group: { _id: $type, activities: { $sum: 1 } } }, { $project: { _id: 0, type: $_id, activities: 1 } }, { $sort: { activities: -1 } }] }, columns: [{ key: type, label: Type }, { key: activities, label: Activities }], filterBy: [] }
+      spec_version: 1
+      visibility: shared
+      favourite_of: []
+      conversation_id: null
+      deleted: null
+      created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }
+      updated: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { name: Ola Owner, id: test-report-owner } }

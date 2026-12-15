@@ -144,12 +144,14 @@ test("submit load returns the full LoadedState; targetAction is the actions[] in
 
 // --- Invariant throws (discriminated by code, design D13) --------------------
 
-test("missing workflow doc throws workflow_not_found", async () => {
+test("a workflow id that reads no doc is refused as workflow_not_found", async () => {
   await expect(
     loadWorkflowState(makeContext(), { workflowId: "nope" }),
   ).rejects.toMatchObject({
-    name: "WorkflowEngineError",
+    name: "UserError",
+    isLowdefyError: true,
     code: "workflow_not_found",
+    message: 'Workflow "nope" was not found.',
   });
 });
 
@@ -163,17 +165,39 @@ test("workflow_type missing from workflowsConfig throws workflow_not_found", asy
     loadWorkflowState(makeContext(), { workflowId: "wf-x" }),
   ).rejects.toMatchObject({
     code: "workflow_not_found",
+    name: "WorkflowEngineError",
     message: expect.stringContaining("unconfigured-type"),
   });
 });
 
-test("missing action doc throws action_not_found", async () => {
+test("an action whose workflow reads no doc is a workflow_not_found fault", async () => {
+  await mongo.db.collection("actions").insertOne({
+    _id: "act-orphan",
+    workflow_id: "wf-gone",
+    type: "collect-docs",
+    kind: "form",
+    status: [{ stage: "action-required" }],
+  });
+  await expect(
+    loadWorkflowState(makeContext(), {
+      actionId: "act-orphan",
+      signal: "submit",
+    }),
+  ).rejects.toMatchObject({
+    name: "WorkflowEngineError",
+    code: "workflow_not_found",
+  });
+});
+
+test("an action id that reads no doc is refused as action_not_found", async () => {
   await seedWorkflow();
   await expect(
     loadWorkflowState(makeContext(), { actionId: "nope", signal: "submit" }),
   ).rejects.toMatchObject({
-    name: "WorkflowEngineError",
+    name: "UserError",
+    isLowdefyError: true,
     code: "action_not_found",
+    message: 'Action "nope" was not found.',
   });
 });
 
@@ -198,13 +222,14 @@ test("action type missing from workflow config throws action_not_found", async (
 });
 
 test.each(["completed", "cancelled"])(
-  "%s workflow rejects submit with stage_rejects_submit",
+  "%s workflow rejects submit with stage_rejects_submit, as a user error",
   async (stage) => {
     await seedWorkflow({ stage });
     await expect(
       loadWorkflowState(makeContext(), { actionId: "act-1", signal: "submit" }),
     ).rejects.toMatchObject({
-      name: "WorkflowEngineError",
+      name: "UserError",
+      isLowdefyError: true,
       code: "stage_rejects_submit",
     });
   },

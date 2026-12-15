@@ -1,0 +1,138 @@
+# The service status page against a stubbed Pelican, headless. The page binds what the
+# service-report endpoint shaped (service-report.yaml beside this checks the shaping); these
+# journeys check what the page shows, the period picker and the retry. Switching app tabs needs a
+# browser: see service-status-tabs.yaml.
+#
+# Who reaches the page is the access table (tests/access.yaml, service-dashboard/service-status): a
+# user without one of the module's roles is refused the page, and Lowdefy leaves a refused page out
+# of the menu.
+#
+# A stub is literal and a journey can't set the clock, so the stubbed report lists no days (a fixed
+# day leaves the page's period as the clock moves on): an app with data shows "No service data for
+# <app> in this period." in place of its cards, strip, charts and tables. Their figures are checked on the endpoint's answer, and the
+# period-bound wording (the days a stale report misses, the note on days before monitoring started)
+# in modules/service-dashboard/api/service-report.test.js, which fixes the clock.
+- name: the page opens on the first app, names its pages from the menu, and loads a new period
+  pageId: service-dashboard/service-status
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        _ref: tests/shared/service-dashboard/report.yaml
+  steps:
+    - expect: { text: { blockId: empty_card, contains: No service data for Orders in this period. } }
+    - expect: { hidden: stale_alert }
+    - expect:
+        state:
+          path: report.tabs
+          equals:
+            - { key: '0', title: Orders · orders.example.test }
+            - { key: '1', title: Help · help.example.test }
+    # Page ids show as the app's menu titles; a page no menu links to keeps its id.
+    - expect:
+        state:
+          path: app.pages
+          equals:
+            - { page_id: contacts/all, page: Contacts, user_days: 1880, loads: 21904 }
+            - { page_id: contacts/view, page: contacts/view, user_days: 1760, loads: 18232 }
+            - { page_id: companies/all, page: Companies, user_days: 910, loads: 6410 }
+            - { page_id: old-page, page: old-page, user_days: 3, loads: 12 }
+    - select: { blockId: period, value: This month }
+    - expect:
+        calls:
+          endpoint: service-dashboard/service-report
+          count: 2
+          payload: { period: this_month }
+    - expect: { state: { path: report.range.period, equals: this_month } }
+    - expect: { sunk: { requestId: get_service_report, count: 2 } }
+
+- name: a stale app says its data stopped and that the support team has been told
+  pageId: service-dashboard/service-status
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        status: 200
+        data:
+          apps:
+            - id: app-help
+              name: Help
+              url: https://help.example.test
+              target: 99.5
+              since: '2026-11-10'
+              as_of: '2026-11-20'
+              stale: true
+              totals: { availability: 1, incidents: 0 }
+              days: []
+              incidents: []
+              pages: []
+              tickets: null
+              top_users: []
+  steps:
+    - expect: { text: { blockId: stale_alert, contains: Data is up to 20 Nov 2026. } }
+    - expect: { text: { blockId: stale_alert, contains: "daily updates didn't finish; the support team has been told." } }
+
+- name: the page shows the retry message when Pelican doesn't answer, and Try again loads the report
+  pageId: service-dashboard/service-status
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      fail: socket hang up
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        _ref: tests/shared/service-dashboard/report.yaml
+  steps:
+    - expect: { text: { blockId: unavailable_alert, contains: "Service status can't be loaded right now. Try again in a few minutes." } }
+    - expect: { hidden: report_box }
+    - click: retry_button
+    - expect: { text: { blockId: empty_card, contains: No service data for Orders in this period. } }
+    - expect: { hidden: unavailable_alert }
+    - expect: { state: { path: report.ok, equals: true } }
+
+- name: an app with no data yet says when its first day appears
+  pageId: service-dashboard/service-status
+  data: service-dashboard
+  user: admin
+  tags: [service-dashboard]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_service_report
+      endpoint: service-dashboard/service-report
+      answer:
+        status: 200
+        data:
+          apps:
+            - id: app-help
+              name: Help
+              url: https://help.example.test
+              target: 99.5
+              since: null
+              as_of: null
+              stale: false
+              totals: { availability: null, windows: null, requests: null, incidents: 0, active_users: null, page_loads: null }
+              days: []
+              incidents: []
+              pages: []
+              tickets: null
+              top_users: []
+  steps:
+    - expect: { text: { blockId: empty_card, contains: "No service data yet for Help. The first day appears after 03:30 tomorrow." } }
+    - expect: { hidden: stale_alert }
+    - expect: { hidden: figures_box }

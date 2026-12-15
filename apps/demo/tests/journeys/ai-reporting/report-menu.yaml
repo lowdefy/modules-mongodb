@@ -1,0 +1,54 @@
+# The report page's ⋯ menu (report_menu, a DropdownMenu compileReport emits). Its items run
+# headless by their link ids. Which items show is in report-menu-browser.yaml, since a
+# DropdownMenu's items are visible only in a browser.
+# Rename proves the compiled menu reaches the page's static modals: an unseeded form opens blank
+# and saves an empty title.
+- name: Rename opens the static edit form, seeded from the report
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - click: { blockId: report_menu, control: rename }
+    - expect: { visible: rename_modal }
+    - expect: { state: { path: rename_title, equals: Quarterly revenue } }
+
+# Publish is the compiled CallAPI, not the list's shared action, so this covers its wiring: the
+# item dispatches, the endpoint runs, the write lands. Publishing changes who may see a report,
+# not what it is, so `updated` stays as it was.
+- name: Publish makes the report shared, from the compiled item
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - click: { blockId: report_menu, control: publish }
+    - expect: { calls: { endpoint: ai-reporting/set-report-visibility, payload: { report_id: test-report-private, visibility: shared } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-report-private, visibility: shared, updated.timestamp: { '~d': '2026-01-01T08:00:00.000Z' } }
+          count: 1
+
+# Duplicate is the one write a reader may make. The item then opens the copy in a new tab at the
+# id the endpoint returns; a journey can't follow a new tab, so the copy is checked in the
+# database (report-duplicate.yaml checks the copy opens as a valid spec).
+- name: Duplicate copies the report for the reader, from the compiled item
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-shared }
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Published revenue } }
+    - click: { blockId: report_menu, control: duplicate }
+    - expect: { calls: { endpoint: ai-reporting/duplicate-report, response: { ok: true } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { owner.user_id: test-report-reader, title: Published revenue, visibility: private }
+          count: 1

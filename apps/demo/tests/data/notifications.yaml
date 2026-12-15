@@ -1,0 +1,19 @@
+# base plus an inbox for Ada Admin (admin), for tests/journeys/notifications/. Records are in the
+# shape the dispatch pipeline stores, newest first:
+#
+#   q1  quote-approved, "Quote approved Q1", unread (the Approvals view)
+#   q2  quote-approved, "Quote approved Q2", unread
+#   s1  support/support-reply on ENC-1, "Support replied on ENC-1", preview "Fixed the export",
+#       unread (the Support view)
+#   s2  support/support-reply on ENC-2, read
+#   o1  quote-approved for test-someone-else, unread: never Ada's
+#
+# Made-up ids only. Dates are fixed, in 2026.
+extends: [base]
+fixtures:
+  notifications/notifications-collection:
+    - { _id: q1, type: quote-approved, title: Quote approved Q1, preview: null, body: '<p>Quote approved Q1</p>', contact_id: test-admin, user_id: test-admin, read: false, popup: false, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:05:00.000Z' } } }
+    - { _id: q2, type: quote-approved, title: Quote approved Q2, preview: null, body: '<p>Quote approved Q2</p>', contact_id: test-admin, user_id: test-admin, read: false, popup: false, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:04:00.000Z' } } }
+    - { _id: s1, type: support/support-reply, title: Support replied on ENC-1, preview: Fixed the export, body: '<p>Support replied on ENC-1</p>', contact_id: test-admin, user_id: test-admin, read: false, popup: false, data: { ticket_key: ENC-1 }, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:03:00.000Z' } } }
+    - { _id: s2, type: support/support-reply, title: Support replied on ENC-2, preview: null, body: '<p>Support replied on ENC-2</p>', contact_id: test-admin, user_id: test-admin, read: true, popup: false, data: { ticket_key: ENC-2 }, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:02:00.000Z' } } }
+    - { _id: o1, type: quote-approved, title: Someone else's approval, preview: null, body: "<p>Someone else's approval</p>", contact_id: test-someone-else, user_id: test-someone-else, read: false, popup: false, created: { app_name: demo, timestamp: { '~d': '2026-10-07T09:01:00.000Z' } } }

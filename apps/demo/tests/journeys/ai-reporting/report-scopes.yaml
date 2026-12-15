@@ -1,0 +1,165 @@
+# list-reports is where the reporting module's authorization lives: the scope match is the
+# boundary, so a bug in it is a confidentiality bug, not a display bug. Every scope is asserted
+# as an exact, ordered id list: what it returns and, by omission, everything it withholds. A
+# subset check would pass while the endpoint leaked.
+# The data set's nine reports are one per thing a scope must return or withhold (see its header).
+# All share one `updated` stamp, so the default order is favourites first, then by id.
+# A signed-out caller never reaches the routine: tests/access.yaml denies `none` the endpoint.
+- name: each scope returns exactly the reports the caller may read there
+  data: ai-reporting-scopes
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    # Every visibility of the caller's own, nothing deleted.
+    - name: mine
+      user: owner
+      scope: mine
+      reports: [{ _id: test-scope-own-private }, { _id: test-scope-own-shared }]
+      total: 2
+    # Every live shared report, the caller's own included; not the shared one that was deleted.
+    - name: shared
+      user: owner
+      scope: shared
+      reports: [{ _id: test-scope-other-shared-fav }, { _id: test-scope-other-shared }, { _id: test-scope-own-shared }]
+      total: 3
+    # All three of the owner's favourites carry the marker; only the one still readable comes back.
+    - name: favourites, without one whose sharing was withdrawn
+      user: owner
+      scope: favourites
+      reports: [{ _id: test-scope-other-shared-fav }]
+      total: 1
+    # The readable predicate: never another user's private report.
+    - name: all
+      user: owner
+      scope: all
+      reports:
+        - { _id: test-scope-other-shared-fav }
+        - { _id: test-scope-other-shared }
+        - { _id: test-scope-own-private }
+        - { _id: test-scope-own-shared }
+      total: 4
+    # Owner-only, including for a report that had been published to the caller.
+    - name: deleted
+      user: owner
+      scope: deleted
+      reports: [{ _id: test-scope-own-deleted }, { _id: test-scope-own-deleted-fav }]
+      total: 2
+    # The mirror, so "owner-only" is not an artefact of the owner holding most of the set.
+    - name: deleted, read by the other user
+      user: reader
+      scope: deleted
+      reports: [{ _id: test-scope-other-shared-deleted }]
+      total: 1
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: { _case: scope } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response: { reports: { _case: reports }, total: { _case: total } }
+
+- name: a caller's sort replaces the favourite-first default
+  data: ai-reporting-scopes
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response: { reports: [{ _id: test-scope-other-shared-fav }, {}, {}, {}] }
+    # The favourite takes its alphabetical place, last here. A sort nested under is_favourite
+    # would leave it first and make the sort control look broken.
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all, sort: { by: title, order: 1 } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response:
+            reports:
+              - { _id: test-scope-own-private }
+              - { _id: test-scope-own-shared }
+              - { _id: test-scope-other-shared }
+              - { _id: test-scope-other-shared-fav }
+
+# The page draws the publisher line, the owner's actions, the star and the contents pills
+# from these. That a row carries no favourite_of and no owner.user_id can't be asserted by a
+# journey, which reads a response as a partial match.
+- name: rows carry the computed fields the list draws
+  data: ai-reporting-scopes
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: all, sort: { by: title, order: 1 } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response:
+            reports:
+              # Every section type once; filters are counted apart, as the list draws them
+              # as their own pill.
+              - _id: test-scope-own-private
+                owner: { name: Ola Owner }
+                is_owner: true
+                is_favourite: false
+                visibility: private
+                section_counts: { kpi: 1, chart: 1, table: 1, markdown: 1, download: 1 }
+                filter_count: 1
+              - { _id: test-scope-own-shared, is_owner: true, is_favourite: false }
+              - { _id: test-scope-other-shared, owner: { name: Rae Reader }, is_owner: false, is_favourite: false }
+              - { _id: test-scope-other-shared-fav, is_owner: false, is_favourite: true, visibility: shared }
+
+- name: an unrecognised or absent scope is refused, not defaulted
+  data: ai-reporting-scopes
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - { name: no scope, payload: {} }
+    - { name: an unknown scope, payload: { scope: everything } }
+    - { name: a null scope, payload: { scope: null } }
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { _case: payload } }
+    # A refusal still answers 200, so the status alone would pass on it; the error is the check.
+    - expect: { status: 200 }
+    - expect: { error: A recognised scope is required to list reports. }
+
+# Two titles differ only by parentheses, which makes escaping observable: an unescaped "(EU)"
+# is a capture group matching bare "EU", so it would return both.
+- name: search matches title and description, literally and case-insensitively
+  data: ai-reporting-search
+  user: owner
+  tags: [ai-reporting]
+  cases:
+    - name: a title word, in another case
+      search: revenue
+      reports: [{ _id: test-search-bare }, { _id: test-search-parens }]
+      total: 2
+    - name: a description word, in another case
+      search: MARGINS
+      reports: [{ _id: test-search-description }]
+      total: 1
+    - name: no match
+      search: zzz
+      reports: []
+      total: 0
+    - name: regex metacharacters
+      search: (EU)
+      reports: [{ _id: test-search-parens }]
+      total: 1
+    # Unescaped, a lone "(" is an invalid pattern, and Mongo would fail the request.
+    - name: an unbalanced parenthesis
+      search: (
+      reports: [{ _id: test-search-parens }]
+      total: 1
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine, search: { _case: search } } }
+    - expect:
+        calls:
+          endpoint: ai-reporting/list-reports
+          response: { reports: { _case: reports }, total: { _case: total } }
+
+- name: an absent search term is not a filter
+  data: ai-reporting-search
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/list-reports, payload: { scope: mine } }
+    - expect: { calls: { endpoint: ai-reporting/list-reports, response: { total: 4 } } }

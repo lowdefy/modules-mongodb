@@ -1,0 +1,108 @@
+# The access-verbs workflow gates each action by verb and role: everyone-edits is open to all,
+# reviewer-gated is open to edit but only a reviewer may review it, and admin-only is viewed
+# and edited by admins alone. Who reaches the pages is the access table; these journeys check
+# what each role sees of the actions and what the engine lets them do.
+- name: plain users and reviewers see the two open actions on the thing page
+  description: >-
+    The thing page's workflow read lists only everyone-edits and reviewer-gated for a plain user
+    and a reviewer: admin-only grants them no verb.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: access-verbs
+  user: [plain, reviewer]
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - groups:
+                  - actions:
+                      - { _id: test-everyone-edits, message: Everyone can edit this. }
+                      - { _id: test-reviewer-gated, message: Submit this for review. }
+
+- name: an admin sees all three actions on the thing page
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: access-verbs
+  user: admin
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - groups:
+                  - actions:
+                      - { _id: test-everyone-edits, message: Everyone can edit this. }
+                      - { _id: test-reviewer-gated, message: Submit this for review. }
+                      - { _id: test-admin-only, message: Admins only — complete this action. }
+
+- name: a plain user submits for review, and only a reviewer sees approve and approves
+  description: >-
+    The plain user fills the summary and submits reviewer-gated into review. Its review page
+    shows them request changes but no approve. The reviewer sees approve, approves, and the
+    thing page shows the approved message.
+  pageId: workflows/access-verbs-reviewer-gated-edit
+  urlQuery: { action_id: test-reviewer-gated }
+  data: access-verbs
+  user: plain
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  steps:
+    - fill: { blockId: form.summary, value: A summary from a plain editor. }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-reviewer-gated, status.0.stage: in-review, status.0.created.user.id: test-plain }, count: 1 } }
+    - goto: { pageId: workflows/access-verbs-reviewer-gated-review, urlQuery: { action_id: test-reviewer-gated } }
+    - expect: { visible: button_request_changes }
+    - expect: { hidden: button_approve }
+    - as: reviewer
+    - goto: { pageId: workflows/access-verbs-reviewer-gated-review, urlQuery: { action_id: test-reviewer-gated } }
+    - expect: { visible: button_approve }
+    - click: button_approve
+    - expect: { db: { collection: actions, match: { _id: test-reviewer-gated, status.0.stage: done, status.0.created.user.id: test-reviewer }, count: 1 } }
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect: { state: { path: entity_workflows.0.groups.0.actions.1.message, equals: Approved by a reviewer. } }
+
+- name: approving without the review verb is refused and writes nothing
+  description: >-
+    reviewer-gated is in review. A plain user and an admin, neither holding the reviewer role,
+    send approve to the submit endpoint as no page would: the engine refuses it.
+  data: access-verbs-in-review
+  user: plain
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  cases:
+    - { name: plain, user: plain, endpoint: workflows/access-verbs-submit, payload: { action_id: test-reviewer-gated, signal: approve }, error: access denied }
+    - { name: admin, user: admin, endpoint: workflows/access-verbs-submit, payload: { action_id: test-reviewer-gated, signal: approve }, error: access denied }
+  steps:
+    _ref: tests/shared/workflows/refused-submit.yaml
+
+- name: a user without view is sent from the admin-only edit page to its view page
+  description: >-
+    The plain user opening admin-only's edit page lands on its view page, and the form's note
+    input never renders, so none of the action's form data shows.
+  pageId: workflows/access-verbs-admin-only-edit
+  urlQuery: { action_id: test-admin-only }
+  data: access-verbs
+  user: plain
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  steps:
+    - expect: { url: { contains: access-verbs-admin-only-view } }
+    - expect: { hidden: form.note }
+
+- name: an admin edits the admin-only action on its edit page
+  pageId: workflows/access-verbs-admin-only-edit
+  urlQuery: { action_id: test-admin-only }
+  data: access-verbs
+  user: admin
+  timeout: 15000
+  tags: [workflows, access-verbs]
+  steps:
+    - expect: { url: { contains: access-verbs-admin-only-edit } }
+    - expect: { visible: form.note }

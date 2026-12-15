@@ -92,6 +92,22 @@
        the panel instead of away from it. */
   }
 
+  /* The name of an icon-only control as text that is not drawn, so the control
+     is found by its name, as a person reads it, wherever text is matched (a
+     journey's text target, a page search). aria-label still names it for
+     assistive technology. */
+  :global(.fp-sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
   :global(.fp-launcher-label) {
     font-size: 14px;
     font-weight: 600;

@@ -1,0 +1,8 @@
+# The base data set's own check: the things list reads the base thing.
+- name: the things list shows the base thing
+  pageId: things
+  data: base
+  user: none
+  tags: [things]
+  steps:
+    - expect: { calls: { request: get_things, count: 1, response: [{ _id: test-thing, title: Base Thing }] } }

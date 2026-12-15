@@ -1,0 +1,16 @@
+# The base data set's own check, and the tenant wall at its simplest: an organization's members
+# page lists its own members and none of another organization's.
+- name: the members page lists only the caller's organization
+  pageId: organizations/members
+  data: base
+  user: admin
+  tags: [organizations, tenant-wall]
+  steps:
+    # Exactly Org A's two members: Bo Member of org-b is not in the list.
+    - expect:
+        calls:
+          request: get_members
+          count: 1
+          response:
+            - { member_id: test-admin-member, name: Ada Admin, org_role: owner }
+            - { member_id: test-member-member, name: Mo Member, org_role: member }

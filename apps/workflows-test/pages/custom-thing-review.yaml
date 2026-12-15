@@ -1,7 +1,7 @@
 # App-owned working page for the `custom-action` workflow's `review-thing`
 # custom action (Part 28). The action's `link:` cell points here with
 # `?action_id=<id>`; this page loads the action, confirms it loaded the right
-# one (the e2e asserts the concrete _id reached the URL), and calls the module's
+# one (the journey asserts the concrete _id reached the URL), and calls the module's
 # `custom-action-submit` endpoint to advance the workflow.
 #
 # This is an APP-owned page (the defining property of kind:custom), so it
@@ -48,7 +48,7 @@ _ref:
             current_action:
               _request: get_workflow_action
     blocks:
-      # Stable target the e2e reads: proves the page loaded the action whose
+      # Stable target the journey reads: proves the page loaded the action whose
       # _id rode in on the `action_id` query (the substituted sentinel).
       - id: loaded_action
         type: Html
