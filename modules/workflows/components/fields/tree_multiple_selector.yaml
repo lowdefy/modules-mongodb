@@ -71,6 +71,19 @@ config:
   id:
     _var: key
   type: TreeMultipleSelector
+  style:
+    _ref:
+      path: components/fields/helpers/field_gap.yaml
+      key: config
+      vars:
+        label_inline:
+          _var:
+            key: label_inline
+            default: false
+        label_disabled:
+          _var:
+            key: label_disabled
+            default: false
   validate:
     _build.array.concat:
       - _var:

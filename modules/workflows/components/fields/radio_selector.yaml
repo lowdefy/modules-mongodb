@@ -33,6 +33,15 @@ config:
   id:
     _var: key
   type: RadioSelector
+  style:
+    _ref:
+      path: components/fields/helpers/field_gap.yaml
+      key: config
+      vars:
+        label_disabled:
+          _var:
+            key: label_disabled
+            default: false
   visible:
     _var:
       key: visible

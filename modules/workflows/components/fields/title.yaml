@@ -10,6 +10,8 @@ config:
   id:
     _var: key
   type: Title
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   properties:
     level: 5
     content:

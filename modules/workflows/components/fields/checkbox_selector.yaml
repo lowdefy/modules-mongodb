@@ -44,6 +44,15 @@ config:
   id:
     _var: key
   type: CheckboxSelector
+  style:
+    _ref:
+      path: components/fields/helpers/field_gap.yaml
+      key: config
+      vars:
+        label_inline:
+          _var:
+            key: label_inline
+            default: false
   validate:
     _build.array.concat:
       - _var:

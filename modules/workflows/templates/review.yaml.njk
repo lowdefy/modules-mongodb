@@ -286,12 +286,17 @@ _ref:
                                             type: Divider
                                             properties:
                                               title: Review
-                                        - _ref:
-                                            resolver: resolvers/makeActionsForm.js
-                                            vars:
-                                              form:
-                                                _var: action_config.form_review
-                                              mode: review
+                                        - - _ref:
+                                              path: components/form-fields.yaml
+                                              vars:
+                                                id: form_review_fields
+                                                blocks:
+                                                  _ref:
+                                                    resolver: resolvers/makeActionsForm.js
+                                                    vars:
+                                                      form:
+                                                        _var: action_config.form_review
+                                                      mode: review
                                 else: []
                             - _build.if:
                                 test:

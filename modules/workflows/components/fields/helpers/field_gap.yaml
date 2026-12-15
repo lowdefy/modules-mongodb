@@ -1,0 +1,29 @@
+# The style that keeps a field's space below it when its label is inline or
+# hidden.
+#
+# Every component in this library ends with the field gap, the
+# `var(--lf-field-gap, 16px)` Lowdefy's Label puts below a field with a stacked
+# label, so the containers that assemble a form (components/form-fields.yaml,
+# box, section, label) set no gap between fields. Label adds nothing below an
+# inline or hidden label, so such a field takes the gap as its own margin.
+vars:
+  label_inline:
+    type: boolean
+    default: false
+  label_disabled:
+    type: boolean
+    default: false
+
+config:
+  _build.if:
+    test:
+      _build.or:
+        - _var:
+            key: label_inline
+            default: false
+        - _var:
+            key: label_disabled
+            default: false
+    then:
+      marginBottom: var(--lf-field-gap, 16px)
+    else: {}

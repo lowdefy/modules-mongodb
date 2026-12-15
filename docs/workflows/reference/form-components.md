@@ -825,8 +825,9 @@ Neither `key` nor `title` is a valid Lowdefy block property (the block schema is
 
 **Use `key`, not a bare `id`.** Only `key` is recorded in `form_meta`, and `GetWorkflowAction` allowlists the stored `form_data` slice by those keys — a field the metadata never saw still saves, but its value is never read back, so it does not prefill on re-edit and does not render in the overview or review views.
 
-Two limits worth knowing:
+Three limits worth knowing:
 
+- **A raw block spaces itself.** Form fields sit one field gap apart: every library component ends with `var(--lf-field-gap, 16px)` below it, and the form adds no gap between entries. An input with a stacked label (`properties.title`, the label not `inline` or `disabled`) gets that gap from Lowdefy's Label. Any other raw block, such as an `Html`, an `Alert`, or an input with an inline or hidden label, sets it itself: `style: { marginBottom: var(--lf-field-gap, 16px) }`.
 - **The block's visible label is its own business** (`properties.title` on the antd input blocks). The entry-level `title` is metadata only, because not every block type accepts a title and the module can't inject one generically.
 - **Mapping applies at `form:` entry positions only** — top-level entries and the `form:` of a [structural component](#structure). Inside a raw block's own `blocks:` array you are in plain Lowdefy: use `id`. A `key` nested there would bind state but never reach `form_meta`, so its value would be silently dropped. To group fields, use `component: box` or `component: section`, whose children are walked.
 

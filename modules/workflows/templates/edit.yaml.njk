@@ -269,12 +269,17 @@ _ref:
                             - _var:
                                 key: page_config.formHeader
                                 default: []
-                            - _ref:
-                                resolver: resolvers/makeActionsForm.js
-                                vars:
-                                  form:
-                                    _var: action_config.form
-                                  mode: edit
+                            - - _ref:
+                                  path: components/form-fields.yaml
+                                  vars:
+                                    id: form_fields
+                                    blocks:
+                                      _ref:
+                                        resolver: resolvers/makeActionsForm.js
+                                        vars:
+                                          form:
+                                            _var: action_config.form
+                                          mode: edit
                             - _build.if:
                                 test:
                                   _var: action_config.show_comment
@@ -307,12 +312,17 @@ _ref:
                                 - _var:
                                     key: page_config.formHeader
                                     default: []
-                                - _ref:
-                                    resolver: resolvers/makeActionsForm.js
-                                    vars:
-                                      form:
-                                        _var: action_config.form
-                                      mode: edit
+                                - - _ref:
+                                      path: components/form-fields.yaml
+                                      vars:
+                                        id: form_fields
+                                        blocks:
+                                          _ref:
+                                            resolver: resolvers/makeActionsForm.js
+                                            vars:
+                                              form:
+                                                _var: action_config.form
+                                              mode: edit
                                 - _build.if:
                                     test:
                                       _var: action_config.show_comment

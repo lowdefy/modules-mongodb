@@ -48,8 +48,11 @@ visible:
   _var:
     key: visible
     default: true
-layout:
-  gap: 8
+# The editor and the switch each end with the field gap
+# (`var(--lf-field-gap, 16px)`); the group hands the last one back, so the
+# comment adds no space of its own to the card, modal or form around it.
+style:
+  marginBottom: calc(-1 * var(--lf-field-gap, 16px))
 blocks:
   - id:
       _var: comment_path
@@ -107,6 +110,8 @@ blocks:
     type: CheckboxSwitch
     visible:
       _module.var: enable_internal_comments
+    style:
+      marginBottom: var(--lf-field-gap, 16px)
     properties:
       description: Internal comment
       label:

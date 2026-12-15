@@ -280,14 +280,19 @@ _ref:
                             - _var:
                                 key: page_config.formHeader
                                 default: []
-                            - _ref:
-                                resolver: resolvers/makeActionsForm.js
-                                vars:
-                                  form:
-                                    _var:
-                                      key: action_config.form_error
-                                      default: []
-                                  mode: error
+                            - - _ref:
+                                  path: components/form-fields.yaml
+                                  vars:
+                                    id: form_fields
+                                    blocks:
+                                      _ref:
+                                        resolver: resolvers/makeActionsForm.js
+                                        vars:
+                                          form:
+                                            _var:
+                                              key: action_config.form_error
+                                              default: []
+                                          mode: error
                             - - _ref:
                                   path: components/comment-input.yaml
                                   vars:
@@ -334,14 +339,19 @@ _ref:
                                 - _var:
                                     key: page_config.formHeader
                                     default: []
-                                - _ref:
-                                    resolver: resolvers/makeActionsForm.js
-                                    vars:
-                                      form:
-                                        _var:
-                                          key: action_config.form_error
-                                          default: []
-                                      mode: error
+                                - - _ref:
+                                      path: components/form-fields.yaml
+                                      vars:
+                                        id: form_fields
+                                        blocks:
+                                          _ref:
+                                            resolver: resolvers/makeActionsForm.js
+                                            vars:
+                                              form:
+                                                _var:
+                                                  key: action_config.form_error
+                                                  default: []
+                                              mode: error
                                 - - _ref:
                                       path: components/comment-input.yaml
                                       vars:

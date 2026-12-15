@@ -13,6 +13,8 @@ config:
   id:
     _var: key
   type: Html
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   visible:
     _var:
       key: visible

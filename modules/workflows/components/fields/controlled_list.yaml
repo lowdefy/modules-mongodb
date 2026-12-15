@@ -33,6 +33,9 @@ config:
       - _var: key
       - _label
   type: Label
+  # The label is always hidden, so the list takes the field gap as a margin.
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   visible:
     _var:
       key: visible
@@ -72,8 +75,6 @@ config:
     - id:
         _var: key
       type: ControlledList
-      layout:
-        gap: 8
       visible:
         _var:
           key: visible
@@ -94,6 +95,14 @@ config:
             key: minItems
             default: 0
       blocks:
-        _var:
-          key: blocks
-          default: []
+        - _ref:
+            path: components/form-fields.yaml
+            vars:
+              id:
+                _string.concat:
+                  - _var: key
+                  - .$_fields
+              blocks:
+                _var:
+                  key: blocks
+                  default: []
