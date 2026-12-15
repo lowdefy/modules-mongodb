@@ -13,11 +13,7 @@
     "ldf:b:i": "infisical run --env=dev --path=/apps/tenant-demo -- lowdefy build",
     "ldf:d:i": "infisical run --env=dev --path=/apps/tenant-demo -- lowdefy dev --log-level=debug --no-open --port 3003",
     "ldf:s:i": "infisical run --env=dev --path=/apps/tenant-demo -- lowdefy start --port 3003",
-    "ldf:i": "infisical run --env=dev --path=/apps/tenant-demo -- lowdefy dev --no-open --port 3003",
-    "e2e": "playwright test --config=e2e/playwright.config.js",
-    "e2e:headed": "SLOW_MO=500 playwright test --headed --workers=1 --config=e2e/playwright.config.js",
-    "e2e:ui": "playwright test --ui --config=e2e/playwright.config.js",
-    "e2e:server": "lowdefy build --server e2e && lowdefy start --port 3103 --log-level warn"
+    "ldf:i": "infisical run --env=dev --path=/apps/tenant-demo -- lowdefy dev --no-open --port 3003"
   },
   "dependencies": {
     "lowdefy": "8.1.1"
