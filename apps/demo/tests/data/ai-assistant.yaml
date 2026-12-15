@@ -1,0 +1,175 @@
+# The ai-assistant module's stored threads (collection conversations), for journeys that read a
+# thread the chat stored earlier. Each thread belongs to a base user, scope demo, and is named
+# for the case it serves. Journeys that only write start from base: a thread they save is theirs.
+#
+#   test-thread-cut-off      a reply cut off mid-stream: a tool call with no result
+#   test-thread-empty-parts  an assistant turn with no parts, and one left with nothing to replay
+#   test-thread-healthy      a completed tool call
+#   test-thread-files        a question with three file parts: one under the caller's upload
+#                            prefix, one under another user's, and an inline one with no key
+#   test-thread-no-files     a thread with text only
+#   test-thread-question     a question still waiting for its reply
+#   test-thread-replay-cut-off  replayer's only thread, opened last and cut off mid-stream
+#   test-thread-stored       Mo Member's last opened thread, a question and its answer
+#   test-thread-older        Mo Member's other thread
+#   test-thread-pending      Una Useradmin's last opened thread: a question still waiting for
+#                            its reply
+#   test-thread-other-user   another user's thread
+#
+# A user's most recently opened thread is the one get-active-thread resumes and the chat opens
+# on, so only one thread per user carries last_opened.
+fixtures:
+  ai-assistant/ai_assistant_threads:
+    - _id: test-thread-cut-off
+      conversationId: test-thread-cut-off
+      user_id: test-admin
+      scope: demo
+      title: Cut off
+      tags: []
+      deleted: null
+      messages:
+        - { id: m1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+        - id: m2
+          role: assistant
+          parts:
+            - { type: step-start }
+            - { type: reasoning, state: done, text: Thinking about it. }
+            # Emitted, never answered: the pairing that stops the thread opening.
+            - { type: tool-search, state: input-available, toolCallId: tc1 }
+    - _id: test-thread-empty-parts
+      conversationId: test-thread-empty-parts
+      user_id: test-admin
+      scope: demo
+      title: Cut off
+      tags: []
+      deleted: null
+      messages:
+        - { id: m1, role: user, parts: [{ type: text, text: hello? }] }
+        # A turn that produced nothing: fails validation with "Message must contain at least one part".
+        - { id: m2, role: assistant, parts: [] }
+        # Nothing left once its unresolved call goes: the step-start alone must not keep it.
+        - id: m3
+          role: assistant
+          parts:
+            - { type: step-start }
+            - { type: tool-fetch, state: input-available, toolCallId: tc2 }
+    - _id: test-thread-healthy
+      conversationId: test-thread-healthy
+      user_id: test-admin
+      scope: demo
+      title: Healthy
+      tags: []
+      deleted: null
+      messages:
+        - { id: m1, role: user, parts: [{ type: text, text: How do threads work? }] }
+        - id: m2
+          role: assistant
+          parts:
+            - { type: step-start }
+            - { type: tool-search, state: output-available, toolCallId: tc3, output: { results: [] } }
+            - { type: text, state: done, text: Threads are stored per user and replayed on open. }
+    - _id: test-thread-files
+      conversationId: test-thread-files
+      user_id: test-admin
+      scope: demo
+      title: Screenshot
+      tags: []
+      deleted: null
+      last_opened: { '~d': '2026-02-01T08:00:00.000Z' }
+      messages:
+        - id: m1
+          role: user
+          parts:
+            - { type: text, text: What is wrong on this page? }
+            - type: file
+              url: https://expired.example.test/shot.png
+              mediaType: image/png
+              filename: shot.png
+              providerMetadata: { lowdefy: { key: ai-assistant/test-admin/f1/shot.png } }
+            - type: file
+              url: https://expired.example.test/notes.pdf
+              mediaType: application/pdf
+              filename: notes.pdf
+              providerMetadata: { lowdefy: { key: ai-assistant/test-someone-else/f2/notes.pdf } }
+            - { type: file, url: 'data:image/png;base64,AAAA', mediaType: image/png, filename: inline.png }
+        - { id: m2, role: assistant, parts: [{ type: text, text: The header overlaps the form. }] }
+    - _id: test-thread-no-files
+      conversationId: test-thread-no-files
+      user_id: test-admin
+      scope: demo
+      title: Hello
+      tags: []
+      deleted: null
+      messages:
+        - { id: m1, role: user, parts: [{ type: text, text: hello }] }
+    - _id: test-thread-question
+      conversationId: test-thread-question
+      user_id: test-admin
+      scope: demo
+      title: Stored title
+      tags: []
+      deleted: null
+      messages:
+        - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+    - _id: test-thread-replay-cut-off
+      conversationId: test-thread-replay-cut-off
+      user_id: test-replay
+      scope: demo
+      title: Cut off
+      tags: []
+      deleted: null
+      last_opened: { '~d': '2026-02-01T08:00:00.000Z' }
+      messages:
+        - { id: m1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+        - id: m2
+          role: assistant
+          parts:
+            - { type: step-start }
+            - { type: tool-search, state: input-available, toolCallId: tc4 }
+    - _id: test-thread-stored
+      conversationId: test-thread-stored
+      user_id: test-member
+      scope: demo
+      title: Stored chat
+      tags: []
+      deleted: null
+      last_opened: { '~d': '2026-02-01T08:00:00.000Z' }
+      updated: { '~d': '2026-02-01T08:00:00.000Z' }
+      messages:
+        - { id: stored-q1, role: user, parts: [{ type: text, text: A stored question }] }
+        - { id: stored-a1, role: assistant, parts: [{ type: text, text: A stored answer }] }
+    - _id: test-thread-older
+      conversationId: test-thread-older
+      user_id: test-member
+      scope: demo
+      title: Older chat
+      tags: []
+      deleted: null
+      updated: { '~d': '2026-01-20T08:00:00.000Z' }
+      messages:
+        - { id: older-q1, role: user, parts: [{ type: text, text: An older question }] }
+        - { id: older-a1, role: assistant, parts: [{ type: text, text: An older answer }] }
+    - _id: test-thread-pending
+      conversationId: test-thread-pending
+      user_id: test-user-admin
+      scope: demo
+      title: Stored title
+      tags: []
+      deleted: null
+      last_opened: { '~d': '2026-02-01T08:00:00.000Z' }
+      messages:
+        - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+    - _id: test-thread-other-user
+      conversationId: test-thread-other-user
+      user_id: test-someone-else
+      scope: demo
+      title: Stored title
+      tags: []
+      deleted: null
+      messages:
+        - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+users:
+  # Callers with no contact, for page-less calls only. writer starts with no threads.
+  writer: { id: test-writer, name: Wren Writer, email: wren.writer@example.test, organization_id: demo, roles: [admin] }
+  replayer: { id: test-replay, name: Rae Replay, email: rae.replay@example.test, organization_id: demo, roles: [admin] }
+extends: [base]

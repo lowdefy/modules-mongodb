@@ -1,0 +1,43 @@
+# A reply cut off mid-stream leaves its tool call with no result. The AI SDK validates the whole
+# history on load and on send, so one such pairing stops the thread opening and every later
+# message reaching the model. Reading a thread drops the unresolved call, and any message left
+# with nothing to replay. `enter` resumes through get-active-thread, not get-thread, so a visit
+# lands on that history before the user opens anything: both reads are filtered.
+- name: a stored thread is read back without what the model cannot replay
+  data: ai-assistant
+  user: { _case: user }
+  tags: [ai-assistant]
+  cases:
+    # The turn still said something, so it is kept, without the tool call.
+    - name: an unresolved tool call is stripped
+      user: admin
+      endpoint: ai-assistant/get-thread
+      payload: { conversationId: test-thread-cut-off }
+      messages:
+        - { id: m1 }
+        - { id: m2, parts: [{ type: step-start }, { type: reasoning, text: Thinking about it. }] }
+    - name: a message left with nothing to replay is dropped
+      user: admin
+      endpoint: ai-assistant/get-thread
+      payload: { conversationId: test-thread-empty-parts }
+      messages: [{ id: m1 }]
+    - name: a completed tool call is left alone
+      user: admin
+      endpoint: ai-assistant/get-thread
+      payload: { conversationId: test-thread-healthy }
+      messages:
+        - { id: m1 }
+        - id: m2
+          parts:
+            - { type: step-start }
+            - { type: tool-search, state: output-available }
+            - { type: text, text: Threads are stored per user and replayed on open. }
+    - name: the resumed thread is filtered too
+      user: replayer
+      endpoint: ai-assistant/get-active-thread
+      payload: { scope: demo }
+      messages: [{ id: m1 }]
+  steps:
+    - call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+    - expect: { status: 200 }
+    - expect: { calls: { endpoint: { _case: endpoint }, response: { messages: { _case: messages } } } }

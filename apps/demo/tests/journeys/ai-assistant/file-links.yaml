@@ -1,0 +1,84 @@
+# A stored file part holds the link signed at upload, which stops working within days. With
+# `file_links_endpoint` set, reading a thread signs a new link for each part that carries a storage
+# key, through the demo's assistant-file-links endpoint. That endpoint signs only keys under the
+# caller's own upload prefix (ai-assistant/<user id>/) and answers url null for the rest, which the
+# module leaves on the link it stored.
+#
+# Under a data set the S3 signer is sunk, so a stub answers it with a fixed signed link, and
+# `sunk` shows which keys were sent to be signed: another user's key never is.
+- name: reading a thread signs a new link for each of the caller's stored files
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant, files]
+  stubs:
+    - connectionType: AwsS3Bucket
+      requestType: AwsS3PresignedGetObject
+      requestId: sign
+      endpoint: assistant-file-links
+      answer: https://bucket.example.test/ai-assistant/test-admin/f1/shot.png?X-Amz-Signature=test-signature
+  cases:
+    - { name: an opened thread, endpoint: ai-assistant/get-thread, payload: { conversationId: test-thread-files } }
+    - { name: the resumed thread, endpoint: ai-assistant/get-active-thread, payload: { scope: demo } }
+  steps:
+    - call: { endpoint: { _case: endpoint }, payload: { _case: payload } }
+    - expect: { status: 200 }
+    - expect:
+        calls:
+          endpoint: { _case: endpoint }
+          response:
+            messages:
+              - id: m1
+                parts:
+                  - { type: text, text: What is wrong on this page? }
+                  - type: file
+                    url: https://bucket.example.test/ai-assistant/test-admin/f1/shot.png?X-Amz-Signature=test-signature
+                    filename: shot.png
+                    providerMetadata: { lowdefy: { key: ai-assistant/test-admin/f1/shot.png } }
+                  # Another user's key: the endpoint answers url null and the stored link stays.
+                  - { type: file, url: https://expired.example.test/notes.pdf, filename: notes.pdf }
+                  # No key: never sent to the endpoint.
+                  - { type: file, url: 'data:image/png;base64,AAAA', filename: inline.png }
+              - { id: m2, parts: [{ type: text, text: The header overlaps the form. }] }
+    - expect:
+        sunk:
+          requestType: AwsS3PresignedGetObject
+          count: 1
+          match: { key: ai-assistant/test-admin/f1/shot.png, responseContentType: image/png }
+
+- name: a thread with no keyed files is read as stored and signs nothing
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant, files]
+  steps:
+    - call: { endpoint: ai-assistant/get-thread, payload: { conversationId: test-thread-no-files } }
+    - expect:
+        calls:
+          endpoint: ai-assistant/get-thread
+          response: { messages: [{ id: m1, role: user, parts: [{ type: text, text: hello }] }] }
+    - expect: { sunk: { requestType: AwsS3PresignedGetObject, count: 0 } }
+
+# The composer's download request takes its key from the browser, so it signs only a key under
+# the caller's own upload prefix. Another user's key resolves to null, which the S3 request refuses
+# with a server error: a page request can't answer a user error, so that refusal isn't asserted
+# here. The prefix check it shares with assistant-file-links is proven by the journeys above, where
+# another user's file keeps its stored link and nothing is signed for it.
+- name: the composer's download request signs the caller's own upload
+  data: ai-assistant
+  user: admin
+  tags: [ai-assistant, files]
+  stubs:
+    - connectionType: AwsS3Bucket
+      requestType: AwsS3PresignedGetObject
+      requestId: ai_assistant_download_policy
+      answer: https://bucket.example.test/ai-assistant/test-admin/f1/shot.png?X-Amz-Signature=test-signature
+  steps:
+    - request:
+        pageId: assistant-demo
+        requestId: ai_assistant_download_policy
+        payload: { key: ai-assistant/test-admin/f1/shot.png, content_type: image/png }
+    - expect: { status: 200 }
+    - expect:
+        sunk:
+          requestId: ai_assistant_download_policy
+          count: 1
+          match: { key: ai-assistant/test-admin/f1/shot.png }

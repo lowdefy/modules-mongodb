@@ -1,0 +1,18 @@
+# What Lowdefy sends an agent's hooks.onFinish endpoint for the reply to test-thread-question: the
+# finish fields, then the agent context, then usage and locale.
+conversationId: test-thread-question
+messages:
+  - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
+  - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
+steps: [{ stepNumber: 0, text: "Layout, events, files and a dozen more.", toolCalls: [], toolResults: [] }]
+toolResults: []
+finishReason: stop
+isAborted: false
+pageId: home
+pathParams: {}
+sharedState: {}
+sharedStateReadOnly: false
+urlQuery: {}
+userId: test-admin
+usage: { inputTokens: 10, outputTokens: 12 }
+locale: en
