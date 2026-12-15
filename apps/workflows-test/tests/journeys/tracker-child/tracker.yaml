@@ -1,0 +1,122 @@
+# The tracker-parent workflow's track-child tracker follows a tracker-child-flow workflow started
+# from it: starting the child moves the tracker into progress, completing the child completes
+# it, and cancelling the child marks it not required.
+- name: the tracker's start link names the tracker and its thing
+  description: >-
+    Starting tracker-parent writes track-child's edit link to thing-view with its own id and
+    the thing id, and the thing page shows the tracker's start message.
+  data: workflows
+  user: admin
+  timeout: 15000
+  tags: [workflows, tracker-child]
+  steps:
+    - call: { endpoint: workflows/tracker-parent-start, payload: { entity: { id: test-thing } } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: actions
+          match:
+            type: track-child
+            status.0.stage: action-required
+            test.links.edit.pageId: thing-view
+            test.links.edit.urlQuery.entity_id: test-thing
+            $expr: { $eq: [$test.links.edit.urlQuery.action_id, $_id] }
+          count: 1
+
+- name: starting the child workflow moves the tracker into progress
+  description: >-
+    The thing page shows track-child waiting to start. Starting tracker-child-flow from it links
+    the child to the tracker and moves the tracker into progress, and the thing page shows that.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: tracker-child
+  user: admin
+  timeout: 15000
+  tags: [workflows, tracker-child]
+  steps:
+    - expect: { state: { path: entity_workflows.0.groups.0.actions.0.message, equals: Start the child workflow. } }
+    - call:
+        endpoint: workflows/tracker-child-flow-start
+        payload: { entity: { id: test-thing }, parent_action_id: test-track-child }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: workflows
+          match: { workflow_type: tracker-child-flow, parent_action_id: test-track-child, parent_workflow_id: test-wf-tracker-parent, status.0.stage: active }
+          count: 1
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-track-child, status.0.stage: in-progress, status.0.created.user.id: test-admin, child_workflow_id: { $type: string } }
+          count: 1
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect: { state: { path: entity_workflows.1.groups.0.actions.0.message, equals: Child workflow in progress. } }
+
+- name: completing the child workflow completes the tracker
+  description: >-
+    Submitting the child's only step on its check page completes the child workflow, which
+    marks track-child done. The parent overview counts one done action and the thing page shows
+    the tracker complete.
+  pageId: workflows/tracker-child-flow-action
+  urlQuery: { action_id: test-child-step }
+  data: tracker-child-linked
+  user: admin
+  timeout: 15000
+  tags: [workflows, tracker-child]
+  steps:
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-child-step, status.0.stage: done, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-track-child, status.0.stage: done, status.1.stage: in-progress }, count: 1 } }
+    - goto: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-tracker-parent } }
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          response: { workflow: { summary: { total: 1, counts: { done: 1, not-required: 0 } } } }
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - { _id: test-wf-tracker-child-flow }
+              - { _id: test-wf-tracker-parent, groups: [{ actions: [{ _id: test-track-child, message: Child workflow complete. }] }] }
+
+- name: cancelling the child workflow marks the tracker not required
+  pageId: workflows/workflow-overview
+  urlQuery: { workflow_id: test-wf-tracker-parent }
+  data: tracker-child-linked
+  user: admin
+  timeout: 15000
+  tags: [workflows, tracker-child]
+  steps:
+    - call:
+        endpoint: workflows/tracker-child-flow-cancel
+        payload: { workflow_id: test-wf-tracker-child-flow, reason: Not pursuing. }
+    - expect: { status: 200 }
+    - expect: { db: { collection: workflows, match: { _id: test-wf-tracker-child-flow, status.0.stage: cancelled }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-track-child, status.0.stage: not-required, status.1.stage: in-progress }, count: 1 } }
+    - goto: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-tracker-parent } }
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          response: { workflow: { summary: { total: 1, counts: { done: 0, not-required: 1 } } } }
+
+- name: a child started against a done tracker brings it back into progress
+  description: >-
+    track-child is already done with no child linked. Starting tracker-child-flow from it links
+    the child and moves the tracker back into progress.
+  data: tracker-child-done
+  user: admin
+  timeout: 15000
+  tags: [workflows, tracker-child]
+  steps:
+    - call:
+        endpoint: workflows/tracker-child-flow-start
+        payload: { entity: { id: test-thing }, parent_action_id: test-track-child }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-track-child, status.0.stage: in-progress, status.1.stage: done, child_workflow_id: { $type: string } }
+          count: 1
+    - expect: { db: { collection: workflows, match: { workflow_type: tracker-child-flow, parent_action_id: test-track-child }, count: 1 } }

@@ -1,0 +1,107 @@
+# tracker-child with the child workflow started from the tracker, as tracker-child-flow-start
+# with parent_action_id test-track-child leaves it (written by the engine, ids fixed): the child
+# workflow and its child-step, and track-child in progress, linked to the child. Started by
+# Test Admin at 09:30.
+extends: [tracker-child]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-tracker-parent
+      workflow_type: tracker-parent
+      title: Tracker parent
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-tracker-parent
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+    - _id: test-wf-tracker-child-flow
+      workflow_type: tracker-child-flow
+      title: Tracker child flow
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-tracker-child-flow
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: test-track-child
+      parent_workflow_id: test-wf-tracker-parent
+      parent_entity: { connection_id: things-collection, id: test-thing }
+      created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-child-step
+      workflow_id: test-wf-tracker-child-flow
+      type: child-step
+      kind: check
+      key: null
+      action_group: steps
+      status:
+        - stage: action-required
+          event_id: test-ev-start-tracker-child-flow
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker: null
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: tracker-child-flow
+      group_index: 0
+      decl_index: 0
+      title: Child Step
+      test:
+        message: Complete the child step.
+        links:
+          view: { pageId: workflows/tracker-child-flow-action, urlQuery: { action_id: test-child-step } }
+          edit: { pageId: workflows/tracker-child-flow-action, urlQuery: { action_id: test-child-step } }
+          review: null
+          error: null
+    - _id: test-track-child
+      workflow_id: test-wf-tracker-parent
+      type: track-child
+      kind: tracker
+      key: null
+      action_group: tracking
+      status:
+        - stage: in-progress
+          event_id: test-ev-track-child-linked
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-tracker-parent
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker:
+        child_workflow_type: tracker-child-flow
+        start_link: { pageId: thing-view, urlQuery: { action_id: true, entity_id: true } }
+      child_workflow_id: test-wf-tracker-child-flow
+      child_entity: { connection_id: things-collection, id: test-thing }
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: tracker-parent
+      group_index: 0
+      decl_index: 0
+      title: Track Child
+      test:
+        message: Child workflow in progress.
+        links:
+          view: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-tracker-child-flow } }
+          edit: null
+          review: null
+          error: null

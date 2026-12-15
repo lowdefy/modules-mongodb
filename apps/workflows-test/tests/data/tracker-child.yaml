@@ -1,0 +1,55 @@
+# tracker-parent as a start leaves it on the test thing (written by the engine, ids fixed; see
+# tests/data/workflows.yaml).
+extends: [workflows]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-tracker-parent
+      workflow_type: tracker-parent
+      title: Tracker parent
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-tracker-parent
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data: {}
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+  workflows/actions-collection:
+    - _id: test-track-child
+      workflow_id: test-wf-tracker-parent
+      type: track-child
+      kind: tracker
+      key: null
+      action_group: tracking
+      status:
+        - stage: action-required
+          event_id: test-ev-start-tracker-parent
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker:
+        child_workflow_type: tracker-child-flow
+        start_link: { pageId: thing-view, urlQuery: { action_id: true, entity_id: true } }
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: tracker-parent
+      group_index: 0
+      decl_index: 0
+      title: Track Child
+      test:
+        message: Start the child workflow.
+        links:
+          view: null
+          edit: { pageId: thing-view, urlQuery: { action_id: test-track-child, entity_id: test-thing } }
+          review: null
+          error: null

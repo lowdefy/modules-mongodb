@@ -1,0 +1,42 @@
+# tracker-child with track-child already done and no child linked, a terminal tracker that a
+# newly started child must bring back to in progress. Replaces the track-child action of the
+# tracker-child data set.
+extends: [tracker-child]
+fixtures:
+  workflows/actions-collection:
+    - _id: test-track-child
+      workflow_id: test-wf-tracker-parent
+      type: track-child
+      kind: tracker
+      key: null
+      action_group: tracking
+      status:
+        - stage: done
+          event_id: test-ev-track-child-done
+          created: { timestamp: { ~d: 2026-01-01T09:30:00.000Z }, user: { name: Test Admin, id: test-admin } }
+        - stage: action-required
+          event_id: test-ev-start-tracker-parent
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      entity: { connection_id: things-collection, id: test-thing }
+      assignees: []
+      due_date: null
+      tracker:
+        child_workflow_type: tracker-child-flow
+        start_link: { pageId: thing-view, urlQuery: { action_id: true, entity_id: true } }
+      child_workflow_id: null
+      child_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      metadata: {}
+      access: { test: { view: true, edit: true } }
+      workflow_type: tracker-parent
+      group_index: 0
+      decl_index: 0
+      title: Track Child
+      test:
+        message: Child workflow complete.
+        links:
+          view: null
+          edit: { pageId: thing-view, urlQuery: { action_id: test-track-child, entity_id: test-thing } }
+          review: null
+          error: null
