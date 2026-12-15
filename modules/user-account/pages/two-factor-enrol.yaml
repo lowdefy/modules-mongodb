@@ -92,31 +92,10 @@ _ref:
           span: 24
         properties:
           html: '<div style="font-size:13.5px; color:var(--ant-color-text-secondary);">Confirm your account password to generate an authenticator secret.</div>'
-      - id: enrol.password
-        type: PasswordInput
-        visible:
-          _and:
-            - _not:
-                _state: enrol.done
-            - _eq:
-                - _state: enrol.phase
-                - password
-            - _request: get_accounts.0.has_credential
-        layout:
-          span: 24
-        # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
-        style:
-          marginBottom: -16
-        properties:
-          label:
-            title: Account password
-            span: 24
-            colon: false
-        events:
-          onPressEnter:
-            _ref: actions/start_enrol_totp.yaml
-      - id: enrol_generate
-        type: Button
+      # The password field's own gap spaces the button below it, so the field
+      # and its button share a box with no gap.
+      - id: enrol_password_form
+        type: Box
         visible:
           _and:
             - _not:
@@ -126,14 +105,35 @@ _ref:
                 - password
         layout:
           span: 24
-        properties:
-          title: Generate QR code
-          block: true
-          color: primary
-          variant: solid
-        events:
-          onClick:
-            _ref: actions/start_enrol_totp.yaml
+          gap: 0
+        blocks:
+          - id: enrol.password
+            type: PasswordInput
+            visible:
+              _and:
+                - _request: get_accounts.0.has_credential
+            layout:
+              span: 24
+            properties:
+              label:
+                title: Account password
+                span: 24
+                colon: false
+            events:
+              onPressEnter:
+                _ref: actions/start_enrol_totp.yaml
+          - id: enrol_generate
+            type: Button
+            layout:
+              span: 24
+            properties:
+              title: Generate QR code
+              block: true
+              color: primary
+              variant: solid
+            events:
+              onClick:
+                _ref: actions/start_enrol_totp.yaml
 
       # Passkey. Offered alongside TOTP as an alternative any caller may prefer,
       # not a passwordless-only fallback.
@@ -249,9 +249,10 @@ _ref:
                 _state: enrol.uri
               size: 160
               errorLevel: M
-      - id: enrol.confirmation_code
-        type: TextInput
-        required: true
+      # The code field's own gap spaces the button below it, so the field and
+      # its button share a box with no gap.
+      - id: enrol_confirm_form
+        type: Box
         visible:
           _and:
             - _not:
@@ -261,37 +262,34 @@ _ref:
                 - scan
         layout:
           span: 24
-        # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
-        style:
-          marginBottom: -16
-        properties:
-          placeholder: 6-digit code
-          label:
-            title: Confirmation code
-            span: 24
-        events:
-          # Enter runs the same chain as the Confirm button below.
-          onPressEnter:
-            _ref: actions/confirm_enrol_totp.yaml
-      - id: enrol_confirm
-        type: Button
-        visible:
-          _and:
-            - _not:
-                _state: enrol.done
-            - _eq:
-                - _state: enrol.phase
-                - scan
-        layout:
-          span: 24
-        properties:
-          title: Confirm and enable
-          block: true
-          color: primary
-          variant: solid
-        events:
-          onClick:
-            _ref: actions/confirm_enrol_totp.yaml
+          gap: 0
+        blocks:
+          - id: enrol.confirmation_code
+            type: TextInput
+            required: true
+            layout:
+              span: 24
+            properties:
+              placeholder: 6-digit code
+              label:
+                title: Confirmation code
+                span: 24
+            events:
+              # Enter runs the same chain as the Confirm button below.
+              onPressEnter:
+                _ref: actions/confirm_enrol_totp.yaml
+          - id: enrol_confirm
+            type: Button
+            layout:
+              span: 24
+            properties:
+              title: Confirm and enable
+              block: true
+              color: primary
+              variant: solid
+            events:
+              onClick:
+                _ref: actions/confirm_enrol_totp.yaml
       - id: enrol_manual_disclosure
         type: Collapse
         visible:

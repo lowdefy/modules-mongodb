@@ -62,17 +62,17 @@ _ref:
               fontSize: 13
               color: "var(--ant-color-text-secondary)"
           - _ref: ../shared/profile/avatar-picker.yaml
-        # ---- Profile fields: the shared form_core row (honorific + first +
-        # last, same capture as the profile edit modal), then the
-        # deployment-configured profile field blocks. The fields' own gap
-        # spaces them, so the box sets none and takes back the auth card's gap
-        # after the last field (see shared/layout/auth-page.yaml). ----
-        - - id: onboarding_fields
+        # ---- Profile fields, the optional passkey and the submit share one box
+        # with no gap: the fields' own gap spaces them and the block after
+        # them, and the passkey panel carries the same gap below it. The
+        # fields are the shared form_core row (honorific + first + last, same
+        # capture as the profile edit modal), then the deployment-configured
+        # profile field blocks. ----
+        - - id: onboarding_form
             type: Box
             layout:
               span: 24
-            style:
-              marginBottom: -16
+              gap: 0
             blocks:
               _build.array.concat:
                 - _ref:
@@ -81,135 +81,136 @@ _ref:
                       show_honorific:
                         _module.var: fields.show_honorific
                 - _module.var: fields.profile
-        # ---- Optional passkey (deployment-gated on auth.passkey.enabled) ----
-        # Offered, never required: a first-login nudge to register a passkey
-        # while the user is already setting things up. Same PasskeyRegister
-        # chain as the Security tile / two-factor-enrol (registered flag tells
-        # the catch whether the passkey itself failed or only the trailing
-        # state write). Declining is just "Save and continue" below; passkeys
-        # stay manageable later from the account Security tile.
-        - _build.if:
-            test:
-              _build.authConfig: passkey.enabled
-            then:
-              - id: onboarding_passkey
-                type: Box
-                style:
-                  marginTop: 8
-                  padding: 12px 14px
-                  border: 1px solid var(--ant-color-border-secondary)
-                  borderRadius: 8
-                  background: var(--ant-color-fill-quaternary)
-                layout:
-                  direction: row
-                  align: middle
-                  justify: space-between
-                  gap: 12
-                blocks:
-                  - id: onboarding_passkey_copy
-                    type: Html
-                    layout:
-                      flex: 1 1 auto
-                    properties:
-                      html: |
-                        <div style="font-size:13px; color:var(--ant-color-text);">Would you like to add a passkey?</div>
-                        <div style="font-size:12px; color:var(--ant-color-text-tertiary);">Sign in next time with your fingerprint, face or device PIN instead of waiting for an email link. Optional — you can add one later under your account's Security settings.</div>
-                  - id: onboarding_passkey_add_btn
+                # ---- Optional passkey (deployment-gated on auth.passkey.enabled) ----
+                # Offered, never required: a first-login nudge to register a passkey
+                # while the user is already setting things up. Same PasskeyRegister
+                # chain as the Security tile / two-factor-enrol (registered flag tells
+                # the catch whether the passkey itself failed or only the trailing
+                # state write). Declining is just "Save and continue" below; passkeys
+                # stay manageable later from the account Security tile.
+                - _build.if:
+                    test:
+                      _build.authConfig: passkey.enabled
+                    then:
+                      - id: onboarding_passkey
+                        type: Box
+                        style:
+                          marginTop: 8
+                          marginBottom: var(--lf-field-gap, 16px)
+                          padding: 12px 14px
+                          border: 1px solid var(--ant-color-border-secondary)
+                          borderRadius: 8
+                          background: var(--ant-color-fill-quaternary)
+                        layout:
+                          direction: row
+                          align: middle
+                          justify: space-between
+                          gap: 12
+                        blocks:
+                          - id: onboarding_passkey_copy
+                            type: Html
+                            layout:
+                              flex: 1 1 auto
+                            properties:
+                              html: |
+                                <div style="font-size:13px; color:var(--ant-color-text);">Would you like to add a passkey?</div>
+                                <div style="font-size:12px; color:var(--ant-color-text-tertiary);">Sign in next time with your fingerprint, face or device PIN instead of waiting for an email link. Optional — you can add one later under your account's Security settings.</div>
+                          - id: onboarding_passkey_add_btn
+                            type: Button
+                            visible:
+                              _not:
+                                _state: passkey_registered
+                            layout:
+                              flex: 0 0 auto
+                            properties:
+                              title: Add passkey
+                              icon: Key
+                              variant: outlined
+                            events:
+                              onClick:
+                                try:
+                                  - id: reset_onboarding_passkey_registered
+                                    type: SetState
+                                    params:
+                                      passkey_registered: false
+                                  - id: onboarding_passkey_register
+                                    type: PasskeyRegister
+                                    messages:
+                                      loading: Waiting for your authenticator…
+                                      success: Passkey added.
+                                      error: false
+                                  - id: mark_onboarding_passkey_registered
+                                    type: SetState
+                                    params:
+                                      passkey_registered: true
+                                catch:
+                                  - id: onboarding_passkey_error
+                                    type: DisplayMessage
+                                    skip:
+                                      _state: passkey_registered
+                                    params:
+                                      status: error
+                                      content: >-
+                                        The passkey wasn't created. This usually
+                                        happens if the prompt was cancelled, the device
+                                        or browser doesn't support passkeys, or it timed
+                                        out — try Add passkey again.
+                          - id: onboarding_passkey_done
+                            type: Tag
+                            visible:
+                              _state: passkey_registered
+                            layout:
+                              flex: 0 0 auto
+                            properties:
+                              color: green
+                              icon: check
+                              title: Passkey added
+                    else: []
+                # ---- Submit ----
+                - # Validate the required fields, save the profile subtree with the
+                  # onboarding-complete marker, refresh the caller's session so the
+                  # router sees profile_created, then enter the app.
+                  - id: onboarding_submit
                     type: Button
-                    visible:
-                      _not:
-                        _state: passkey_registered
-                    layout:
-                      flex: 0 0 auto
                     properties:
-                      title: Add passkey
-                      icon: Key
-                      variant: outlined
+                      title: Save and continue
+                      block: true
+                      size: large
+                      color: primary
+                      variant: solid
                     events:
                       onClick:
                         try:
-                          - id: reset_onboarding_passkey_registered
-                            type: SetState
-                            params:
-                              passkey_registered: false
-                          - id: onboarding_passkey_register
-                            type: PasskeyRegister
+                          - id: validate_onboarding
+                            type: Validate
+                          - id: save_profile
+                            type: CallAPI
+                            # error toast phrased by the catch; suppress the engine default
+                            # so the failure toasts once, not twice.
                             messages:
-                              loading: Waiting for your authenticator…
-                              success: Passkey added.
                               error: false
-                          - id: mark_onboarding_passkey_registered
-                            type: SetState
                             params:
-                              passkey_registered: true
+                              endpointId:
+                                _module.endpointId: update-profile
+                              payload:
+                                profile:
+                                  _state: profile
+                                set_profile_created: true
+                          - id: refresh_session
+                            type: UpdateSession
+                            messages:
+                              error: false
+                          - id: enter_app
+                            type: Link
+                            params:
+                              home: true
                         catch:
-                          - id: onboarding_passkey_error
+                          - id: onboarding_error
                             type: DisplayMessage
                             skip:
-                              _state: passkey_registered
+                              _ne:
+                                - _actions: validate_onboarding.error
+                                - null
                             params:
                               status: error
-                              content: >-
-                                The passkey wasn't created. This usually
-                                happens if the prompt was cancelled, the device
-                                or browser doesn't support passkeys, or it timed
-                                out — try Add passkey again.
-                  - id: onboarding_passkey_done
-                    type: Tag
-                    visible:
-                      _state: passkey_registered
-                    layout:
-                      flex: 0 0 auto
-                    properties:
-                      color: green
-                      icon: check
-                      title: Passkey added
-            else: []
-        # ---- Submit ----
-        - # Validate the required fields, save the profile subtree with the
-          # onboarding-complete marker, refresh the caller's session so the
-          # router sees profile_created, then enter the app.
-          - id: onboarding_submit
-            type: Button
-            properties:
-              title: Save and continue
-              block: true
-              size: large
-              color: primary
-              variant: solid
-            events:
-              onClick:
-                try:
-                  - id: validate_onboarding
-                    type: Validate
-                  - id: save_profile
-                    type: CallAPI
-                    # error toast phrased by the catch; suppress the engine default
-                    # so the failure toasts once, not twice.
-                    messages:
-                      error: false
-                    params:
-                      endpointId:
-                        _module.endpointId: update-profile
-                      payload:
-                        profile:
-                          _state: profile
-                        set_profile_created: true
-                  - id: refresh_session
-                    type: UpdateSession
-                    messages:
-                      error: false
-                  - id: enter_app
-                    type: Link
-                    params:
-                      home: true
-                catch:
-                  - id: onboarding_error
-                    type: DisplayMessage
-                    skip:
-                      _ne:
-                        - _actions: validate_onboarding.error
-                        - null
-                    params:
-                      status: error
-                      content: We couldn't save your profile. Check your details and try again.
+                              content: We couldn't save your profile. Check your details and try again.

@@ -81,7 +81,11 @@ _ref:
                     - _state: signup_view
                     - form
                 required: true
-                # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+                # The auth card spaces its blocks 16px apart, and this field's own
+                # gap already spaces whatever follows it. Which block follows depends
+                # on the auth methods built and the view shown, so no fixed box can hold
+                # the field with its next button: the field takes the card's gap back
+                # instead, leaving the field gap alone below it.
                 style:
                   marginBottom: -16
                 properties:
@@ -167,47 +171,46 @@ _ref:
             test:
               _build.authConfig: emailAndPassword.enabled
             then:
-              - id: password
-                type: PasswordInput
+              # The password field's own gap spaces the button below it, so the field
+              # and its button share a box with no gap.
+              - id: signup_password_form
+                type: Box
                 visible:
                   _and:
                     - _eq:
                         - _state: signup_view
                         - form
                     - _state: signup_show_password
-                required: true
-                # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
-                style:
-                  marginBottom: -16
-                properties:
-                  size: large
-                  label:
-                    title: Password
-                    colon: false
-                    span: 24
-                    extra: At least 8 characters.
-                events:
-                  onPressEnter:
-                    _ref: actions/sign_up_password.yaml
-              # Create the email/password account; the chain is shared with
-              # the inputs' Enter key.
-              - id: signup_submit
-                type: Button
-                visible:
-                  _and:
-                    - _eq:
-                        - _state: signup_view
-                        - form
-                    - _state: signup_show_password
-                properties:
-                  title: Create account
-                  block: true
-                  size: large
-                  color: primary
-                  variant: solid
-                events:
-                  onClick:
-                    _ref: actions/sign_up_password.yaml
+                layout:
+                  span: 24
+                  gap: 0
+                blocks:
+                  - id: password
+                    type: PasswordInput
+                    required: true
+                    properties:
+                      size: large
+                      label:
+                        title: Password
+                        colon: false
+                        span: 24
+                        extra: At least 8 characters.
+                    events:
+                      onPressEnter:
+                        _ref: actions/sign_up_password.yaml
+                  # Create the email/password account; the chain is shared with
+                  # the inputs' Enter key.
+                  - id: signup_submit
+                    type: Button
+                    properties:
+                      title: Create account
+                      block: true
+                      size: large
+                      color: primary
+                      variant: solid
+                    events:
+                      onClick:
+                        _ref: actions/sign_up_password.yaml
             else: []
 
         # ---- "Other options" back link. Returns from the revealed password field
