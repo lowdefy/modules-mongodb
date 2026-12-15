@@ -1,0 +1,39 @@
+# The error-recovery workflow: submitting trigger cascades fragile into error, which writes a
+# timeline event and a workflow-error notification. fragile's error page resolves it into
+# review, and approving it completes it.
+- name: a submit errors fragile, and its error and review pages recover it to done
+  description: >-
+    The admin submits trigger: trigger is done, fragile is in error, the submit is logged as an
+    action-submit event and a workflow-error notification is written, and the thing page shows
+    the error message. Resolving the error moves fragile into review, and approving it
+    completes it; the thing page shows the recovered message.
+  pageId: workflows/error-recovery-action
+  urlQuery: { action_id: test-trigger }
+  data: error-recovery
+  user: admin
+  timeout: 15000
+  tags: [workflows, error-recovery]
+  steps:
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-trigger, status.0.stage: done, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-fragile, status.0.stage: error, status.1.stage: action-required }, count: 1 } }
+    - expect:
+        db:
+          collection: log-events
+          match: { type: action-submit, metadata.workflow_type: error-recovery, metadata.action_type: trigger, workflow_ids: test-wf-error-recovery }
+          count: 1
+    - expect: { db: { collection: notifications, match: { type: workflow-error, workflow_ids: test-wf-error-recovery }, count: 1 } }
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect: { state: { path: entity_workflows.0.groups.0.actions.1.message, equals: Errored — needs recovery. } }
+
+    - goto: { pageId: workflows/error-recovery-fragile-error, urlQuery: { action_id: test-fragile } }
+    - expect: { url: { contains: error-recovery-fragile-error } }
+    - expect: { visible: button_resolve_error }
+    - click: button_resolve_error
+    - expect: { db: { collection: actions, match: { _id: test-fragile, status.0.stage: in-review, status.1.stage: error, status.0.created.user.id: test-admin }, count: 1 } }
+    - goto: { pageId: workflows/error-recovery-fragile-review, urlQuery: { action_id: test-fragile } }
+    - expect: { url: { contains: error-recovery-fragile-review } }
+    - click: button_approve
+    - expect: { db: { collection: actions, match: { _id: test-fragile, status.0.stage: done, status.1.stage: in-review }, count: 1 } }
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect: { state: { path: entity_workflows.0.groups.0.actions.1.message, equals: Recovered and complete. } }
