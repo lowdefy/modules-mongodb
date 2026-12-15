@@ -1,0 +1,63 @@
+# The cascade-keyed workflow: submitting the driver form runs its submit pre-hook, whose
+# returned actions block, error and activate three siblings and upsert-spawn a keyed action
+# named by the form's spawn_key.
+- name: one driver submit blocks, errors and activates siblings and spawns a keyed action
+  description: >-
+    The admin fills the spawn key on the driver's edit page and submits. The driver is done,
+    gets-blocked is blocked, gets-errored is in error, gets-activated is action-required, and a
+    keyed-spawn action with the key is born action-required. The thing page shows each message.
+  pageId: workflows/cascade-keyed-driver-edit
+  urlQuery: { action_id: test-driver }
+  data: cascade-keyed
+  user: admin
+  timeout: 15000
+  tags: [workflows, cascade-keyed]
+  steps:
+    - expect: { db: { collection: actions, match: { type: keyed-spawn }, count: 0 } }
+    - fill: { blockId: form.spawn_key, value: widget-1 }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-driver, status.0.stage: done, status.0.created.user.id: test-admin }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-gets-blocked, status.0.stage: blocked, status.1.stage: action-required }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-gets-errored, status.0.stage: error, status.1.stage: action-required }, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-gets-activated, status.0.stage: action-required, status.1.stage: blocked }, count: 1 } }
+    - expect:
+        db:
+          collection: actions
+          match: { workflow_id: test-wf-cascade-keyed, type: keyed-spawn, key: widget-1, status.0.stage: action-required, created.user.id: test-admin }
+          count: 1
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - groups:
+                  - actions:
+                      - { _id: test-driver }
+                      - { _id: test-gets-blocked, message: Blocked by the cascade. }
+                      - { _id: test-gets-errored, message: Errored by the cascade. }
+                      - { _id: test-gets-activated, message: Activated by the cascade. }
+                      - { type: keyed-spawn, message: Spawned and action-required. }
+
+- name: a cascade onto a blocked sibling does nothing, and a same-key resubmit spawns no second action
+  description: >-
+    gets-blocked starts blocked, the stage the cascade moves it to. Submitting the driver
+    succeeds and leaves gets-blocked as it was, and spawns one keyed action. Submitting again
+    with the same key, which the done driver allows, still leaves one action with that key.
+  data: cascade-keyed-blocked
+  user: admin
+  timeout: 15000
+  tags: [workflows, cascade-keyed]
+  steps:
+    - call:
+        endpoint: workflows/cascade-keyed-submit
+        payload: { action_id: test-driver, signal: submit, current_key: null, form: { spawn_key: shared-key } }
+    - expect: { status: 200 }
+    - expect: { db: { collection: actions, match: { _id: test-gets-blocked, status.0.stage: blocked, status.1: { $exists: false } }, count: 1 } }
+    - expect: { db: { collection: actions, match: { type: keyed-spawn, key: shared-key }, count: 1 } }
+    - call:
+        endpoint: workflows/cascade-keyed-submit
+        payload: { action_id: test-driver, signal: submit, current_key: null, form: { spawn_key: shared-key } }
+    - expect: { status: 200 }
+    - expect: { db: { collection: actions, match: { _id: test-driver, status.0.stage: done, status.1.stage: done }, count: 1 } }
+    - expect: { db: { collection: actions, match: { type: keyed-spawn }, count: 1 } }
