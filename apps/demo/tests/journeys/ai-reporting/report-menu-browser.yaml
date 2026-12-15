@@ -1,0 +1,38 @@
+# Which items the report page's ⋯ menu offers, run locally with `lowdefy test --thorough`: the
+# items of a DropdownMenu are drawn only when it opens, which a headless run can't show.
+# Items a caller can't use are absent, not disabled. There is no Open item: this menu only
+# opens on the page Open would go to.
+# Not ported: that the trigger's icon is the bundled "More" glyph, an icon name a journey
+# can't read.
+- name: the owner holding the share role sees every item they may use
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-private }
+  data: ai-reporting-reports
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Quarterly revenue } }
+    - click: report_menu_trigger
+    - expect: { visible: { blockId: report_menu, control: rename } }
+    # The report is private, so Publish shows and Unpublish doesn't.
+    - expect: { visible: { blockId: report_menu, control: publish } }
+    - expect: { hidden: { blockId: report_menu, control: unpublish } }
+    - expect: { visible: { blockId: report_menu, control: duplicate } }
+    - expect: { visible: { blockId: report_menu, control: delete } }
+
+# Unpublish is gated on the share role, not on ownership (a role holder may retract someone
+# else's report), so a reader without it sees Duplicate alone.
+- name: a reader without the share role sees Duplicate alone
+  pageId: ai-reporting/report
+  urlQuery: { report_id: test-report-shared }
+  data: ai-reporting-reports
+  user: reader
+  tags: [ai-reporting]
+  steps:
+    - expect: { text: { blockId: report_title, contains: Published revenue } }
+    - click: report_menu_trigger
+    - expect: { visible: { blockId: report_menu, control: duplicate } }
+    - expect: { hidden: { blockId: report_menu, control: rename } }
+    - expect: { hidden: { blockId: report_menu, control: delete } }
+    - expect: { hidden: { blockId: report_menu, control: unpublish } }
+    - expect: { hidden: { blockId: report_menu, control: publish } }
