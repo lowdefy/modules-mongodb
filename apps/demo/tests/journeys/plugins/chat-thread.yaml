@@ -1,0 +1,20 @@
+# Runs in a browser: the ChatThread block draws its messages itself, and a headless run has no
+# text model for it.
+#
+# The demo thread on user-components-demo holds both sides of a conversation: the reporter's own
+# messages and the team's reply, an image attachment, a file chip with a link and one with none.
+# Grouping and day pills are unit-tested in plugins/modules-mongodb-plugins/src/blocks/ChatThread/
+# decorateMessages.test.js.
+- name: the chat thread shows both sides of the conversation and its attachments
+  pageId: user-components-demo
+  data: base
+  user: member
+  tags: [plugins]
+  steps:
+    - expect: { text: { blockId: demo_chat_thread, contains: The export button on the reports page does nothing. } }
+    - expect: { text: { blockId: demo_chat_thread, contains: Ada Lovelace } }
+    - expect: { text: { blockId: demo_chat_thread, contains: Grace Hopper } }
+    - expect: { text: { blockId: demo_chat_thread, contains: "Thanks. Could you send the file you were exporting?" } }
+    - expect: { text: { blockId: demo_chat_thread, contains: quarterly-report.pdf } }
+    - expect: { text: { blockId: demo_chat_thread, contains: removed-file.pdf } }
+    - expect: { text: { blockId: demo_chat_thread, contains: https://example.com/help/export } }
