@@ -1,0 +1,59 @@
+# Pelican's answer to service-report, as the AxiosHttp request returns it ({ status, data }), with
+# top users on: two apps in Pelican's shape (modules/service-dashboard/api/parts/shape-report.yaml).
+#   Orders  two incidents (30 min down, 45 min degraded), four pages, and three top users:
+#           test-top-1 and test-top-2 are in the service-dashboard data set, test-top-gone is not.
+#   Help    stale: its last daily update was 20 Nov 2026.
+# A stub is literal and a journey can't set the clock, so no app lists a day: a fixed day would fall
+# in the period a journey asks for only until the clock moves past it. The shaping of days is
+# covered by modules/service-dashboard/api/service-report.test.js, which fixes the clock.
+status: 200
+data:
+  apps:
+    - id: app-orders
+      name: Orders
+      url: https://orders.example.test
+      target: 99.5
+      since: null
+      as_of: '2026-11-30'
+      stale: false
+      totals:
+        availability: 0.99931
+        windows: { up: 8622, degraded: 9, down: 6, no_data: 3 }
+        requests: { total: 391200, server_errors: 520, error_rate: 0.00133, p95_weighted_ms: 1420 }
+        incidents: 2
+        active_users: 214
+        page_loads: 51800
+      days: []
+      incidents:
+        - { day: '2026-11-19', start: '2026-11-19T12:10:00.000Z', end: '2026-11-19T12:55:00.000Z', kind: degraded, seen: Response time over 8 s (p95 11.2 s) }
+        - { day: '2026-11-27', start: '2026-11-27T07:35:00.000Z', end: '2026-11-27T08:05:00.000Z', kind: down, seen: 6 health checks failed; 41% of requests failed }
+      pages:
+        - { page_id: contacts/all, loads: 21904, user_days: 1880 }
+        - { page_id: contacts/view, loads: 18232, user_days: 1760 }
+        - { page_id: companies/all, loads: 6410, user_days: 910 }
+        - { page_id: old-page, loads: 12, user_days: 3 }
+      tickets: { opened: 40, resolved: 42, open_at_end: 12, median_first_reply_ms: 1320000, median_resolve_ms: 138240000 }
+      top_users:
+        - { user_id: test-top-1, active_days: 19, page_loads: 2412, last_seen: '2026-11-30T15:00:00.000Z' }
+        - { user_id: test-top-2, active_days: 18, page_loads: 1980, last_seen: '2026-11-30T09:00:00.000Z' }
+        - { user_id: test-top-gone, active_days: 4, page_loads: 120, last_seen: '2026-11-04T09:00:00.000Z' }
+    - id: app-help
+      name: Help
+      url: https://help.example.test
+      target: 99.5
+      since: '2026-11-10'
+      as_of: '2026-11-20'
+      stale: true
+      totals:
+        availability: 1
+        windows: { up: 3168, degraded: 0, down: 0, no_data: 0 }
+        requests: { total: 34100, server_errors: 11, error_rate: 0.00032, p95_weighted_ms: 880 }
+        incidents: 0
+        active_users: 63
+        page_loads: 11000
+      days: []
+      incidents: []
+      pages:
+        - { page_id: support/support, loads: 980, user_days: 410 }
+      tickets: { opened: 9, resolved: 8, open_at_end: 2, median_first_reply_ms: 2100000, median_resolve_ms: 77760000 }
+      top_users: []
