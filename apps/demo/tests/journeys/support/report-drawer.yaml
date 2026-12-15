@@ -1,0 +1,105 @@
+# The report drawer and its open-report action: a person reports a problem from a page with no
+# help panel open and no model call, with a draft filled in and the app's own link beside Send.
+# Also the count of tickets waiting for a reply, and the support-reply notification a reply marks
+# read. Pelican is sunk; each journey's stubs answer it.
+#
+# Sending and the refused draft run in the browser: the message box is a MessageComposer, a plugin
+# block whose Send button a headless run can't press.
+- name: the home page counts the tickets waiting for the person's reply in their organisation
+  data: support
+  user: waiting
+  pageId: home
+  tags: [support]
+  steps:
+    # ENC-71 waits in demo; ENC-72 waits in another organisation and ENC-73 is only received.
+    - expect: { text: { blockId: awaiting_reply, contains: 'Tickets waiting for your reply: 1' } }
+
+- name: open-report opens the drawer with the draft filled in, and Send files the ticket with no model call
+  data: support
+  user: reporter
+  pageId: home
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer:
+        status: 200
+        data: { id: t-drawer, key: ENC-61, title: Something is wrong on the home page, type: bug, version: 1, stage: received, created: '2026-10-08T09:00:00.000Z', updated: '2026-10-08T09:00:00.000Z', messages: [] }
+  steps:
+    - expect: { visible: report_problem }
+    - expect: { hidden: { blockId: support_drawer_drawer, containing: Report a problem } }
+    - click: report_problem
+    - expect: { visible: { blockId: support_drawer_drawer, containing: Report a problem } }
+    - expect: { state: { path: support_drawer.title, equals: Something is wrong on the home page } }
+    - expect: { state: { path: support_drawer.type, equals: bug } }
+    # The app's own link sits beside Send.
+    - expect: { text: { blockId: report_ask_assistant, contains: Ask the assistant instead } }
+    - fill: { blockId: support_drawer.message, value: The cards do not load. }
+    - click: { blockId: support_drawer.message, text: Send report }
+    - expect: { db: { collection: support-tickets, match: { _id: t-drawer }, count: 1 } }
+    - expect: { hidden: { blockId: support_drawer_drawer, containing: Report a problem } }
+    # The one outside request is the ticket: no model is called.
+    - expect: { sunk: { count: 1 } }
+    - expect:
+        sunk:
+          requestId: create_ticket
+          match:
+            data:
+              type: bug
+              title: Something is wrong on the home page
+              message: The cards do not load.
+              context: { page: home, extra: { opened_from: home } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-drawer, user_id: test-reporter }, count: 1 } }
+    # Opened again, the draft is blank except what the action fills in.
+    - click: report_problem
+    - expect: { state: { path: support_drawer.message, equals: null } }
+    - expect: { state: { path: support_drawer.title, equals: Something is wrong on the home page } }
+
+- name: a refused report keeps the draft in the drawer
+  data: support
+  user: reporter
+  pageId: home
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer: { status: 429, data: { error: { code: rate_limited, message: Slow down., retry_after: 30 } } }
+  steps:
+    - click: report_problem
+    - fill: { blockId: support_drawer.message, value: Still broken. }
+    - click: { blockId: support_drawer.message, text: Send report }
+    - expect: { text: { blockId: support_drawer_error, contains: 'Something went wrong, try again in 30 seconds.' } }
+    - expect: { visible: { blockId: support_drawer_drawer, containing: Report a problem } }
+    - expect: { state: { path: support_drawer.message, equals: Still broken. } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 12 } }
+
+- name: replying on a ticket marks its support-reply notification read
+  data: support
+  user: waiting
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: post_message
+      answer:
+        status: 200
+        data:
+          id: t-wait-1
+          key: ENC-71
+          title: Ticket ENC-71
+          type: bug
+          version: 2
+          stage: in_progress
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-07T10:00:00.000Z'
+          messages:
+            - { id: t-wait-1-m1, from: team, author: { name: Ann Team }, at: '2026-10-07T09:00:00.000Z', text: Which file?, files: [], deleted: false }
+            - { id: t-wait-1-m2, from: reporter, author: { name: Wes Waiting }, at: '2026-10-07T10:00:00.000Z', text: This file., files: [], deleted: false }
+  steps:
+    - call: { endpoint: support/post-message, payload: { ticket: ENC-71, message: This file. } }
+    - expect: { calls: { endpoint: support/post-message, count: 1, response: { ok: true } } }
+    - expect: { db: { collection: notifications, match: { _id: n-71, read: true, updated.user.id: test-waiting }, count: 1 } }
+    # Another ticket's notification stays unread.
+    - expect: { db: { collection: notifications, match: { _id: n-72, read: false }, count: 1 } }

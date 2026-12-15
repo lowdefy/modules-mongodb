@@ -11,6 +11,9 @@
 #   behind     Ben Behind, no organisation, whose copy of ENC-11 (t-behind-1) is at version 2
 #              while Pelican holds 3, beside ENC-12 (t-behind-2), current at 1.
 #   keeper     Kay Keeper, whose copy of ENC-21 (t-keeper) is at version 5, "Stored title".
+#   threader   Tia Threader of demo, with ENC-31 (t-replied) at version 3 needing her reply: her
+#              message, a team reply she has not read and a deleted team message; and the
+#              team-logged ENC-32 (t-logged), received, with no messages.
 #   waiting    Wes Waiting of demo, with tickets waiting for their reply: ENC-71 in demo, ENC-72
 #              in another organisation, and ENC-73 received in demo; and an unread support-reply
 #              notification for ENC-71 and for ENC-72.
@@ -124,6 +127,32 @@ fixtures:
       view: { id: t-quiet, key: ENC-73, title: Ticket ENC-73, type: bug, version: 1, stage: received, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z', messages: [] }
       created: *seed_stamp
       updated: *seed_stamp
+    - _id: t-replied
+      user_id: test-threader
+      organization: { id: demo, name: demo }
+      read_at: null
+      view:
+        id: t-replied
+        key: ENC-31
+        title: Ticket ENC-31
+        type: bug
+        version: 3
+        stage: needs_your_reply
+        created: '2026-10-01T08:00:00.000Z'
+        updated: '2026-10-02T10:00:00.000Z'
+        messages:
+          - { id: m1, from: reporter, author: { name: Tia Threader }, at: '2026-10-02T09:00:00.000Z', text: The export fails., files: [], deleted: false }
+          - { id: m2, from: team, author: { name: Ann Team }, at: '2026-10-02T10:00:00.000Z', text: Which file were you exporting?, files: [], deleted: false }
+          - { id: m3, from: team, author: { name: Ann Team }, at: '2026-10-02T10:01:00.000Z', text: null, files: [], deleted: true }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: t-logged
+      user_id: test-threader
+      organization: { id: demo, name: demo }
+      read_at: null
+      view: { id: t-logged, key: ENC-32, title: Ticket ENC-32, type: bug, version: 1, stage: received, created: '2026-10-01T08:00:00.000Z', updated: '2026-10-03T10:00:00.000Z', messages: [] }
+      created: *seed_stamp
+      updated: *seed_stamp
     - _id: t-other
       user_id: test-someone-else
       organization: null
@@ -151,4 +180,5 @@ users:
   synced: { id: test-synced, name: Sue Synced, email: sue.synced@example.test, roles: [admin], profile: { name: Sue Synced, profile_created: true } }
   behind: { id: test-behind, name: Ben Behind, email: ben.behind@example.test, roles: [admin], profile: { name: Ben Behind, profile_created: true } }
   keeper: { id: test-keeper, name: Kay Keeper, email: kay.keeper@example.test, roles: [admin], profile: { name: Kay Keeper, profile_created: true } }
+  threader: { id: test-threader, name: Tia Threader, email: tia.threader@example.test, organization_id: demo, roles: [admin], profile: { name: Tia Threader, profile_created: true } }
   waiting: { id: test-waiting, name: Wes Waiting, email: wes.waiting@example.test, organization_id: demo, roles: [admin], profile: { name: Wes Waiting, profile_created: true } }

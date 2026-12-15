@@ -177,4 +177,4 @@
           endpoint: support/agent-file-ticket
           count: 1
           response: { ok: false, error: { kind: retry, status: 429, code: rate_limited, message: Too many tickets., retry_after: 900 } }
-    - expect: { db: { collection: support-tickets, match: {}, count: 10 } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 12 } }

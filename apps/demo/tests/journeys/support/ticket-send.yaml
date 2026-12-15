@@ -209,4 +209,4 @@
         payload: { type: bug, title: The export fails, message: Export shows an error., context: {}, files: [] }
     - expect: { calls: { endpoint: support/create-ticket, count: 1, response: { ok: false, error: { _case: error } } } }
     - expect: { sunk: { requestId: create_ticket, count: 1 } }
-    - expect: { db: { collection: support-tickets, match: {}, count: 10 } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 12 } }
