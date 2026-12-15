@@ -57,9 +57,9 @@
             file: { key: org-b/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }
             fileList: [{ key: org-b/workflows/po/20260701/planted.pdf, name: planted.pdf, type: application/pdf }]
       error: form.po_document
-    # The tenant wall hides the other organization's action, so the workflow engine finds no
-    # action and fails with the generic message. The same submit by the action's own organization
-    # saves (tests/journeys/workflows/submit-form-files.yaml).
+    # The tenant wall hides the other organization's action, so the engine refuses it as not
+    # found, as it would a missing id. The same submit by the action's own organization saves
+    # (tests/journeys/workflows/submit-form-files.yaml).
     - name: workflows submit, org-b submits org-a's action
       user: member-b
       endpoint: workflows/sales-pipeline-submit
@@ -71,7 +71,7 @@
           po_document:
             file: { key: org-b/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }
             fileList: [{ key: org-b/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }]
-      error: Something went wrong.
+      error: Action "act-po-open-a" was not found.
     - name: workflows submit, org-a submits org-b's action
       user: member
       endpoint: workflows/sales-pipeline-submit
@@ -83,6 +83,6 @@
           po_document:
             file: { key: org-a/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }
             fileList: [{ key: org-a/workflows/po/20260701/own.pdf, name: own.pdf, type: application/pdf }]
-      error: Something went wrong.
+      error: Action "act-po-open" was not found.
   steps:
     _ref: tests/shared/org-scope/refused-call.yaml
