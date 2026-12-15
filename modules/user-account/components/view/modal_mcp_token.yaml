@@ -37,7 +37,6 @@ blocks:
         _state: mcptoken.token
     layout:
       span: 24
-      gap: 16
     blocks:
       - id: mcptoken.name
         type: TextInput

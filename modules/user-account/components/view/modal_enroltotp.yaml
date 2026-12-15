@@ -195,6 +195,10 @@ blocks:
     required: true
     layout:
       span: 24
+    # The modal spaces its blocks 16px apart, and the field's own gap already
+    # spaces the button below it, so the field takes the modal's gap back.
+    style:
+      marginBottom: -16
     properties:
       label:
         title: Account password
@@ -481,6 +485,10 @@ blocks:
       _eq:
         - _state: enroltotp.phase
         - scan
+    # Ends on the code field, whose own gap spaces the Confirm button: takes
+    # the modal's gap back, as the password field does.
+    style:
+      marginBottom: -16
     layout:
       direction: row
       gap: 16
@@ -498,13 +506,14 @@ blocks:
             _state: enroltotp.uri
           size: 132
           errorLevel: M
+      # The key's label and the code field each carry the field gap, so the
+      # column sets none.
       - id: enroltotp_scancol
         type: Box
         layout:
           span: 16
           sm:
             span: 24
-          gap: 16
         blocks:
           - id: enroltotp_manual_key_label
             type: Label

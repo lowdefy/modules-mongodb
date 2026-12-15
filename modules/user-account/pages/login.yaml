@@ -288,6 +288,9 @@ _ref:
                     - _state: login_view
                     - signin
                 required: true
+                # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+                style:
+                  marginBottom: -16
                 properties:
                   type: email
                   size: large
@@ -402,6 +405,16 @@ _ref:
                             colon: false
                             span: 24
                         style:
+                          # Takes back the auth card's gap while its label shows
+                          # (see shared/layout/auth-page.yaml).
+                          marginBottom:
+                            _if:
+                              test:
+                                _eq:
+                                  - _state: login_view
+                                  - link-sent
+                              then: 0
+                              else: -16
                           .element:
                             textAlign: center
                             letterSpacing: 8

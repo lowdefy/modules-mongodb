@@ -62,15 +62,25 @@ _ref:
               fontSize: 13
               color: "var(--ant-color-text-secondary)"
           - _ref: ../shared/profile/avatar-picker.yaml
-        # ---- Core profile fields (shared form_core, same capture as the
-        # profile edit modal): honorific + first + last inline on one row. ----
-        - _ref:
-            path: ../shared/profile/form_core.yaml
-            vars:
-              show_honorific:
-                _module.var: fields.show_honorific
-        # ---- Deployment-configured profile field blocks ----
-        - _module.var: fields.profile
+        # ---- Profile fields: the shared form_core row (honorific + first +
+        # last, same capture as the profile edit modal), then the
+        # deployment-configured profile field blocks. The fields' own gap
+        # spaces them, so the box sets none and takes back the auth card's gap
+        # after the last field (see shared/layout/auth-page.yaml). ----
+        - - id: onboarding_fields
+            type: Box
+            layout:
+              span: 24
+            style:
+              marginBottom: -16
+            blocks:
+              _build.array.concat:
+                - _ref:
+                    path: ../shared/profile/form_core.yaml
+                    vars:
+                      show_honorific:
+                        _module.var: fields.show_honorific
+                - _module.var: fields.profile
         # ---- Optional passkey (deployment-gated on auth.passkey.enabled) ----
         # Offered, never required: a first-login nudge to register a passkey
         # while the user is already setting things up. Same PasskeyRegister

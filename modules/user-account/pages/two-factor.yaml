@@ -177,6 +177,8 @@ _ref:
             colon: false
             span: 24
         style:
+          # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+          marginBottom: -16
           .element:
             fontFamily: var(--mono)
         events:

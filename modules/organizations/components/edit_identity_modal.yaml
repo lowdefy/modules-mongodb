@@ -61,11 +61,12 @@ events:
         content: Saved.
         status: success
 blocks:
+  # The name field's own gap spaces it; the logo row carries the same gap so
+  # the slug sits as far below it.
   - id: edit_identity_fields
     type: Box
     layout:
       direction: column
-      gap: 16
     blocks:
       - id: organization.name
         type: TextInput
@@ -82,6 +83,8 @@ blocks:
             _ref: components/organization_name_max_length.yaml
       - id: logo_field
         type: Box
+        style:
+          marginBottom: var(--lf-field-gap, 16px)
         layout:
           direction: column
           gap: 8

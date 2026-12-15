@@ -81,6 +81,9 @@ _ref:
                     - _state: signup_view
                     - form
                 required: true
+                # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+                style:
+                  marginBottom: -16
                 properties:
                   type: email
                   size: large
@@ -173,6 +176,9 @@ _ref:
                         - form
                     - _state: signup_show_password
                 required: true
+                # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+                style:
+                  marginBottom: -16
                 properties:
                   size: large
                   label:

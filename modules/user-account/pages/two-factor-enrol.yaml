@@ -104,6 +104,9 @@ _ref:
             - _request: get_accounts.0.has_credential
         layout:
           span: 24
+        # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+        style:
+          marginBottom: -16
         properties:
           label:
             title: Account password
@@ -258,6 +261,9 @@ _ref:
                 - scan
         layout:
           span: 24
+        # Takes back the auth card's gap (see shared/layout/auth-page.yaml).
+        style:
+          marginBottom: -16
         properties:
           placeholder: 6-digit code
           label:

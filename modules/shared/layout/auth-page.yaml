@@ -73,6 +73,12 @@ blocks:
                 else: []
             - - id: auth-card
                 type: Card
+                # Spaces the card's blocks 16px apart. A labelled field already
+                # carries Lowdefy's field gap below it, so each labelled field in
+                # an auth page (or a box of them) sets `marginBottom: -16` to take
+                # this gap back: the field gap alone then spaces it from the next
+                # field, button or link, and follows an app that changes
+                # `--lf-field-gap`.
                 layout:
                   gap: 16
                 style:
