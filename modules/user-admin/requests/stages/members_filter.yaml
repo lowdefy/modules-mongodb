@@ -4,7 +4,7 @@
 #            shared regex_clause.yaml, which owns escaping the term (an
 #            unescaped `(` makes MongoDB reject the regex, and a raw `.*` would
 #            match every member)
-#   status : the derived Active / Suspended value
+#   status : the derived Active / Suspended / Banned value
 #
 # The roles clause is deliberately NOT here. `app_roles` is on the member root, so
 # it filters ahead of the joins through members_base's `pre_join_stages` slot,
@@ -44,4 +44,12 @@ $match:
               - suspended
           then:
             - status: Suspended
+          else: []
+      - _if:
+          test:
+            _eq:
+              - _payload: filter.status
+              - banned
+          then:
+            - status: Banned
           else: []

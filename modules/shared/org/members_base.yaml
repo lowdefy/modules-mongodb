@@ -22,8 +22,12 @@
 # contacts carry no organization_id. Flattens the display shape:
 #   name / picture : from the contact profile (fallback to the user display name)
 #   email          : from the auth user row
-#   status         : Active unless user.banned === true → Suspended (Decision 2;
-#                    permanent bans only, so ban_expires is never consulted)
+#   status         : Banned when user.banned === true (the login, so every
+#                    organization; bans are permanent, so ban_expires is never
+#                    consulted), else Suspended when the member row's own
+#                    `suspended` is true (this organization only), else Active.
+#                    Banned wins when both hold, because lifting the suspension
+#                    alone would not let the person sign in.
 #   created/updated: the contact change-stamp timestamps
 #   signed_up      : member.created_at (when the person accepted into this app)
 #
@@ -108,12 +112,19 @@ _build.array.concat:
             - null
         email: "$user.email"
         status:
-          $cond:
-            - $eq:
-                - "$user.banned"
-                - true
-            - Suspended
-            - Active
+          $switch:
+            branches:
+              - case:
+                  $eq:
+                    - "$user.banned"
+                    - true
+                then: Banned
+              - case:
+                  $eq:
+                    - "$suspended"
+                    - true
+                then: Suspended
+            default: Active
         created:
           $ifNull:
             - "$contact.created.timestamp"

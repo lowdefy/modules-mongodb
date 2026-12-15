@@ -1,0 +1,48 @@
+# Lift ban confirm modal. UnbanUser, the counterpart to modal_ban. The ban is on
+# the login, so lifting it restores sign-in to every app the person belongs to.
+id: modal_unban
+type: Modal
+properties:
+  title:
+    _nunjucks:
+      template: "Lift the ban on {{ name }}'s login?"
+      on:
+        name:
+          _request: get_user_detail.0.name
+  width: 480
+  okText: Lift ban
+  cancelText: Cancel
+events:
+  onOk:
+    _build.array.concat:
+      - - id: unban_user
+          type: CallAPI
+          messages:
+            loading: Lifting ban…
+            success: Ban lifted.
+          params:
+            endpointId:
+              _module.endpointId: unban
+            payload:
+              user_id:
+                _request: get_user_detail.0.user_id
+              target_name:
+                _request: get_user_detail.0.name
+              target_email:
+                _request: get_user_detail.0.email
+      - _ref: actions/detail_refetch.yaml
+blocks:
+  - id: unban_message
+    type: Html
+    properties:
+      html:
+        _nunjucks:
+          template: |
+            <div style="font-size:13.5px; color:var(--ant-color-text-secondary);">
+              Lifting the ban lets <b>{{ name }}</b> sign in again. The ban was on their login, so this restores sign-in to <b>every app they belong to</b>. Their roles were kept while they were banned. They need to sign in again.{% if suspended %} They stay suspended in this app until they are reinstated.{% endif %}
+            </div>
+          on:
+            name:
+              _request: get_user_detail.0.name
+            suspended:
+              _request: get_user_detail.0.suspended

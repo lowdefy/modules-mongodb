@@ -1,5 +1,5 @@
 # Members table. Columns: Name (avatar) · Email · Roles (tags; orphaned roles
-# flagged) · Status (Active/Suspended tag) · [consumer table_columns slot] ·
+# flagged) · Status (Active/Suspended/Banned tag) · [consumer table_columns slot] ·
 # Created · Updated · Signed up. Row click → user detail (view).
 # Sort and pagination are server-side (get_all_members), so header sorting is
 # off. Each row carries total_results for the Pagination block.
@@ -63,6 +63,8 @@ properties:
               color: green
             Suspended:
               color: red
+            Banned:
+              color: volcano
       # Consumer columns inject between content and audit-date columns.
       - _module.var: components.table_columns
       - - key: created

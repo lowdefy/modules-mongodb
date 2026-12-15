@@ -7,6 +7,8 @@ org-role-updated: "{{ user.profile.name }} changed {{ target.name }}'s organisat
 user-attributes-updated: "{{ user.profile.name }} updated {{ target.name }}'s global attributes"
 user-suspended: "{{ user.profile.name }} suspended {{ target.name }}"
 user-reinstated: "{{ user.profile.name }} reinstated {{ target.name }}"
+user-banned: "{{ user.profile.name }} banned {{ target.name }}'s login"
+user-unbanned: "{{ user.profile.name }} lifted the ban on {{ target.name }}'s login"
 sessions-revoked: "{{ user.profile.name }} signed {{ target.name }} out everywhere"
 member-removed: "{{ user.profile.name }} removed {{ target.name }} from this app"
 user-deleted: "{{ user.profile.name }} deleted {{ target.name }}'s login identity"

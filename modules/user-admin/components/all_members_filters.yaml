@@ -1,6 +1,6 @@
 # Members filter row (design Decision 2/8).
 # search (name/email) · Role multi-select (options from the auth.roles catalog,
-# design Decision 8) · Status segmented (All/Active/Suspended) · Clear.
+# design Decision 8) · Status segmented (All/Active/Suspended/Banned) · Clear.
 # Consumer `components.filters` blocks append after the built-ins.
 # Every filter change refetches get_all_members via actions/members_refetch.yaml
 # (resets to page 1). The role filter matches EXACT elements of the member's
@@ -111,6 +111,8 @@ blocks:
           value: active
         - label: Suspended
           value: suspended
+        - label: Banned
+          value: banned
     events:
       onChange:
         _ref: actions/members_refetch.yaml

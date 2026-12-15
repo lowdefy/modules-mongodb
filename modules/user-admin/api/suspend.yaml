@@ -1,20 +1,24 @@
-# suspend: BanUser, PERMANENT (design Decision 4). No ban duration is passed, so
-# `ban_expires` is never set (timed bans are out of scope). Ban is user-level, so
-# it blocks sign-in across EVERY app in the suite and revokes sessions.
+# suspend: SuspendMember on the member row in the organization this instance
+# administers. The row keeps its roles, org tier and attributes but admits
+# nobody, so the person loses this organization only and keeps every other app
+# that shares the auth database.
 #
 # Behind the `suspension` var (default true): when false, the routine is a bare
-# reject. Role-gated app-side via the app's own `auth.api.roles`; BanUser
-# additionally declares the permission
-# it needs and the engine floors it against the caller's member row in the
-# organization the step names before it runs.
+# reject. Role-gated app-side via the app's own `auth.api.roles`; SuspendMember
+# additionally declares the permission it needs and the engine floors it against
+# the caller's member row in the organization the step names before it runs.
 #
-# `organizationId` names the organization the floor authorizes in. The ban reaches
-# a deployment-wide `user` row, so the floor asks whether the caller administers
-# THAT organization and whether the target holds a member row in it; an absent one
-# falls back to the APP's pinned organization, which refuses an administrator of
-# any other.
+# `organizationId` is named explicitly: an absent one falls back to the APP's
+# pinned organization, so an instance administering another organization would
+# be authorized against, and look for the member row in, the wrong one.
 #
-# Payload: { user_id, target_name?, target_email? }
+# The engine refuses an `owner` (their organization tier is changed first) and
+# the caller's own membership. Either refusal throws, so no audit event is
+# written.
+#
+# Payload: { member_id, target_name?, target_email? }
+# The event names the user read from the member row the step acted on, not a
+# user id from the payload, so it cannot be logged against another person.
 # The audit event is the FINAL step, so it fires only on full success.
 id: suspend
 type: Api
@@ -27,11 +31,24 @@ routine:
         then:
           - - :reject: Suspension is disabled for this deployment (the "suspension" var is false).
         else: []
-    - - id: ban
-        type: BanUser
+    - - id: read_member
+        type: MongoDBFindOne
+        connectionId:
+          _module.connectionId: user-members
         properties:
-          userId:
-            _payload: user_id
+          query:
+            _id:
+              _payload: member_id
+            organization_id:
+              _module.var: org_slug
+          options:
+            projection:
+              user_id: 1
+      - id: suspend_member
+        type: SuspendMember
+        properties:
+          memberId:
+            _payload: member_id
           organizationId:
             _module.var: org_slug
       - id: audit
@@ -65,6 +82,6 @@ routine:
                     description: null
             references:
               user_ids:
-                - _payload: user_id
+                - _step: read_member.user_id
       - :return:
           success: true

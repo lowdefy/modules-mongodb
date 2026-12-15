@@ -1,11 +1,11 @@
 # Security tile (design Decision 5). "Access & sign-in". Suspend/reinstate
-# (behind the suspension var, Decision 4), Remove from app (behind
-# remove_member), Sign out everywhere, and Delete identity (behind delete_user).
+# (behind the suspension var), Ban login (behind suspension and ban), Lift ban
+# (behind suspension), Remove from app (behind remove_member), Sign out
+# everywhere, and Delete identity (behind delete_user).
 # Active sessions (token projected out) and read-only auth methods.
 #
-# Multi-app vs single-app degradation (Decision 6: blast-radius copy, Delete
-# enablement, "suite"/"every app" phrasing) keys off the person's other-
-# membership count and is WIRED in task 13. This renders the multi-app variant.
+# The Ban, Remove and Delete copy and Delete's enablement key off the person's
+# other-membership count.
 _ref:
   module: layout
   component: card
@@ -23,7 +23,7 @@ _ref:
               html: '<div style="text-transform:uppercase; letter-spacing:0.08em; font-size:11px; color:var(--ant-color-text-tertiary);">Access &amp; sign-in</div>'
           # Each action carries its own explanation in a Tooltip on the button,
           # so the blast-radius copy sits with the control it describes. The
-          # Suspend/Remove/Delete copy collapses to this-app framing at other-
+          # Ban/Remove/Delete copy collapses to this-app framing at other-
           # membership count 0 (Decision 6). The Lowdefy Tooltip wraps its child
           # in a span, so the hover still fires over the disabled Delete button.
           - id: security_actions
@@ -33,10 +33,9 @@ _ref:
               gap: 8
             blocks:
               _build.array.concat:
-                # Suspend, or Reinstate once the user is banned. Behind the
-                # suspension var (Decision 4). Suspend is a permanent, suite-wide
-                # ban that opens the blast-radius confirm (modal_suspend);
-                # Reinstate lifts it (modal_reinstate).
+                # Suspend, or Reinstate once the membership is suspended. Behind
+                # the suspension var. Both act on this organization's member row
+                # only.
                 - _build.if:
                     test:
                       _module.var: suspension
@@ -46,24 +45,14 @@ _ref:
                         layout:
                           flex: 0 0 auto
                         # `_eq false`, not `_ne true`: neither button shows
-                        # until the detail read lands, so a banned user's page
-                        # never offers Suspend while loading.
+                        # until the detail read lands, so a suspended member's
+                        # page never offers Suspend while loading.
                         visible:
                           _eq:
-                            - _request: get_user_detail.0.banned
+                            - _request: get_user_detail.0.suspended
                             - false
                         properties:
-                          title:
-                            _if:
-                              test:
-                                _gt:
-                                  - _array.length:
-                                      _if_none:
-                                        - _request: get_user_memberships
-                                        - []
-                                  - 0
-                              then: Blocks this user from every app and signs them out.
-                              else: Blocks this user from signing in and signs them out.
+                          title: Blocks this user from this app only. They keep their roles.
                         blocks:
                           - id: suspend_btn
                             type: Button
@@ -86,6 +75,83 @@ _ref:
                           flex: 0 0 auto
                         visible:
                           _eq:
+                            - _request: get_user_detail.0.suspended
+                            - true
+                        properties:
+                          title: Lets this user into this app again.
+                        blocks:
+                          - id: reinstate_btn
+                            type: Button
+                            layout:
+                              flex: 0 0 auto
+                            properties:
+                              title: Reinstate access
+                              variant: outlined
+                            events:
+                              onClick:
+                                - id: open_reinstate_modal
+                                  type: CallMethod
+                                  params:
+                                    blockId: modal_reinstate
+                                    method: toggleOpen
+                    else: []
+                # Ban login, behind the suspension and ban vars: a permanent ban
+                # on the login, which reaches every app.
+                - _build.if:
+                    test:
+                      _build.and:
+                        - _module.var: suspension
+                        - _module.var: ban
+                    then:
+                      - id: ban_tooltip
+                        type: Tooltip
+                        layout:
+                          flex: 0 0 auto
+                        visible:
+                          _eq:
+                            - _request: get_user_detail.0.banned
+                            - false
+                        properties:
+                          title:
+                            _if:
+                              test:
+                                _gt:
+                                  - _array.length:
+                                      _if_none:
+                                        - _request: get_user_memberships
+                                        - []
+                                  - 0
+                              then: Blocks this user from every app and signs them out.
+                              else: Blocks this user from signing in and signs them out.
+                        blocks:
+                          - id: ban_btn
+                            type: Button
+                            layout:
+                              flex: 0 0 auto
+                            properties:
+                              title: Ban login
+                              danger: true
+                              variant: outlined
+                            events:
+                              onClick:
+                                - id: open_ban_modal
+                                  type: CallMethod
+                                  params:
+                                    blockId: modal_ban
+                                    method: toggleOpen
+                    else: []
+                # Lift ban, behind the suspension var only: it shows for any
+                # banned login, so a ban can be lifted where `ban` is off.
+                - _build.if:
+                    test:
+                      _module.var: suspension
+                    then:
+                      - id: unban_tooltip
+                        type: Tooltip
+                        layout:
+                          flex: 0 0 auto
+                        visible:
+                          _eq:
                             - _request: get_user_detail.0.banned
                             - true
                         properties:
@@ -101,19 +167,19 @@ _ref:
                               then: Lets this user sign in to every app they belong to again.
                               else: Lets this user sign in again.
                         blocks:
-                          - id: reinstate_btn
+                          - id: unban_btn
                             type: Button
                             layout:
                               flex: 0 0 auto
                             properties:
-                              title: Reinstate access
+                              title: Lift ban
                               variant: outlined
                             events:
                               onClick:
-                                - id: open_reinstate_modal
+                                - id: open_unban_modal
                                   type: CallMethod
                                   params:
-                                    blockId: modal_reinstate
+                                    blockId: modal_unban
                                     method: toggleOpen
                     else: []
                 # Remove from app. Behind the remove_member var.
