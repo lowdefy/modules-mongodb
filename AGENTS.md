@@ -213,6 +213,15 @@ Rules:
 - Use made-up data: `test-` ids, `example.test` addresses and fixed dates. Act as a base user by name (demo: `admin`, `member`, `user-admin`; tenant-demo: `admin`, `member`, `member-b`). Signed out is `user: none` on a journey with no data set. With a data set it is `user: { id: null, roles: [] }`.
 - Port a Playwright spec case by case. Each `test()` becomes a journey, a loop over inputs becomes `cases` rows, and a role-gating check becomes an access-table row. A case that can't be expressed is dropped, with the reason in the pull request. Delete the spec in the commit that ports it.
 
+What Lowdefy 8.1.1's journey runner can't do yet:
+
+- `expect: error` can't match an error a routine throws: the caller sees only "Something went wrong.". Make a module refuse with a Lowdefy user error, which carries its message.
+- `expect: calls` reads only the current user's calls, so act as each user in a separate `as:` step.
+- A journey can't assert that a key is absent from a response or state. A `db` match with `$exists: false` can show a key is absent from a stored document.
+- YAML merge keys (`<<: *anchor`) are ignored in journeys and data sets. Plain anchors and aliases work.
+- A routine with an auth step (InviteMember, DeleteUser) can't run under a data set, and `stubs` can't answer or fail an auth step. Drop such cases, with the reason in the pull request.
+- Link endpoints (`link: true`) can't be called from a journey.
+
 ## Secrets
 
 Run any command that needs secrets as `infisical run -- <command>`, which passes them into that command's environment without showing them to you. When a task needs an actual value, ask the person for it.
