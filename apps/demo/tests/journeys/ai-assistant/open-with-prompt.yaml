@@ -1,0 +1,90 @@
+# Runs in a browser: the "Ask the assistant for a tour" button opens the docked FloatingPanel and
+# sends its prompt through the AgentChat block, and a headless run drives neither.
+#
+# A data set can't run the agent, so the send ends in the refusal the first step after the click
+# claims. The send saves the thread before it calls the agent, so the database shows which thread
+# the prompt went to. The agent call itself (its conversationId and body) can't be read: journeys
+# have no network interception.
+#
+# member already has a stored thread, test-thread-stored ("A stored answer"), which the panel
+# resumes when its launcher opens it. Each journey checks the prompt went to a new thread and the
+# stored one kept its two messages.
+- name: on a fresh page load the tour button opens the panel on a new thread with the prompt
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: ask_assistant_tour
+    - expect: { error: cannot run under data set }
+    - expect: { visible: { blockId: ai_panel, containing: Give me a short tour of the modules in this demo app } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            user_id: test-member
+            scope: demo
+            conversationId: { $ne: test-thread-stored }
+            messages.parts.text: "Give me a short tour of the modules in this demo app, and say which one to open first."
+          count: 1
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-stored }
+          equals: [{ messages: [{ id: stored-q1 }, { id: stored-a1 }] }]
+
+- name: with the panel open on another thread the tour button starts a new thread for the prompt
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: A stored answer } }
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-stored } }
+    - click: ask_assistant_tour
+    - expect: { error: cannot run under data set }
+    - expect: { visible: { blockId: ai_panel, containing: Give me a short tour of the modules in this demo app } }
+    - expect: { hidden: { blockId: ai_panel, containing: A stored answer } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            user_id: test-member
+            conversationId: { $ne: test-thread-stored }
+            messages.parts.text: "Give me a short tour of the modules in this demo app, and say which one to open first."
+          count: 1
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-stored }
+          equals: [{ messages: [{ id: stored-q1 }, { id: stored-a1 }] }]
+
+# Closing hides the panel and keeps the chat mounted on the stored thread.
+- name: with the panel closed on another thread the tour button starts a new thread for the prompt
+  data: ai-assistant
+  user: member
+  pageId: home
+  tags: [ai-assistant]
+  steps:
+    - click: { blockId: ai_panel, containing: Open assistant }
+    - expect: { visible: { blockId: ai_panel, containing: A stored answer } }
+    - click: { blockId: ai_panel, containing: Close panel }
+    - expect: { hidden: { blockId: ai_panel, containing: A stored answer } }
+    - click: ask_assistant_tour
+    - expect: { error: cannot run under data set }
+    - expect: { visible: { blockId: ai_panel, containing: Give me a short tour of the modules in this demo app } }
+    - expect: { hidden: { blockId: ai_panel, containing: A stored answer } }
+    - expect:
+        db:
+          collection: conversations
+          match:
+            user_id: test-member
+            conversationId: { $ne: test-thread-stored }
+            messages.parts.text: "Give me a short tour of the modules in this demo app, and say which one to open first."
+          count: 1
+    - expect:
+        db:
+          collection: conversations
+          match: { conversationId: test-thread-stored }
+          equals: [{ messages: [{ id: stored-q1 }, { id: stored-a1 }] }]

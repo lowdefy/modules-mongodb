@@ -14,16 +14,7 @@
     - call:
         endpoint: ai-assistant/save-thread-on-finish
         payload:
-          conversationId: test-thread-pending
-          messages:
-            - { id: q1, role: user, parts: [{ type: text, text: What modules are in this repo? }] }
-            - { id: a1, role: assistant, parts: [{ type: text, text: "Layout, events, files and a dozen more." }] }
-          steps: []
-          toolResults: []
-          finishReason: stop
-          isAborted: false
-          pageId: home
-          userId: test-user-admin
+          _ref: tests/shared/ai-assistant/pending-reply.yaml
     - expect: { status: 200 }
     - click: ai_panel_reply_pending_check_again
     - expect: { visible: { blockId: ai_panel, containing: "Layout, events, files and a dozen more." } }

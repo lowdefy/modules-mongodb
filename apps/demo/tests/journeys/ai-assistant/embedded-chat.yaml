@@ -1,0 +1,24 @@
+# The embedded chat on assistant-demo, which opens on the user's resumed thread as the page loads.
+- name: the embedded chat says a resumed thread is still waiting for its reply
+  data: ai-assistant
+  user: user-admin
+  pageId: assistant-demo
+  tags: [ai-assistant]
+  steps:
+    - expect: { state: { path: ai_conversation_id, equals: test-thread-pending } }
+    - expect: { visible: ai_embedded_reply_pending }
+    - expect: { text: { blockId: ai_embedded_reply_pending, contains: The assistant is still replying. } }
+
+- name: the embedded chat shows the default privacy note under its composer
+  data: ai-assistant
+  user: member
+  pageId: assistant-demo
+  tags: [ai-assistant]
+  steps:
+    - expect: { visible: ai_embedded_composer_note }
+    - expect:
+        text:
+          blockId: ai_embedded_composer_note
+          contains: "Don't enter personal information such as names, ID or employee numbers, salaries or contact details."
+    - expect: { text: { blockId: ai_embedded_composer_note, contains: Chats are processed by an AI service and kept for 90 days. } }
+    - expect: { text: { blockId: ai_embedded_composer_note, contains: Privacy Notice } }
