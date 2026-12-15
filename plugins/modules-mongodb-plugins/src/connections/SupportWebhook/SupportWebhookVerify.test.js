@@ -166,6 +166,6 @@ describe("SupportWebhookVerify", () => {
     expect(SupportWebhook.requests.SupportWebhookVerify).toBe(
       SupportWebhookVerify,
     );
-    expect(SupportWebhook.meta).toEqual({ tenant: false });
+    expect(SupportWebhook.meta).toEqual({ tenant: false, dataSet: "walled" });
   });
 });
