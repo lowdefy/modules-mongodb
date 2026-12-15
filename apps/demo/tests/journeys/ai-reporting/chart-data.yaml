@@ -2,9 +2,6 @@
 # (grouped or stacked series, legend placement, colours, the pie's slice cap) shows only in its
 # response. Each journey calls it with a chart spec as a report section carries one.
 # Revenue and units by region over the data set's orders: US 4000 and 5, EU 1484.75 and 3.
-# That `stacked` on a line chart is refused has no journey: the validator throws, and a journey
-# can't claim a thrown routine error (the caller reads a generic fault message). The rule is
-# unit-tested in plugins/modules-mongodb-plugins/src/analytics/validateReportSpec.test.js.
 - name: multi-series bars group by default and stack on stacked
   data: ai-reporting
   user: owner
@@ -155,3 +152,37 @@
                     - { name: Cat 5, value: 500 }
                     - { name: Cat 6, value: 400 }
                     - { name: Other, value: 600, itemStyle: { color: '#8c8c8c' } }
+
+- name: stacked on a chart other than bars is refused by spec validation
+  data: ai-reporting
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    # The same spec without stacked succeeds, so the refusal below is pinned to stacked.
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: line
+          title: Revenue by region
+          x: region
+          y: [revenue]
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1 } }
+    - expect: { calls: { endpoint: ai-reporting/chart-data, response: { option: { series: [{ type: line }] } } } }
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          chart: line
+          title: Revenue by region
+          x: region
+          y: [revenue]
+          stacked: true
+          query:
+            collection: demo_orders
+            pipeline:
+              - { $group: { _id: $region, revenue: { $sum: $total } } }
+              - { $project: { _id: 0, region: $_id, revenue: 1 } }
+    - expect: { error: stacked only applies to bar charts }
