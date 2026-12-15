@@ -1,7 +1,7 @@
 id: form_profile
 type: Box
 layout:
-  gap: 8
+  gap: [8, 0]
 blocks:
   _build.array.concat:
     # Core fields (shared)

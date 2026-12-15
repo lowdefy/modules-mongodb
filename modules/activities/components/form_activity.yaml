@@ -33,7 +33,7 @@
 id: form_activity
 type: Box
 layout:
-  gap: 16
+  gap: [16, 0]
 blocks:
   _build.array.concat:
     # Type tabs — Call / Email / Meeting (+ any consumer-registered types).
@@ -42,6 +42,9 @@ blocks:
         required: true
         layout:
           flex: 0 0 auto
+        # The tabs have no label, so Lowdefy 8 puts no field gap below them.
+        style:
+          marginBottom: var(--lf-field-gap, 16px)
         properties:
           style:
             minWidth: 500
@@ -66,7 +69,7 @@ blocks:
       - id: activity_meta_row
         type: Box
         layout:
-          gap: 16
+          gap: [16, 0]
         blocks:
           _ref: components/activity_meta_fields.yaml
       # Subject (stored as `title`).
@@ -160,7 +163,7 @@ blocks:
                   - id: attributes_fallback
                     type: Box
                     layout:
-                      gap: 16
+                      gap: [16, 0]
                     visible:
                       _not:
                         _array.includes:
@@ -187,7 +190,7 @@ blocks:
                         - __build.args: "0.0"
                     type: Box
                     layout:
-                      gap: 16
+                      gap: [16, 0]
                     visible:
                       _eq:
                         - _state: type
@@ -214,6 +217,8 @@ blocks:
     # added in the form have no `_id` and the API mints one.
     - - id: agenda_topics_alert
         type: Alert
+        style:
+          marginBottom: var(--lf-field-gap, 16px)
         visible:
           _eq:
             - _get:
@@ -246,7 +251,9 @@ blocks:
                 default: false
             - true
         layout:
-          gap: 8
+          gap: [8, 0]
+        style:
+          marginBottom: var(--lf-field-gap, 16px)
         properties:
           title: Agenda Topics
           addItemButton:

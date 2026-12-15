@@ -36,13 +36,24 @@ _ref:
         layout:
           gap: 16
         blocks:
-          - _ref: components/form_email.yaml
-          - id: divider_profile
-            type: Divider
-            properties:
-              title: Profile
-          - _ref: components/form_profile.yaml
-          - _ref: components/form_global_attributes.yaml
+          # The email field and the Profile divider share a gapless box, so the
+          # field's own gap spaces the divider.
+          - id: email_box
+            type: Box
+            blocks:
+              - _ref: components/form_email.yaml
+              - id: divider_profile
+                type: Divider
+                properties:
+                  title: Profile
+          # The profile fields and the attributes section share a gapless box, so
+          # the last profile field's field gap spaces the Attributes divider. An app
+          # that ends fields.profile with a block that has no label gets 8px there.
+          - id: profile_fields_box
+            type: Box
+            blocks:
+              - _ref: components/form_profile.yaml
+              - _ref: components/form_global_attributes.yaml
       - _ref:
           module: layout
           component: floating-actions
