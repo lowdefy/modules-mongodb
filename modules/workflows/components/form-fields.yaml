@@ -1,12 +1,14 @@
-# The box that holds a workflow form's fields.
+# The box that holds a workflow form's fields and the block that follows them.
 #
 # Every component in components/fields/ ends with the field gap
 # (`var(--lf-field-gap, 16px)`), so this box sets no row gap: fields sit one
-# gap apart.
+# gap apart, and the block after them (the comment box) sits one gap below the
+# last field. The container's own gap then spaces the box from what follows.
 #
 # Vars:
 #   - id       the box's block id.
 #   - blocks   the fields.
+#   - after    the blocks that follow the fields (optional).
 #   - justify  row alignment for fields narrower than the row (optional).
 id:
   _var: id
@@ -15,9 +17,13 @@ type: Box
 visible:
   _build.gt:
     - _build.array.length:
-        _var:
-          key: blocks
-          default: []
+        _build.array.concat:
+          - _var:
+              key: blocks
+              default: []
+          - _var:
+              key: after
+              default: []
     - 0
 layout:
   # Fields placed side by side with layout spans keep a column gap.
@@ -25,6 +31,10 @@ layout:
   justify:
     _var: justify
 blocks:
-  _var:
-    key: blocks
-    default: []
+  _build.array.concat:
+    - _var:
+        key: blocks
+        default: []
+    - _var:
+        key: after
+        default: []

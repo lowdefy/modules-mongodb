@@ -293,12 +293,13 @@ _ref:
                                               key: action_config.form_error
                                               default: []
                                           mode: error
-                            - - _ref:
-                                  path: components/comment-input.yaml
-                                  vars:
-                                    comment_path: comment
-                                    visibility_path: comment_internal
-                                    placeholder: Add a comment about the recovery (optional).
+                                    after:
+                                      - _ref:
+                                          path: components/comment-input.yaml
+                                          vars:
+                                            comment_path: comment
+                                            visibility_path: comment_internal
+                                            placeholder: Add a comment about the recovery (optional).
                             - _var:
                                 key: page_config.formFooter
                                 default: []
@@ -352,12 +353,13 @@ _ref:
                                                   key: action_config.form_error
                                                   default: []
                                               mode: error
-                                - - _ref:
-                                      path: components/comment-input.yaml
-                                      vars:
-                                        comment_path: comment
-                                        visibility_path: comment_internal
-                                        placeholder: Add a comment about the recovery (optional).
+                                        after:
+                                          - _ref:
+                                              path: components/comment-input.yaml
+                                              vars:
+                                                comment_path: comment
+                                                visibility_path: comment_internal
+                                                placeholder: Add a comment about the recovery (optional).
                                 - _var:
                                     key: page_config.formFooter
                                     default: []

@@ -54,10 +54,10 @@ layout:
   gap: 16
 blocks:
   # ── Edit inputs + standalone Update button ────────────────────────────────
+  # The inputs and the Update button share a box with no gap, so the button
+  # sits one field gap below the last input.
   - id: universal_fields_edit_group
     type: Box
-    layout:
-      gap: 16
     blocks:
       _build.array.concat:
         - - _ref:
@@ -114,41 +114,42 @@ blocks:
                                   key: allowed_edit
                                   default: false
                               - false
-        # Update button — rendered only when the consumer hosts the action in the
-        # body (show_update_button: true). The edit MODAL passes false and runs
-        # the SAME sequence from its native footer Ok instead. The action
-        # sequence is the shared update_fields_actions.yaml fragment (one
-        # correct way).
-        - _build.if:
-            test:
-              _var:
-                key: show_update_button
-                default: true
-            then:
-              - id: button_update_fields
-                type: Button
-                properties:
-                  title: Update
-                  type: primary
-                visible:
-                  _eq:
-                    - _var:
-                        key: allowed_edit
-                        default: false
-                    - true
-                events:
-                  onClick:
-                    _ref:
-                      path: components/universal-fields/update_fields_actions.yaml
-                      vars:
-                        state_path:
-                          _var: state_path
-                        workflow_type:
-                          _var: workflow_type
-                        action_id:
-                          _var: action_id
-                        on_complete:
-                          _var:
-                            key: on_complete
-                            default: []
-            else: []
+                after:
+                  # Update button — rendered only when the consumer hosts the action in the
+                  # body (show_update_button: true). The edit MODAL passes false and runs
+                  # the SAME sequence from its native footer Ok instead. The action
+                  # sequence is the shared update_fields_actions.yaml fragment (one
+                  # correct way).
+                  _build.if:
+                    test:
+                      _var:
+                        key: show_update_button
+                        default: true
+                    then:
+                      - id: button_update_fields
+                        type: Button
+                        properties:
+                          title: Update
+                          type: primary
+                        visible:
+                          _eq:
+                            - _var:
+                                key: allowed_edit
+                                default: false
+                            - true
+                        events:
+                          onClick:
+                            _ref:
+                              path: components/universal-fields/update_fields_actions.yaml
+                              vars:
+                                state_path:
+                                  _var: state_path
+                                workflow_type:
+                                  _var: workflow_type
+                                action_id:
+                                  _var: action_id
+                                on_complete:
+                                  _var:
+                                    key: on_complete
+                                    default: []
+                    else: []

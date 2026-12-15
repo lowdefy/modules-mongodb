@@ -27,8 +27,10 @@ layout:
 blocks:
   - id: {{ prefix }}_context
     type: SupportContext
-  # Type and Title are spaced by the field gap Lowdefy's Label puts below each
-  # field, so their box sets no gap.
+  # Type, Title and the screenshot share a box with no gap: Lowdefy's Label
+  # puts the field gap below each field, so Title sits one gap below Type and
+  # the screenshot one gap below Title. The form's gap spaces the box from what
+  # follows.
   - id: {{ prefix }}_fields
     type: Box
     blocks:
@@ -90,10 +92,10 @@ blocks:
         properties:
           title: Title
           placeholder: A short summary
-  - _ref:
-      path: components/report/report_files.yaml.njk
-      vars:
-        prefix: {{ prefix }}
+      - _ref:
+          path: components/report/report_files.yaml.njk
+          vars:
+            prefix: {{ prefix }}
   - id: {{ prefix }}_sends
     type: Paragraph
     style:

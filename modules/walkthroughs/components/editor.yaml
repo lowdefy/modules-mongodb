@@ -40,8 +40,8 @@ blocks:
     layout:
       gap: 16
     blocks:
-      # Title and overview are spaced by the field gap Lowdefy's Label puts below each
-      # field, so their box sets no gap.
+      # Title, overview and the toolbar share a box with no gap: Lowdefy's Label puts
+      # the field gap below each field, so the toolbar sits one gap below the overview.
       - id: walkthrough_editor_details
         type: Box
         layout:
@@ -66,285 +66,285 @@ blocks:
                 minRows: 2
                 maxRows: 5
 
-      - id: walkthrough_editor_toolbar
-        type: Box
-        layout:
-          flex: 1 1 100%
-          gap: 8
-          contentAlign: middle
-        blocks:
-          # Never-published and up-to-date are different facts, and an author needs both: only a
-          # published walkthrough is visible to a reader, whatever the draft says.
-          - id: walkthrough_editor_state_tags
+          - id: walkthrough_editor_toolbar
             type: Box
             layout:
-              flex: 1 0 auto
+              flex: 1 1 100%
               gap: 8
               contentAlign: middle
             blocks:
-              - id: walkthrough_editor_never_published
-                type: Tag
+              # Never-published and up-to-date are different facts, and an author needs both: only a
+              # published walkthrough is visible to a reader, whatever the draft says.
+              - id: walkthrough_editor_state_tags
+                type: Box
                 layout:
-                  flex: 0 1 auto
-                visible:
-                  _not:
-                    _boolean:
-                      _state: walkthrough_published
-                properties:
-                  title: Never published
-
-              - id: walkthrough_editor_unpublished
-                type: Tag
-                layout:
-                  flex: 0 1 auto
-                visible:
-                  _eq:
-                    - _state: walkthrough_has_draft
-                    - true
-                properties:
-                  color: orange
-                  title: Unpublished changes
-
-              - id: walkthrough_editor_published
-                type: Tag
-                layout:
-                  flex: 0 1 auto
-                visible:
-                  _and:
-                    - _boolean:
-                        _state: walkthrough_published
-                    - _not:
-                        _eq:
-                          - _state: walkthrough_has_draft
-                          - true
-                properties:
-                  color: green
-                  title: Published and unchanged
-
-          - id: walkthrough_editor_preview_toggle
-            type: Button
-            layout:
-              flex: 0 1 auto
-            properties:
-              type: default
-              icon:
-                _if:
-                  test:
-                    _eq:
-                      - _state: walkthrough_preview
-                      - true
-                  then: edit
-                  else: view
-              title:
-                _if:
-                  test:
-                    _eq:
-                      - _state: walkthrough_preview
-                      - true
-                  then: Back to editing
-                  else: Preview
-            events:
-              onClick:
-                - id: walkthrough_toggle_preview
-                  type: SetState
-                  params:
-                    walkthrough_preview:
+                  flex: 1 0 auto
+                  gap: 8
+                  contentAlign: middle
+                blocks:
+                  - id: walkthrough_editor_never_published
+                    type: Tag
+                    layout:
+                      flex: 0 1 auto
+                    visible:
                       _not:
+                        _boolean:
+                          _state: walkthrough_published
+                    properties:
+                      title: Never published
+
+                  - id: walkthrough_editor_unpublished
+                    type: Tag
+                    layout:
+                      flex: 0 1 auto
+                    visible:
+                      _eq:
+                        - _state: walkthrough_has_draft
+                        - true
+                    properties:
+                      color: orange
+                      title: Unpublished changes
+
+                  - id: walkthrough_editor_published
+                    type: Tag
+                    layout:
+                      flex: 0 1 auto
+                    visible:
+                      _and:
+                        - _boolean:
+                            _state: walkthrough_published
+                        - _not:
+                            _eq:
+                              - _state: walkthrough_has_draft
+                              - true
+                    properties:
+                      color: green
+                      title: Published and unchanged
+
+              - id: walkthrough_editor_preview_toggle
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                properties:
+                  type: default
+                  icon:
+                    _if:
+                      test:
                         _eq:
                           - _state: walkthrough_preview
                           - true
-                    # The player reads its own state keys, so previewing is a matter of handing it
-                    # the draft. That is the whole point: the check is run by the code clients run.
-                    walkthrough:
-                      _state: walkthrough_draft
-                    walkthrough_step:
-                      _state: walkthrough_edit_index
-                    walkthrough_whole: false
-                    # Hiding the workspace drops the step strip's state, `walkthrough_draft.steps`,
-                    # so the steps are held aside for preview and put back after.
-                    walkthrough_draft_steps_held:
-                      _if:
-                        test:
-                          _eq:
-                            - _state: walkthrough_preview
-                            - true
-                        then: null
-                        else:
-                          _state: walkthrough_draft.steps
-                    walkthrough_draft.steps:
-                      _if:
-                        test:
-                          _eq:
-                            - _state: walkthrough_preview
-                            - true
-                        then:
-                          _state: walkthrough_draft_steps_held
-                        else:
-                          _state: walkthrough_draft.steps
-                # The caption field is hidden with the workspace, which drops its value; re-read it.
-                - _ref: actions/sync-step.yaml
-                - _ref: actions/recalc-geometry.yaml
+                      then: edit
+                      else: view
+                  title:
+                    _if:
+                      test:
+                        _eq:
+                          - _state: walkthrough_preview
+                          - true
+                      then: Back to editing
+                      else: Preview
+                events:
+                  onClick:
+                    - id: walkthrough_toggle_preview
+                      type: SetState
+                      params:
+                        walkthrough_preview:
+                          _not:
+                            _eq:
+                              - _state: walkthrough_preview
+                              - true
+                        # The player reads its own state keys, so previewing is a matter of handing it
+                        # the draft. That is the whole point: the check is run by the code clients run.
+                        walkthrough:
+                          _state: walkthrough_draft
+                        walkthrough_step:
+                          _state: walkthrough_edit_index
+                        walkthrough_whole: false
+                        # Hiding the workspace drops the step strip's state, `walkthrough_draft.steps`,
+                        # so the steps are held aside for preview and put back after.
+                        walkthrough_draft_steps_held:
+                          _if:
+                            test:
+                              _eq:
+                                - _state: walkthrough_preview
+                                - true
+                            then: null
+                            else:
+                              _state: walkthrough_draft.steps
+                        walkthrough_draft.steps:
+                          _if:
+                            test:
+                              _eq:
+                                - _state: walkthrough_preview
+                                - true
+                            then:
+                              _state: walkthrough_draft_steps_held
+                            else:
+                              _state: walkthrough_draft.steps
+                    # The caption field is hidden with the workspace, which drops its value; re-read it.
+                    - _ref: actions/sync-step.yaml
+                    - _ref: actions/recalc-geometry.yaml
 
-          # Saved and never live: an unsaved one has nothing stored, and one that is or was
-          # published is unpublished rather than deleted.
-          - id: walkthrough_editor_delete
-            type: Button
-            layout:
-              flex: 0 1 auto
-            visible:
-              _and:
-                - _ne:
-                    - _state: walkthrough_updated
-                    - null
-                - _not:
-                    _boolean:
-                      _state: walkthrough_published
-                - _not:
-                    _boolean:
-                      _state: walkthrough_unpublished
-            properties:
-              type: default
-              danger: true
-              icon: delete
-              title: Delete
-            events:
-              onClick:
-                - id: walkthrough_open_delete_confirm
-                  type: CallMethod
-                  params:
-                    blockId: walkthrough_editor_delete_modal
-                    method: open
-
-          - id: walkthrough_editor_discard
-            type: Button
-            layout:
-              flex: 0 1 auto
-            properties:
-              type: default
-              danger: true
-              icon: Undo
-              title: Discard draft
-              # Never published, there is nothing to go back to: Delete covers that case.
-              disabled:
-                _not:
+              # Saved and never live: an unsaved one has nothing stored, and one that is or was
+              # published is unpublished rather than deleted.
+              - id: walkthrough_editor_delete
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                visible:
                   _and:
-                    - _eq:
-                        - _state: walkthrough_has_draft
-                        - true
-                    - _boolean:
-                        _state: walkthrough_published
-            events:
-              onClick:
-                - id: walkthrough_open_discard_confirm
-                  type: CallMethod
-                  params:
-                    blockId: walkthrough_editor_discard_modal
-                    method: open
+                    - _ne:
+                        - _state: walkthrough_updated
+                        - null
+                    - _not:
+                        _boolean:
+                          _state: walkthrough_published
+                    - _not:
+                        _boolean:
+                          _state: walkthrough_unpublished
+                properties:
+                  type: default
+                  danger: true
+                  icon: delete
+                  title: Delete
+                events:
+                  onClick:
+                    - id: walkthrough_open_delete_confirm
+                      type: CallMethod
+                      params:
+                        blockId: walkthrough_editor_delete_modal
+                        method: open
 
-          - id: walkthrough_editor_unpublish
-            type: Button
-            layout:
-              flex: 0 1 auto
-            visible:
-              _boolean:
-                _state: walkthrough_published
-            properties:
-              type: default
-              danger: true
-              icon: CloudDownload
-              title: Unpublish
-              # It saves first, like Publish, and Preview drops the steps from state.
-              disabled:
-                _eq:
-                  - _state: walkthrough_preview
-                  - true
-            events:
-              onClick:
-                - id: walkthrough_open_unpublish_confirm
-                  type: CallMethod
-                  params:
-                    blockId: walkthrough_editor_unpublish_modal
-                    method: open
+              - id: walkthrough_editor_discard
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                properties:
+                  type: default
+                  danger: true
+                  icon: Undo
+                  title: Discard draft
+                  # Never published, there is nothing to go back to: Delete covers that case.
+                  disabled:
+                    _not:
+                      _and:
+                        - _eq:
+                            - _state: walkthrough_has_draft
+                            - true
+                        - _boolean:
+                            _state: walkthrough_published
+                events:
+                  onClick:
+                    - id: walkthrough_open_discard_confirm
+                      type: CallMethod
+                      params:
+                        blockId: walkthrough_editor_discard_modal
+                        method: open
 
-          - id: walkthrough_editor_publish
-            type: Button
-            layout:
-              flex: 0 1 auto
-            properties:
-              type: default
-              icon: CloudUpload
-              title: Publish
-              # Why a consumer is holding Publish back; null otherwise, so no tooltip shows.
-              tooltip:
-                _if:
-                  test:
-                    _var:
-                      key: publish_blocked
-                      default: false
-                  then:
-                    _var:
-                      key: publish_blocked_reason
-                      default: null
-                  else: null
-              # Publish saves first, so an unsaved edit enables it. Not in Preview, which drops the
-              # steps from state.
-              disabled:
-                _or:
-                  - _eq:
+              - id: walkthrough_editor_unpublish
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                visible:
+                  _boolean:
+                    _state: walkthrough_published
+                properties:
+                  type: default
+                  danger: true
+                  icon: CloudDownload
+                  title: Unpublish
+                  # It saves first, like Publish, and Preview drops the steps from state.
+                  disabled:
+                    _eq:
                       - _state: walkthrough_preview
                       - true
-                  - _eq:
-                      - _string.trim:
-                          _if_none:
-                            - _state: walkthrough_draft.title
-                            - ""
-                      - ""
-                  - _var:
-                      key: publish_blocked
-                      default: false
-                  # Nothing to publish, unless the consumer has changes of its own to publish.
-                  - _and:
-                      - _ne:
-                          - _state: walkthrough_has_draft
+                events:
+                  onClick:
+                    - id: walkthrough_open_unpublish_confirm
+                      type: CallMethod
+                      params:
+                        blockId: walkthrough_editor_unpublish_modal
+                        method: open
+
+              - id: walkthrough_editor_publish
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                properties:
+                  type: default
+                  icon: CloudUpload
+                  title: Publish
+                  # Why a consumer is holding Publish back; null otherwise, so no tooltip shows.
+                  tooltip:
+                    _if:
+                      test:
+                        _var:
+                          key: publish_blocked
+                          default: false
+                      then:
+                        _var:
+                          key: publish_blocked_reason
+                          default: null
+                      else: null
+                  # Publish saves first, so an unsaved edit enables it. Not in Preview, which drops the
+                  # steps from state.
+                  disabled:
+                    _or:
+                      - _eq:
+                          - _state: walkthrough_preview
                           - true
                       - _eq:
-                          - _json.stringify:
-                              - _ref: actions/draft-payload.yaml
-                          - _state: walkthrough_draft_saved
-                      - _not:
-                          _var:
-                            key: publish_pending
-                            default: false
-            events:
-              onClick:
-                - id: walkthrough_open_publish_confirm
-                  type: CallMethod
-                  params:
-                    blockId: walkthrough_editor_publish_modal
-                    method: open
-
-          - id: walkthrough_editor_save
-            type: Button
-            layout:
-              flex: 0 1 auto
-            properties:
-              type: primary
-              icon: save
-              title: Save
-              # Preview hides the step strip, and hiding it drops the steps from state.
-              disabled:
-                _eq:
-                  - _state: walkthrough_preview
-                  - true
-            events:
-              onClick:
-                _build.array.concat:
-                  - _ref: actions/save-draft.yaml
-                  - - id: walkthrough_saved_message
-                      type: DisplayMessage
+                          - _string.trim:
+                              _if_none:
+                                - _state: walkthrough_draft.title
+                                - ""
+                          - ""
+                      - _var:
+                          key: publish_blocked
+                          default: false
+                      # Nothing to publish, unless the consumer has changes of its own to publish.
+                      - _and:
+                          - _ne:
+                              - _state: walkthrough_has_draft
+                              - true
+                          - _eq:
+                              - _json.stringify:
+                                  - _ref: actions/draft-payload.yaml
+                              - _state: walkthrough_draft_saved
+                          - _not:
+                              _var:
+                                key: publish_pending
+                                default: false
+                events:
+                  onClick:
+                    - id: walkthrough_open_publish_confirm
+                      type: CallMethod
                       params:
-                        content: Draft saved.
-                        status: success
+                        blockId: walkthrough_editor_publish_modal
+                        method: open
+
+              - id: walkthrough_editor_save
+                type: Button
+                layout:
+                  flex: 0 1 auto
+                properties:
+                  type: primary
+                  icon: save
+                  title: Save
+                  # Preview hides the step strip, and hiding it drops the steps from state.
+                  disabled:
+                    _eq:
+                      - _state: walkthrough_preview
+                      - true
+                events:
+                  onClick:
+                    _build.array.concat:
+                      - _ref: actions/save-draft.yaml
+                      - - id: walkthrough_saved_message
+                          type: DisplayMessage
+                          params:
+                            content: Draft saved.
+                            status: success
 
       - id: walkthrough_editor_workspace
         type: Box
