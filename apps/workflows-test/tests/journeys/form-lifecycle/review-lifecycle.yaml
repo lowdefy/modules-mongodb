@@ -1,0 +1,123 @@
+# The form-lifecycle workflow's reviewed-form action through its emitted edit, review and view
+# pages: a draft saves without validation, submit enforces `required` and enters review,
+# request_changes returns it to the submitter, and approve completes it. Each step checks the
+# action doc, and the entity page's surface reflects the end state.
+- name: a reviewed form drafts, enters review, gets changes requested and is approved
+  description: >-
+    The admin saves a draft with only the optional note (in progress, note stored), reopens the
+    page to find it re-primed, is held by the required summary, submits into review, gets changes
+    requested, resubmits and is approved. The thing page shows the approved message.
+  pageId: workflows/form-lifecycle-reviewed-form-edit
+  urlQuery: { action_id: test-reviewed-form }
+  data: form-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, form-lifecycle]
+  steps:
+    # Draft-save skips validation: the required summary is still empty.
+    - fill: { blockId: form.notes, value: A first draft note. }
+    - click: button_progress
+    - expect:
+        calls:
+          endpoint: workflows/form-lifecycle-submit
+          count: 1
+          payload: { action_id: test-reviewed-form, signal: progress, form: { summary: null, notes: A first draft note. } }
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-reviewed-form, status.0.stage: in-progress, status.0.created.user.id: test-admin }
+          count: 1
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-form-lifecycle }
+          equals:
+            - form_data: { reviewed-form: { notes: A first draft note. } }
+              updated: { user: { id: test-admin } }
+    # Reopening the edit page primes the saved draft into form state.
+    - goto: { pageId: workflows/form-lifecycle-reviewed-form-edit, urlQuery: { action_id: test-reviewed-form } }
+    - expect: { state: { path: form.notes, equals: A first draft note. } }
+    # Submit validates first: with the summary empty no submit is sent.
+    - click: button_submit
+    - expect: { calls: { endpoint: workflows/form-lifecycle-submit, count: 1 } }
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: in-progress }, count: 1 } }
+    # The review verb routes submit to in-review rather than done.
+    - fill: { blockId: form.summary, value: Lifecycle summary. }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: in-review }, count: 1 } }
+    # The Request Changes modal requires its comment: OK with none sends nothing.
+    - goto: { pageId: workflows/form-lifecycle-reviewed-form-review, urlQuery: { action_id: test-reviewed-form } }
+    - click: button_request_changes
+    - expect: { visible: request_changes_modal }
+    - click: { blockId: request_changes_modal, control: ok }
+    # The draft and the submit so far, and no third.
+    - expect: { calls: { endpoint: workflows/form-lifecycle-submit, count: 2 } }
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: in-review }, count: 1 } }
+    # The comment is a TiptapInput, which no journey can type into (headless or in a browser),
+    # so request changes is sent as the modal sends it.
+    - call:
+        endpoint: workflows/form-lifecycle-submit
+        payload:
+          action_id: test-reviewed-form
+          signal: request_changes
+          current_key: null
+          form: { summary: Lifecycle summary., notes: A first draft note. }
+          comment: { html: <p>Please expand the summary.</p>, text: Please expand the summary. }
+          comment_visibility: shared
+    - expect: { status: 200 }
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: changes-required }, count: 1 } }
+    # Resubmitting from changes-required re-enters review with the summary re-primed.
+    - goto: { pageId: workflows/form-lifecycle-reviewed-form-edit, urlQuery: { action_id: test-reviewed-form } }
+    - expect: { state: { path: form.summary, equals: Lifecycle summary. } }
+    - click: button_submit
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: in-review }, count: 1 } }
+    - goto: { pageId: workflows/form-lifecycle-reviewed-form-review, urlQuery: { action_id: test-reviewed-form } }
+    - click: button_approve
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-reviewed-form, status.0.stage: done, status.1.stage: in-review, status.2.stage: changes-required }
+          count: 1
+    - expect:
+        db:
+          collection: workflows
+          match: { _id: test-wf-form-lifecycle }
+          equals:
+            - form_data: { reviewed-form: { summary: Lifecycle summary., notes: A first draft note. } }
+    # The view page serves a done action; the entity surface shows its done message.
+    - goto: { pageId: workflows/form-lifecycle-reviewed-form-view, urlQuery: { action_id: test-reviewed-form } }
+    - expect: { url: { contains: form-lifecycle-reviewed-form-view } }
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - expect:
+        state:
+          path: entity_workflows.0.groups.0.actions.0.message
+          equals: Approved and complete.
+
+- name: not_required marks the optional form not-required and its group counts it
+  description: >-
+    The optional form opts into allow_not_required, so Mark Not Required lands it not-required
+    without touching the reviewed form, and the workflow overview's lifecycle group counts one
+    not-required action.
+  pageId: workflows/form-lifecycle-optional-form-edit
+  urlQuery: { action_id: test-optional-form }
+  data: form-lifecycle
+  user: admin
+  timeout: 15000
+  tags: [workflows, form-lifecycle]
+  steps:
+    - click: button_not_required
+    - expect:
+        db:
+          collection: actions
+          match: { _id: test-optional-form, status.0.stage: not-required, status.0.created.user.id: test-admin }
+          count: 1
+    - expect: { db: { collection: actions, match: { _id: test-reviewed-form, status.0.stage: action-required, status.1: { $exists: false } }, count: 1 } }
+    - goto: { pageId: workflows/workflow-overview, urlQuery: { workflow_id: test-wf-form-lifecycle } }
+    - expect:
+        calls:
+          endpoint: workflows/get-workflow-overview
+          count: 1
+          response:
+            groups:
+              - id: lifecycle
+                summary: { counts: { not-required: 1, action-required: 1 }, total: 2 }
