@@ -32,6 +32,8 @@
 #     Default false.
 id: form_activity
 type: Box
+layout:
+  gap: [16, 0]
 blocks:
   _build.array.concat:
     # Type tabs — Call / Email / Meeting (+ any consumer-registered types).
@@ -42,7 +44,7 @@ blocks:
           flex: 0 0 auto
         # The tabs have no label, so Lowdefy 8 puts no field gap below them.
         style:
-          marginBottom: 16
+          marginBottom: var(--lf-field-gap, 16px)
         properties:
           style:
             minWidth: 500
@@ -216,7 +218,7 @@ blocks:
     - - id: agenda_topics_alert
         type: Alert
         style:
-          marginBottom: 16
+          marginBottom: var(--lf-field-gap, 16px)
         visible:
           _eq:
             - _get:
@@ -251,7 +253,7 @@ blocks:
         layout:
           gap: [8, 0]
         style:
-          marginBottom: 16
+          marginBottom: var(--lf-field-gap, 16px)
         properties:
           title: Agenda Topics
           addItemButton:

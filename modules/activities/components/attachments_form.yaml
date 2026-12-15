@@ -7,6 +7,8 @@
 # create _id), so files link to the activity before it exists.
 - id: divider_attachments
   type: Divider
+  style:
+    marginBottom: var(--lf-field-gap, 16px)
   properties:
     title: Attachments
     style:
