@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "ldf:b": "NEXTAUTH_SECRET=${NEXTAUTH_SECRET:-build-only-not-a-real-secret} lowdefy build",
+    "test:build": "lowdefy build --no-client-build",
     "ldf:d": "lowdefy dev --log-level=debug --no-open --port 3003",
     "ldf:s": "lowdefy start --port 3003",
     "ldf": "lowdefy dev --no-open --port 3003",

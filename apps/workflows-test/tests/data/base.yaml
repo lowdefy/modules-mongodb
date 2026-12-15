@@ -1,0 +1,13 @@
+# The workflows test app's starting data, the data set every other data set here extends
+# (extends: [base]). Area data sets add their own rows on top and never copy these.
+#
+# The app configures no auth, so there are no people: journeys run signed out (user: none).
+# One thing (things-collection), the entity the app's workflows attach to:
+#   test-thing  Base Thing
+#
+# Made-up ids only. Dates are fixed, years before any run.
+fixtures:
+  things-collection:
+    - _id: test-thing
+      title: Base Thing
+      created: { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }

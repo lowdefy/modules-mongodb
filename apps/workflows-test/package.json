@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "ldf:b": "lowdefy build",
+    "test:build": "lowdefy build --no-client-build",
     "ldf": "lowdefy dev --no-open --port 3001",
     "e2e": "playwright test --config=e2e/playwright.config.js",
     "e2e:headed": "SLOW_MO=500 playwright test --headed --workers=1 --config=e2e/playwright.config.js",

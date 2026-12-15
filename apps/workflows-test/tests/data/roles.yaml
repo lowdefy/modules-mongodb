@@ -1,0 +1,5 @@
+# Written by lowdefy test --update-access: one user per role the app declares, holding only it,
+# and no-role, a signed-in user with no roles. tests/access.yaml checks access as each of them.
+
+users:
+  no-role: { id: no-role, roles: [] }

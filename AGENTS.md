@@ -187,7 +187,31 @@ This repository is public, and the apps that use it belong to confidential clien
 - Build: `pnpm ldf:b` in `apps/demo`. It needs no secrets or Infisical. Build `apps/tenant-demo` too when a change touches the organizations module, the tenant wall or a vars file both apps carry.
 - `pnpm build` at the root builds the module and plugin bundles, not the demo.
 - Use the plain scripts. The `:i` ones fetch secrets from Infisical, which the sandbox blocks.
-- `pnpm e2e` builds the app, starts it on port 3101 against an in-memory MongoDB, runs the suite and exits. It takes minutes: run it in the background. It is the only check that runs routines, so use it for authorization filters and rejection paths.
+- Journeys: see Testing below. They run routines, so they are the check for authorization filters and rejection paths.
+- `pnpm e2e` runs the Playwright specs not yet ported to journeys. It builds the app, starts it on port 3101 against an in-memory MongoDB, runs the suite and exits. It takes minutes: run it in the background.
+
+## Testing
+
+`apps/demo`, `apps/tenant-demo` and `apps/workflows-test` are tested with Lowdefy journeys. CI (`.github/workflows/test-journeys.yml`) runs these on every pull request, with no secrets. From the app folder:
+
+```bash
+pnpm test:build && pnpm exec lowdefy test --access && pnpm exec lowdefy test --headless --build
+```
+
+Layout, per app:
+
+- `tests/access.yaml` and `tests/data/roles.yaml`: who reaches each page and endpoint. Generated: rewrite them with `lowdefy test --update-access` after a change to pages, endpoints or roles, and commit the diff.
+- `tests/data/base.yaml`: the app's people (organizations, users, members, contacts) and the callers journeys act as. Its header lists them.
+- `tests/data/<area>.yaml`: an area's rows, `extends: [base]`. Never copy base rows.
+- `tests/journeys/<area>/<feature>.yaml`: the journeys. `tests/shared/<area>/`: steps used through `_ref`.
+
+Rules:
+
+- Use the lightest runner that shows the behaviour. Use page-less journeys (`call` and `request` steps, no `pageId`) for logic, and headless page journeys for what a page shows and does. Use a browser only with a reason, such as a plugin block a headless run can't drive, and state that reason at the top of the file. Browser journeys run locally with `lowdefy test --thorough` on the dev server, not in CI.
+- Reach is the access table alone: don't write a journey to show that a role can't open a page. A refusal that depends on data, such as another organization's record or a record's status, uses a shared refusal step with `cases`, one row per case. The step calls, expects the error, and checks with `db` that nothing was written.
+- Assert the outcome a person relies on. After a write, check the document, its change stamps and its count with `db`. After navigation, check the `url` and what the page shows. Before you commit a journey, break the config it covers, see the journey fail, then restore the config.
+- Use made-up data: `test-` ids, `example.test` addresses and fixed dates. Act as a base user by name (demo: `admin`, `member`, `user-admin`; tenant-demo: `admin`, `member`, `member-b`). Signed out is `user: none` on a journey with no data set. With a data set it is `user: { id: null, roles: [] }`.
+- Port a Playwright spec case by case. Each `test()` becomes a journey, a loop over inputs becomes `cases` rows, and a role-gating check becomes an access-table row. A case that can't be expressed is dropped, with the reason in the pull request. Delete the spec in the commit that ports it.
 
 ## Secrets
 

@@ -1,0 +1,62 @@
+# The tenant demo's people, the data set every other data set here extends (extends: [base]).
+# Area data sets add their own rows on top and never copy these. Change a row here and run every
+# journey.
+#
+# Organizations (user-organizations), two so a journey can show the tenant wall holds:
+#   org-a  Org A
+#   org-b  Org B
+# People, each with a login (users), a member row (user-members) and a contact (user-contacts)
+# whose profile is complete, so the router sends them home. Under policy: tenant a contact belongs
+# to one organization and carries its organization_id:
+#   admin     Ada Admin, owner of org-a, app roles [admin]
+#   member    Mo Member, member of org-a, app roles [user]
+#   member-b  Bo Member, member of org-b, app roles [user]
+# The `users` below are the session callers journeys act as; each carries its active
+# organization_id, the value the tenant wall stamps and filters with. tests/data/roles.yaml is a
+# separate data set, the one tests/access.yaml is checked as.
+#
+# Made-up ids and example.test addresses only. Dates are fixed, years before any run.
+fixtures:
+  organizations/user-organizations:
+    - { _id: org-a, name: Org A, slug: org-a, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: org-b, name: Org B, slug: org-b, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/users:
+    - { _id: test-admin, name: Ada Admin, email: ada.admin@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member, name: Mo Member, email: mo.member@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member-b, name: Bo Member, email: bo.member@example.test, email_verified: true, role: user, banned: false, created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  organizations/user-members:
+    - { _id: test-admin-member, organization_id: org-a, user_id: test-admin, role: owner, app_roles: [admin], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member-member, organization_id: org-a, user_id: test-member, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+    - { _id: test-member-b-member, organization_id: org-b, user_id: test-member-b, role: member, app_roles: [user], created_at: { '~d': '2026-01-01T08:00:00.000Z' } }
+  user-account/user-contacts-collection:
+    - _id: test-admin-contact
+      organization_id: org-a
+      user_id: test-admin
+      email: ada.admin@example.test
+      lowercase_email: ada.admin@example.test
+      disabled: false
+      profile: { given_name: Ada, family_name: Admin, name: Ada Admin, profile_created: true }
+      created: &seed_stamp { timestamp: { '~d': '2026-01-01T08:00:00.000Z' }, user: { id: test-seed, name: Test Seed } }
+      updated: *seed_stamp
+    - _id: test-member-contact
+      organization_id: org-a
+      user_id: test-member
+      email: mo.member@example.test
+      lowercase_email: mo.member@example.test
+      disabled: false
+      profile: { given_name: Mo, family_name: Member, name: Mo Member, profile_created: true }
+      created: *seed_stamp
+      updated: *seed_stamp
+    - _id: test-member-b-contact
+      organization_id: org-b
+      user_id: test-member-b
+      email: bo.member@example.test
+      lowercase_email: bo.member@example.test
+      disabled: false
+      profile: { given_name: Bo, family_name: Member, name: Bo Member, profile_created: true }
+      created: *seed_stamp
+      updated: *seed_stamp
+users:
+  admin: { id: test-admin, name: Ada Admin, email: ada.admin@example.test, organization_id: org-a, org_roles: [owner], roles: [admin], profile: { given_name: Ada, family_name: Admin, name: Ada Admin, profile_created: true } }
+  member: { id: test-member, name: Mo Member, email: mo.member@example.test, organization_id: org-a, org_roles: [member], roles: [user], profile: { given_name: Mo, family_name: Member, name: Mo Member, profile_created: true } }
+  member-b: { id: test-member-b, name: Bo Member, email: bo.member@example.test, organization_id: org-b, org_roles: [member], roles: [user], profile: { given_name: Bo, family_name: Member, name: Bo Member, profile_created: true } }

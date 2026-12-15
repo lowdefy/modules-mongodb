@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "ldf:b": "AUTH_SECRET=${AUTH_SECRET:-build-only-not-a-real-secret} lowdefy build",
+    "test:build": "lowdefy build --no-client-build",
     "ldf:d": "lowdefy dev --log-level=debug --no-open",
     "ldf:s": "lowdefy start",
     "ldf": "lowdefy dev --no-open",
