@@ -460,6 +460,7 @@ Replace any TTL index the threads collection already has rather than adding this
 - `@lowdefy/modules-mongodb-plugins` — ships the [`FloatingPanel`](../plugins/floating-panel.md) block and the `AiText` connection used for titling.
 - Secrets `MONGODB_URI` and (while `generate_titles` is on) `AI_GATEWAY_API_KEY`.
 - Under `auth.organizations.policy: tenant` nothing extra: the threads connection is walled like any MongoDB connection, so each organization has its own thread history per (scope, user), and the `AiText` connection holds no data and is declared non-scopable.
+- **Tool inputs with `$` keys.** Lowdefy refuses a browser payload that holds a key starting with `$`, since such a key read into a MongoDB filter becomes an operator. A thread's tool inputs can hold them (`{ status: { $in: [open] } }`), so `save-thread` declares `payloadOperators: { allow: [messages] }`; its `conversationId` is still checked. An app that keeps threads through its own endpoints of the same shape declares the same on its save endpoint.
 - **Protected endpoints.** Lowdefy API endpoints are public unless the app protects them, in its `auth.api` config. Every endpoint here is keyed on the session user and rejects a call with no session, but that is a backstop, not a substitute for app-level auth.
 - **Two indexes on the threads collection.** The module does not create them; nothing breaks
   without them until the collection grows, which is the worst time to find out.
