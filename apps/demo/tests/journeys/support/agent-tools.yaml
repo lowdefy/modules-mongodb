@@ -1,0 +1,180 @@
+# The support module's agent tools, called as endpoints: what they send Pelican, what they answer,
+# and how a failure comes back. A journey call comes from no agent, so `_agent` reads nothing: no
+# conversation id and no chat file is sent. Which chat files an agent's call sends is covered by
+# the unit tests in modules/support/api/agent/agent-tools.test.js. The refusals (another user's
+# ticket, a type the app does not offer) are rows in refusals.yaml.
+- name: file-ticket files the ticket marked as filed by the agent and answers its key
+  data: support
+  user: reporter
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer:
+        status: 200
+        data:
+          id: t-agent
+          key: SUP-12
+          title: Export fails
+          type: bug
+          version: 1
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-07T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-07T09:00:00.000Z', text: The export shows an error., files: [], deleted: false }
+  steps:
+    - call:
+        endpoint: support/agent-file-ticket
+        payload: { type: bug, title: Export fails, description: The export shows an error., page: orders, url: 'http://localhost/orders' }
+    - expect:
+        sunk:
+          requestId: create_ticket
+          count: 1
+          match:
+            url: /api/endpoints/support-create-ticket
+            data:
+              user: { id: test-reporter, name: Rae Reporter, email: rae.reporter@example.test }
+              type: bug
+              title: Export fails
+              message: The export shows an error.
+              context: { page: orders, url: 'http://localhost/orders', extra: { filed_by: agent, conversation_id: null }, app: demo }
+              files: []
+    - expect:
+        calls:
+          endpoint: support/agent-file-ticket
+          count: 1
+          response: { ok: true, key: SUP-12, url: /support/SUP-12, stage: Received, files: [] }
+    - expect: { db: { collection: support-tickets, match: { _id: t-agent, user_id: test-reporter, chat_files: { $exists: false } }, count: 1 } }
+
+- name: post-message adds the message to the user's ticket by key
+  data: support
+  user: reporter
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: post_message
+      answer:
+        status: 200
+        data:
+          id: t-reporter-1
+          key: ENC-7
+          title: The export fails
+          type: bug
+          version: 2
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-08T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-07T09:00:00.000Z', text: Export shows an error., files: [], deleted: false }
+            - { id: m2, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-08T09:00:00.000Z', text: It fails in every browser., files: [], deleted: false }
+  steps:
+    - call: { endpoint: support/agent-post-message, payload: { ticket: ENC-7, message: It fails in every browser. } }
+    - expect: { sunk: { requestId: post_message, count: 1, match: { url: /api/endpoints/support-post-message, data: { ticket: t-reporter-1, message: It fails in every browser., files: [] } } } }
+    - expect: { calls: { endpoint: support/agent-post-message, count: 1, response: { ok: true, key: ENC-7, url: /support/ENC-7, stage: Received, files: [] } } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-reporter-1, view.version: 2 }, count: 1 } }
+
+- name: read-ticket by key answers the thread lean
+  data: support
+  user: syncer
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      answer:
+        status: 200
+        data:
+          id: t-agent
+          key: SUP-12
+          title: Export fails
+          type: bug
+          version: 2
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-07T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Sy Syncer, initials: SS }, at: '2026-10-07T09:00:00.000Z', text: Export fails., files: [{ name: shot.png, url: 'https://pelican.example.test/shot.png' }], deleted: false }
+            - { id: m2, from: team, author: { name: Sam Team, initials: ST }, at: '2026-10-07T09:00:00.000Z', text: Which browser?, files: [], deleted: false }
+  steps:
+    - call: { endpoint: support/agent-read-ticket, payload: { ticket: SUP-12 } }
+    - expect: { sunk: { requestId: get_ticket, count: 1, match: { url: /api/endpoints/support-get-ticket, data: { ticket: SUP-12 } } } }
+    - expect:
+        calls:
+          endpoint: support/agent-read-ticket
+          count: 1
+          response:
+            ok: true
+            error: null
+            ticket:
+              key: SUP-12
+              url: /support/SUP-12
+              title: Export fails
+              type: bug
+              stage: Received
+              created: '2026-10-07T09:00:00.000Z'
+              updated: '2026-10-07T09:00:00.000Z'
+              messages:
+                - { from: reporter, author: Sy Syncer, at: '2026-10-07T09:00:00.000Z', text: Export fails., files: [shot.png], deleted: false }
+                - { from: team, author: Sam Team, at: '2026-10-07T09:00:00.000Z', text: Which browser?, files: [], deleted: false }
+
+- name: list-my-tickets answers the user's tickets lean
+  data: support
+  user: syncer
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: list_tickets
+      answer:
+        status: 200
+        data:
+          - { id: t-agent, key: SUP-12, title: Export fails, type: bug, version: 1, stage: received, created: '2026-10-07T09:00:00.000Z', updated: '2026-10-07T09:00:00.000Z' }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: get_ticket
+      answer:
+        status: 200
+        data:
+          id: t-agent
+          key: SUP-12
+          title: Export fails
+          type: bug
+          version: 1
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-07T09:00:00.000Z'
+          messages:
+            - { id: m1, from: team, author: { name: Sam Team, initials: ST }, at: '2026-10-07T09:00:00.000Z', text: We logged this for you., files: [], deleted: false }
+  steps:
+    - call: { endpoint: support/agent-list-my-tickets, payload: {} }
+    - expect:
+        calls:
+          endpoint: support/agent-list-my-tickets
+          count: 1
+          response:
+            ok: true
+            error: null
+            tickets:
+              - { key: SUP-12, url: /support/SUP-12, title: Export fails, stage: Received, updated: '2026-10-07T09:00:00.000Z', unread: true }
+
+- name: called with no agent, file-ticket sends no files and passes a retry back with its kind
+  data: support
+  user: reporter
+  tags: [support]
+  stubs:
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer: { status: 429, data: { error: { code: rate_limited, message: Too many tickets., retry_after: 900 } } }
+  steps:
+    - call: { endpoint: support/agent-file-ticket, payload: { type: bug, title: Export fails, description: The export shows an error. } }
+    - expect: { sunk: { requestId: create_ticket, count: 1, match: { data: { files: [], context: { extra: { filed_by: agent, conversation_id: null } } } } } }
+    - expect:
+        calls:
+          endpoint: support/agent-file-ticket
+          count: 1
+          response: { ok: false, error: { kind: retry, status: 429, code: rate_limited, message: Too many tickets., retry_after: 900 } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 10 } }

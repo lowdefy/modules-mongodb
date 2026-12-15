@@ -1,0 +1,212 @@
+# create-ticket and post-message: what Pelican is sent (the user from the session, a signed link
+# per file), what the copy keeps, and how Pelican's refusals come back. Pelican and the files
+# bucket are sunk; each journey's stubs answer them, the bucket with a link per key, so the link
+# Pelican is sent shows which key was signed. What is refused before Pelican is called is in
+# refusals.yaml.
+- name: create-ticket sends the report with a signed link per file and stores the ticket
+  data: support
+  user: reporter
+  tags: [support]
+  stubs:
+    - { connectionType: AwsS3Bucket, requestType: AwsS3PresignedGetObject, requestId: presign_file, match: { key: demo/support/test-reporter/u-one/one.png }, answer: 'https://files.example.test/signed/demo/support/test-reporter/u-one/one.png' }
+    - { connectionType: AwsS3Bucket, requestType: AwsS3PresignedGetObject, requestId: presign_file, match: { key: demo/support/test-reporter/u-two/two.png }, answer: 'https://files.example.test/signed/demo/support/test-reporter/u-two/two.png' }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer:
+        status: 200
+        data:
+          id: t-new
+          key: ENC-8
+          title: The export fails
+          type: bug
+          version: 1
+          stage: received
+          created: '2026-10-08T09:00:00.000Z'
+          updated: '2026-10-08T09:00:00.000Z'
+          messages:
+            - id: m1
+              from: reporter
+              author: { name: Rae Reporter, initials: RR }
+              at: '2026-10-08T09:00:00.000Z'
+              text: Export shows an error.
+              files: [{ name: one.png, url: 'https://pelican.example.test/one.png' }, { name: two.png, url: 'https://pelican.example.test/two.png' }]
+              deleted: false
+  steps:
+    - call:
+        endpoint: support/create-ticket
+        payload:
+          type: bug
+          title: The export fails
+          message: Export shows an error.
+          context: { page: orders, url: 'http://localhost/orders', errors: [] }
+          files:
+            - { key: demo/support/test-reporter/u-one/one.png, name: one.png }
+            - { key: demo/support/test-reporter/u-two/two.png, name: two.png }
+    - expect: { status: 200 }
+    - expect: { sunk: { requestId: presign_file, count: 2, match: { key: demo/support/test-reporter/u-two/two.png, expires: 900 } } }
+    - expect:
+        sunk:
+          requestId: create_ticket
+          count: 1
+          match:
+            url: /api/endpoints/support-create-ticket
+            data:
+              user: { id: test-reporter, name: Rae Reporter, email: rae.reporter@example.test }
+              type: bug
+              title: The export fails
+              message: Export shows an error.
+              context: { page: orders, url: 'http://localhost/orders', errors: [], app: demo, version: null, organization: { id: demo, name: demo } }
+              files:
+                - { name: one.png, url: 'https://files.example.test/signed/demo/support/test-reporter/u-one/one.png' }
+                - { name: two.png, url: 'https://files.example.test/signed/demo/support/test-reporter/u-two/two.png' }
+    - expect:
+        calls:
+          endpoint: support/create-ticket
+          count: 1
+          response:
+            ok: true
+            ticket:
+              _id: t-new
+              user_id: test-reporter
+              organization: { id: demo, name: demo }
+              view: { key: ENC-8, version: 1 }
+    - expect:
+        db:
+          collection: support-tickets
+          match: { _id: t-new }
+          equals:
+            - _id: t-new
+              user_id: test-reporter
+              organization: { id: demo, name: demo }
+              view: { key: ENC-8, messages: [{ id: m1, files: [{ name: one.png }, { name: two.png }] }] }
+              created: { user: { id: test-reporter } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-new, read_at: null }, count: 0 } }
+
+- name: a user with no active organisation files with organization null
+  data: support
+  user: no-org
+  tags: [support]
+  stubs:
+    - { connectionType: AwsS3Bucket, requestType: AwsS3PresignedGetObject, requestId: presign_file, match: { key: support/test-no-org/u-own/own.png }, answer: 'https://files.example.test/signed/support/test-no-org/u-own/own.png' }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: create_ticket
+      answer:
+        status: 200
+        data: { id: t-no-org, key: ENC-9, title: The export fails, type: bug, version: 1, stage: received, created: '2026-10-08T09:00:00.000Z', updated: '2026-10-08T09:00:00.000Z', messages: [] }
+  steps:
+    - call:
+        endpoint: support/create-ticket
+        payload:
+          type: bug
+          title: The export fails
+          message: Export shows an error.
+          context: {}
+          files: [{ key: support/test-no-org/u-own/own.png, name: own.png }]
+    - expect:
+        sunk:
+          requestId: create_ticket
+          count: 1
+          match:
+            data:
+              context: { organization: null }
+              files: [{ name: own.png, url: 'https://files.example.test/signed/support/test-no-org/u-own/own.png' }]
+    - expect: { calls: { endpoint: support/create-ticket, response: { ok: true, ticket: { _id: t-no-org, organization: null } } } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-no-org, user_id: test-no-org, organization: null }, count: 1 } }
+
+- name: post-message adds the message by key, and an older view answered later does not roll it back
+  data: support
+  user: reporter
+  tags: [support]
+  stubs:
+    - { connectionType: AwsS3Bucket, requestType: AwsS3PresignedGetObject, requestId: presign_file, match: { key: demo/support/test-reporter/u-three/three.png }, answer: 'https://files.example.test/signed/demo/support/test-reporter/u-three/three.png' }
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: post_message
+      match: { data: { message: Still broken. } }
+      answer:
+        status: 200
+        data:
+          id: t-reporter-1
+          key: ENC-7
+          title: The export fails
+          type: bug
+          version: 2
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-08T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-07T09:00:00.000Z', text: Export shows an error., files: [], deleted: false }
+            - { id: m2, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-08T09:00:00.000Z', text: Still broken., files: [{ name: three.png, url: 'https://pelican.example.test/three.png' }], deleted: false }
+    # The view as it was before the first message: version 1.
+    - connectionType: AxiosHttp
+      requestType: AxiosHttp
+      requestId: post_message
+      match: { data: { message: Again. } }
+      answer:
+        status: 200
+        data:
+          id: t-reporter-1
+          key: ENC-7
+          title: The export fails
+          type: bug
+          version: 1
+          stage: received
+          created: '2026-10-07T09:00:00.000Z'
+          updated: '2026-10-07T09:00:00.000Z'
+          messages:
+            - { id: m1, from: reporter, author: { name: Rae Reporter, initials: RR }, at: '2026-10-07T09:00:00.000Z', text: Export shows an error., files: [], deleted: false }
+  steps:
+    - call:
+        endpoint: support/post-message
+        payload: { ticket: ENC-7, message: Still broken., files: [{ key: demo/support/test-reporter/u-three/three.png, name: three.png }] }
+    - expect:
+        sunk:
+          requestId: post_message
+          count: 1
+          match:
+            url: /api/endpoints/support-post-message
+            data:
+              user: { id: test-reporter, name: Rae Reporter, email: rae.reporter@example.test }
+              ticket: t-reporter-1
+              message: Still broken.
+              files: [{ name: three.png, url: 'https://files.example.test/signed/demo/support/test-reporter/u-three/three.png' }]
+    - expect: { calls: { endpoint: support/post-message, count: 1, response: { ok: true, ticket: { organization: { id: demo, name: demo }, view: { version: 2 } } } } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-reporter-1, view.version: 2, view.messages.1.text: Still broken., updated.user.id: test-reporter }, count: 1 } }
+    - call: { endpoint: support/post-message, payload: { ticket: t-reporter-1, message: Again. } }
+    - expect: { sunk: { requestId: post_message, count: 2, match: { data: { message: Again., files: [] } } } }
+    - expect: { calls: { endpoint: support/post-message, count: 2, response: { ok: true, ticket: { view: { version: 2 } } } } }
+    - expect: { db: { collection: support-tickets, match: { _id: t-reporter-1, view.version: 2 }, count: 1 } }
+
+- name: Pelican's refusal comes back as fix or retry, and the create is sent once
+  data: support
+  user: reporter
+  tags: [support]
+  stubs: { _case: stubs }
+  cases:
+    - name: a file over Pelican's limit is the reporter's to fix
+      stubs:
+        - connectionType: AxiosHttp
+          requestType: AxiosHttp
+          requestId: create_ticket
+          answer: { status: 413, data: { error: { code: file_too_large, message: one.png is over 10 MB. } } }
+      error: { kind: fix, status: 413, code: file_too_large, message: one.png is over 10 MB., retry_after: null }
+    - name: too many tickets is a retry after Pelican's wait
+      stubs:
+        - connectionType: AxiosHttp
+          requestType: AxiosHttp
+          requestId: create_ticket
+          answer: { status: 429, data: { error: { code: rate_limited, message: Too many tickets., retry_after: 900 } } }
+      error: { kind: retry, status: 429, code: rate_limited, message: Too many tickets., retry_after: 900 }
+    # With no stub the sunk request answers null, as Pelican hanging up does.
+    - name: no answer is a retry
+      stubs: []
+      error: { kind: retry, status: null, code: null, message: Support did not answer. Try again in a moment., retry_after: null }
+  steps:
+    - call:
+        endpoint: support/create-ticket
+        payload: { type: bug, title: The export fails, message: Export shows an error., context: {}, files: [] }
+    - expect: { calls: { endpoint: support/create-ticket, count: 1, response: { ok: false, error: { _case: error } } } }
+    - expect: { sunk: { requestId: create_ticket, count: 1 } }
+    - expect: { db: { collection: support-tickets, match: {}, count: 10 } }
