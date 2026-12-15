@@ -1,0 +1,96 @@
+# The custom-action workflow: review-thing is completed on an app page, custom-thing-review,
+# named by the action's link with an action_id sentinel. A caller who may edit gets that link;
+# a view-only caller falls back to the workflow's own action page.
+- name: start resolves the custom link's action_id sentinel to the action's id
+  description: >-
+    Starting the workflow writes review-thing's edit link to custom-thing-review and its view
+    link to the custom-action-action page, each with the action's own id in the query.
+  data: workflows
+  user: reviewer
+  timeout: 15000
+  tags: [workflows, custom-action]
+  steps:
+    - call: { endpoint: workflows/custom-action-start, payload: { entity: { id: test-thing } } }
+    - expect: { status: 200 }
+    - expect:
+        db:
+          collection: actions
+          match:
+            type: review-thing
+            status.0.stage: action-required
+            test.links.edit.pageId: custom-thing-review
+            test.links.view.pageId: workflows/custom-action-action
+            $expr:
+              $and:
+                - { $eq: [$test.links.edit.urlQuery.action_id, $_id] }
+                - { $eq: [$test.links.view.urlQuery.action_id, $_id] }
+          count: 1
+
+- name: a reviewer's card links to the app page, which submits the action for review
+  description: >-
+    The thing page's workflow read gives the reviewer a review-thing card linking to
+    custom-thing-review with the action id. That page loads the action and its submit button
+    sends it into review.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: custom-action
+  user: reviewer
+  timeout: 15000
+  tags: [workflows, custom-action]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - groups:
+                  - actions:
+                      - { _id: test-review-thing, link: { pageId: custom-thing-review, urlQuery: { action_id: test-review-thing } } }
+    - goto: { pageId: custom-thing-review, urlQuery: { action_id: test-review-thing } }
+    - expect: { state: { path: current_action._id, equals: test-review-thing } }
+    - click: submit_review
+    - expect:
+        calls:
+          endpoint: workflows/custom-action-submit
+          count: 1
+          payload: { action_id: test-review-thing, signal: submit }
+    - expect: { db: { collection: actions, match: { _id: test-review-thing, status.0.stage: in-review, status.0.created.user.id: test-reviewer }, count: 1 } }
+
+- name: a view-only user's card falls back to the workflow's action page
+  description: >-
+    A plain user may only view review-thing, so the card links to custom-action-action, not to
+    the app page.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: custom-action
+  user: plain
+  timeout: 15000
+  tags: [workflows, custom-action]
+  steps:
+    - expect:
+        calls:
+          endpoint: workflows/get-entity-workflows
+          response:
+            workflows:
+              - groups:
+                  - actions:
+                      - { _id: test-review-thing, link: { pageId: workflows/custom-action-action, urlQuery: { action_id: test-review-thing } } }
+
+# Runs in a browser: the card is a row of the ActionSteps plugin block, which a headless run
+# can't click.
+- name: clicking the card opens the page the caller's link names
+  description: >-
+    The reviewer's click opens custom-thing-review; a plain user's opens custom-action-action.
+  pageId: thing-view
+  urlQuery: { _id: test-thing }
+  data: custom-action
+  user: reviewer
+  timeout: 15000
+  tags: [workflows, custom-action]
+  steps:
+    - click: { blockId: entity_workflows.0.action_steps, text: Review the thing on the app page. }
+    - expect: { url: { contains: custom-thing-review?action_id=test-review-thing } }
+    - as: plain
+    - goto: { pageId: thing-view, urlQuery: { _id: test-thing } }
+    - click: { blockId: entity_workflows.0.action_steps, text: Review the thing on the app page. }
+    - expect: { url: { contains: custom-action-action?action_id=test-review-thing } }
