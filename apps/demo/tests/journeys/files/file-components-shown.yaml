@@ -1,0 +1,16 @@
+# Runs in a browser: the file names are drawn by the FileManager and FileDownload plugin blocks,
+# whose text a headless run has no model for.
+#
+# What the files-demo page shows of the files in tests/data/files.yaml: the file-manager its
+# record's two files and not the file-card's, and the file-list the file-card's one.
+- name: the page shows each component's own files
+  pageId: files-demo
+  data: files
+  user: admin
+  tags: [files]
+  steps:
+    - expect: { text: { blockId: demo_file_manager, contains: beta.pdf } }
+    - expect: { text: { blockId: demo_file_manager, contains: alpha.pdf } }
+    - expect: { hidden: { blockId: demo_file_manager, containing: card.pdf } }
+    - expect: { text: { blockId: demo_file_list, contains: card.pdf } }
+    - expect: { hidden: { blockId: demo_file_list, containing: alpha.pdf } }

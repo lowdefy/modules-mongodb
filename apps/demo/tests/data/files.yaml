@@ -1,0 +1,33 @@
+# File records (collection files) for the files module's components on the files-demo page. Each
+# belongs to organization demo, uploaded by Ada Admin (admin), and is keyed as the page keys its
+# surfaces, { collection: files-demo, doc_id }:
+#
+#   test-file-alpha  alpha.pdf  showcase-manager  the file-manager (demo_file_manager), 1 January 2024
+#   test-file-beta   beta.pdf   showcase-manager  the file-manager, 2 January 2024, so listed first
+#   test-file-card   card.pdf   showcase          the file-card and the file-list (demo_file_list)
+#
+# No object is in a bucket: S3 is sunk under a data set.
+fixtures:
+  files/files-collection:
+    - _id: test-file-alpha
+      organization_id: demo
+      collection: files-demo
+      doc_id: showcase-manager
+      file: { key: files-demo/20240101_000000000/test-u1/alpha.pdf, name: alpha.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: &alpha_stamp { timestamp: { '~d': '2024-01-01T00:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: *alpha_stamp
+    - _id: test-file-beta
+      organization_id: demo
+      collection: files-demo
+      doc_id: showcase-manager
+      file: { key: files-demo/20240102_000000000/test-u2/beta.pdf, name: beta.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: &beta_stamp { timestamp: { '~d': '2024-01-02T00:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: *beta_stamp
+    - _id: test-file-card
+      organization_id: demo
+      collection: files-demo
+      doc_id: showcase
+      file: { key: files-demo/20240103_000000000/test-u3/card.pdf, name: card.pdf, type: application/pdf, bucket: test-bucket, size: 10 }
+      created: &card_stamp { timestamp: { '~d': '2024-01-03T00:00:00.000Z' }, user: { id: test-admin, name: Ada Admin } }
+      updated: *card_stamp
+extends: [base]
