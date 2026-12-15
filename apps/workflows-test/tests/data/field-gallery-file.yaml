@@ -1,0 +1,25 @@
+# field-gallery with an uploaded contract in the gallery's form data, as the file upload field
+# stores it. Replaces the workflow of the field-gallery data set.
+extends: [field-gallery]
+fixtures:
+  workflows/workflows-collection:
+    - _id: test-wf-field-gallery
+      workflow_type: field-gallery
+      title: Field gallery
+      key: null
+      display_order: null
+      entity: { connection_id: things-collection, id: test-thing, ref_key: thing_ids }
+      status:
+        - stage: active
+          event_id: test-ev-start-field-gallery
+          created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      form_data:
+        gallery:
+          file_upload:
+            file: { key: workflows/gallery/20260701/contract.pdf, name: contract.pdf, type: application/pdf }
+            fileList: [{ key: workflows/gallery/20260701/contract.pdf, name: contract.pdf, type: application/pdf }]
+      parent_action_id: null
+      parent_workflow_id: null
+      parent_entity: null
+      created: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
+      updated: { timestamp: { ~d: 2026-01-01T09:00:00.000Z }, user: { name: Test Admin, id: test-admin } }
