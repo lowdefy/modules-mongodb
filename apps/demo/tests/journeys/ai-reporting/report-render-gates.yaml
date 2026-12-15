@@ -1,0 +1,71 @@
+# The server gates the report page's alerts display, called directly. query-data is the one
+# boundary: the withheld alert mirrors its role gate, and a section's stored query reruns
+# through it by report and section id.
+# Not ported: query-data's own refusal of a role-gated collection for a reader, and of a
+# collection not in the catalog. Both are thrown by the AnalyticsPipeline request, which the
+# caller gets as "Something went wrong.", and a journey can't claim a thrown error by its text.
+# The page journeys in report-render.yaml show both outcomes: the reader's withheld alert and
+# the holder's resolved chart, and the broken alert of an uncatalogued collection, even for the
+# role holder.
+- name: the role gate admits the holder to a gated collection, and leaves open ones open
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call:
+        endpoint: ai-reporting/query-data
+        payload:
+          query:
+            collection: demo_activities_confidential
+            pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }]
+    # The data set holds no confidential rows, so an empty answer, not a refusal, is the admission.
+    - expect: { calls: { endpoint: ai-reporting/query-data, response: [] } }
+    - as: reader
+    - call:
+        endpoint: ai-reporting/query-data
+        payload:
+          query:
+            collection: demo_activities
+            pipeline: [{ $group: { _id: null, activities: { $sum: 1 } } }]
+    - expect: { calls: { endpoint: ai-reporting/query-data, response: [{ _id: null, activities: 3 }] } }
+
+# The owner drops the broken section, and what survives is the healthy KPI alone. A reader's
+# drop is refused in report-remove-section.yaml.
+- name: Drop removes a broken section for its owner
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/remove-report-section, payload: { report_id: test-render-broken, section_id: s1 } }
+    - expect: { calls: { endpoint: ai-reporting/remove-report-section, response: { ok: true } } }
+    - expect:
+        db:
+          collection: report_layouts
+          match: { _id: test-render-broken }
+          equals: [{ spec: { sections: [{ id: s0, type: kpi }] } }]
+
+- name: the owner reruns a section's stored query by report and section id
+  data: ai-reporting-render
+  user: owner
+  tags: [ai-reporting]
+  steps:
+    - call: { endpoint: ai-reporting/query-data, payload: { report_id: test-render-section-ref, section_id: s0 } }
+    - expect: { calls: { endpoint: ai-reporting/query-data, response: [{ _id: null, activities: 3 }] } }
+    - call:
+        endpoint: ai-reporting/chart-data
+        payload:
+          report_id: test-render-section-ref
+          section_id: s1
+          filters: [{ field: type, op: eq, value: call }]
+    - expect: { calls: { endpoint: ai-reporting/chart-data, response: { option: { series: [{ data: [2] }] } } } }
+
+- name: a section of a report the caller can't read, or one that doesn't exist, is refused
+  data: ai-reporting-render
+  user: { _case: user }
+  tags: [ai-reporting]
+  cases:
+    - { name: another user's private report, user: reader, endpoint: ai-reporting/query-data, section: s0 }
+    - { name: a section the report doesn't have, user: owner, endpoint: ai-reporting/chart-data, section: s9 }
+  steps:
+    - call: { endpoint: { _case: endpoint }, payload: { report_id: test-render-section-ref, section_id: { _case: section } } }
+    - expect: { error: Report section not found. }
