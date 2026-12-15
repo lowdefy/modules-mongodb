@@ -1,0 +1,40 @@
+# update-profile's profile-updated event records, in metadata, only the fields the edit changed:
+# before as stored (null when the stored profile lacks the field) and after as sent. The call
+# carries no user_id, so the write-profile fragment skips its UpdateUserProfile re-denorm, an
+# auth step a data set journey can't run. The other user-admin endpoints write their events
+# after an auth step, so their events are not journeys.
+- name: profile-updated records the changed fields before and after
+  data: user-admin
+  user: user-admin
+  tags: [user-admin, events]
+  cases:
+    - name: a changed field
+      profile: { given_name: After, family_name: Target, photo: 'data:image/png;base64,iVBORw0KGgo=' }
+      stored: { profile.given_name: After, profile.name: After Target, profile.job_title: Analyst }
+      metadata: { before: { given_name: Before }, after: { given_name: After } }
+      title: Una Useradmin updated After Target's profile
+    - name: a field the stored profile lacks records null before
+      profile: { given_name: Before, work_phone: '+27 11 000 0000' }
+      stored: { profile.work_phone: '+27 11 000 0000', profile.job_title: Analyst }
+      metadata: { before: { work_phone: null }, after: { work_phone: '+27 11 000 0000' } }
+      title: Una Useradmin updated Before's profile
+    - name: the whole stored profile posted back records only the edit
+      profile: { given_name: Before, family_name: Target, name: Before Target, job_title: Manager }
+      stored: { profile.job_title: Manager }
+      metadata: { before: { job_title: Analyst }, after: { job_title: Manager } }
+      title: Una Useradmin updated Before Target's profile
+  steps:
+    - call:
+        endpoint: user-admin/update-profile
+        payload: { contact_id: test-audit-contact, email: audit-target@example.test, profile: { _case: profile } }
+    - expect: { status: 200 }
+    - expect: { calls: { endpoint: user-admin/update-profile, count: 1, response: { success: true } } }
+    - expect: { db: { collection: user-contacts, match: { _case: stored }, count: 1 } }
+    - expect: { db: { collection: user-contacts, match: { _id: test-audit-contact, updated.user.id: test-user-admin }, count: 1 } }
+    # metadata is matched whole: no field the edit left alone is recorded.
+    - expect:
+        db:
+          collection: log-events
+          match: { type: profile-updated, contact_ids: test-audit-contact, metadata: { _case: metadata }, demo.title: { _case: title }, created.user.id: test-user-admin }
+          count: 1
+    - expect: { db: { collection: log-events, match: { type: profile-updated }, count: 1 } }
