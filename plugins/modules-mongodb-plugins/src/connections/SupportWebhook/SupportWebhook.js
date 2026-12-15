@@ -16,7 +16,10 @@ export default {
       },
     },
   },
-  meta: { tenant: false },
+  // "walled": it holds no database address and calls no outside service, only
+  // checks a signature, so under a journey data set it runs unchanged. Declared
+  // "external", every delivery would be sunk and fail verification.
+  meta: { tenant: false, dataSet: "walled" },
   requests: {
     SupportWebhookVerify,
   },
