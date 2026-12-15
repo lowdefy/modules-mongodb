@@ -170,6 +170,25 @@ test("workflow_type missing from workflowsConfig throws workflow_not_found", asy
   });
 });
 
+test("an action whose workflow reads no doc is a workflow_not_found fault", async () => {
+  await mongo.db.collection("actions").insertOne({
+    _id: "act-orphan",
+    workflow_id: "wf-gone",
+    type: "collect-docs",
+    kind: "form",
+    status: [{ stage: "action-required" }],
+  });
+  await expect(
+    loadWorkflowState(makeContext(), {
+      actionId: "act-orphan",
+      signal: "submit",
+    }),
+  ).rejects.toMatchObject({
+    name: "WorkflowEngineError",
+    code: "workflow_not_found",
+  });
+});
+
 test("an action id that reads no doc is refused as action_not_found", async () => {
   await seedWorkflow();
   await expect(

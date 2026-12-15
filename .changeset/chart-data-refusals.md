@@ -1,5 +1,5 @@
 ---
-"@lowdefy/modules-mongodb-plugins": patch
+"@lowdefy/modules-mongodb-plugins": minor
 "@lowdefy/modules-mongodb-ai-reporting": patch
 ---
 

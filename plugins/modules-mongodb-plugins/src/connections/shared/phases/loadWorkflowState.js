@@ -157,9 +157,11 @@ async function loadWorkflowState(
     tenant,
   });
   if (!workflow) {
+    // In the action modes the id came from the stored action, not the caller,
+    // so an action whose workflow is missing is a fault.
     throw new WorkflowEngineError(`Workflow "${workflowId}" was not found.`, {
       code: "workflow_not_found",
-      refusal: true,
+      refusal: !isActionMode,
     });
   }
 
